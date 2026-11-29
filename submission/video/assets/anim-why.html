@@ -10,7 +10,7 @@
 // Scene 12. Why glasses. 0-3.6: the phone, where the distractions pile up. 3.6-7: hands full (a laundry basket), the
 // next step stays in view on the glasses (ends there; the tap beat is shown elsewhere).
 const D = DOT, stage = D.boot();
-window.DURATION = 7.4;
+window.DURATION = 7.4;   // the walk stops at x 116 (about 700 px), clear of the glasses view
 const TITLE = 'Put away the laundry', CUT = 3.6;
 const hud = D.hudPanel(stage);
 const phone = document.createElement('div'); phone.style.cssText = 'position:absolute;left:700px;top:90px;width:520px;height:900px;border-radius:64px;background:#262B35;box-shadow:0 30px 60px rgba(30,40,62,.3)';
@@ -31,16 +31,19 @@ window.render = function (t) {
     b.style.opacity = t < a ? 0 : D.clamp((t - a) / 0.2) * (1 - above * 0.12); });
   hud.wrap.style.opacity = t < CUT ? 0 : D.clamp((t - CUT) / 0.3);
   if (t >= CUT) {
-    // hands full: carrying a laundry basket across the room
-    const wx = D.lerp(40, 150, D.seg(t, CUT, 7.4)), amp = D.seg(t, CUT, CUT + 0.2);
-    const p = D.walking(wx, (wx - 40) / 20 * Math.PI, amp); p.face = 1;
-    const by = 104 + Math.abs(Math.cos((wx - 40) / 20 * Math.PI)) * 1.2 * amp;
-    p.hand = { x: wx + 3, y: by - 2 }; p.hand2 = { x: wx + 26, y: by - 2 }; p.grip = p.grip2 = true;
-    D.rect(wx + 2, by - 10, 26, 16, '#D9B48A', 3);
-    for (let k = 0; k < 4; k++) D.line(wx + 4, by - 6 + k * 4, wx + 26, by - 6 + k * 4, 0.6, '#B8936B');
-    D.rect(wx + 5, by - 14, 8, 5, '#7FC8E8', 2); D.rect(wx + 13, by - 13, 10, 4, '#F2D06B', 2);
-    D.g.strokeStyle = '#B8936B'; D.g.lineWidth = 1.2; D.g.beginPath(); D.g.arc(wx + 5, by - 2, 2.2, Math.PI * 0.5, Math.PI * 1.5); D.g.stroke(); D.g.beginPath(); D.g.arc(wx + 25, by - 2, 2.2, -Math.PI * 0.5, Math.PI * 0.5); D.g.stroke();   // handles
-    const r = D.person(p, t); D.ring(r.hand.x, r.hand.y);
+    // hands full: a laundry basket held in front of the belly, both hands on the near-side handle, elbows bent
+    const wx = D.lerp(30, 116, D.seg(t, CUT, 6.9)), amp = D.seg(t, CUT, CUT + 0.2) * (1 - D.seg(t, 6.7, 6.95));
+    const p = D.walking(wx, (wx - 30) / 20 * Math.PI, amp); p.face = 1;
+    const by = p.hip.y - 2;                         // follows the hip bob
+    p.hand = { x: wx + 16, y: by - 8 }; p.hand2 = { x: wx + 18, y: by - 8.5 }; p.grip = p.grip2 = true;
+    const r = D.person(p, t);
+    D.rect(wx + 7, by - 11, 22, 15, '#D9B48A', 3);
+    for (let k = 0; k < 3; k++) D.line(wx + 9, by - 6 + k * 4, wx + 27, by - 6 + k * 4, 0.6, '#B8936B');
+    D.rect(wx + 9, by - 15, 8, 5, '#7FC8E8', 2); D.rect(wx + 17, by - 14, 9, 4, '#F2D06B', 2);
+    D.rect(wx + 14, by - 9, 7, 2.6, '#9C7656', 1.3);   // the handle slot
+    D.g.fillStyle = D.COL.skin; D.g.beginPath(); D.g.ellipse(wx + 16.5, by - 8, 2.6, 2.0, 0, 0, 7); D.g.fill();   // fingers through the handle
+    D.g.strokeStyle = 'rgba(120,70,50,.35)'; D.g.lineWidth = 0.2; for (let k = 0; k < 3; k++) { D.g.beginPath(); D.g.moveTo(wx + 15.3 + k * 1.2, by - 9.4); D.g.lineTo(wx + 15.3 + k * 1.2, by - 6.8); D.g.stroke(); }
+    D.ring(wx + 15.6, by - 7.6);
   }
   D.present();
   hud.set(D.screen.step(TITLE, 2, 'Carry it to the bedroom', '', 1));

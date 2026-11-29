@@ -136,7 +136,9 @@
     const neckTop = { x: nb.x + 5 * hc, y: nb.y - 5 * hs }, head = { x: nb.x + 12.5 * hc, y: nb.y - 12.5 * hs };
     const knee = { x: H.x + 28 * Math.cos(p.thigh), y: H.y - 28 * Math.sin(p.thigh) };
     const foot = { x: knee.x + 29 * Math.cos(p.shin), y: knee.y - 29 * Math.sin(p.shin) };
-    const fdx = p.face === 0 ? Math.cos(ha - Math.PI / 2) : p.face, fdy = p.face === 0 ? -Math.sin(ha - Math.PI / 2) : 0;
+    let fdx = p.face === 0 ? Math.cos(ha - Math.PI / 2) : p.face, fdy = p.face === 0 ? -Math.sin(ha - Math.PI / 2) : 0;
+    if (!p.look && p.lookPhone && p.phone > 0.05 && p.hand) p.look = p.hand;
+    if (p.look) { const lx = p.look.x - head.x, ly = p.look.y - head.y, ll = Math.hypot(lx, ly) || 1; fdx = lx / ll; fdy = ly / ll; }   // face turned to a point (the phone)
     const fwd = p.face === 0 ? (Math.cos(p.torso - Math.PI / 2) >= 0 ? 1 : -1) : p.face;   // which way the toes point
     if (foot.y > 140 && p.torso > 1.2 && p.torso < 1.95) D.shadow(H.x, 147, 28);
     const shoe = (f, k) => {
@@ -150,9 +152,11 @@
     const handAt = (w, a, skin, grip) => {
       g.save(); g.translate(w.x, w.y); g.rotate(a); g.fillStyle = skin; g.strokeStyle = skin; g.lineCap = 'round';
       g.beginPath(); g.roundRect(-1.2, -1.75, 4.5, 3.5, 1.2); g.fill();
-      g.lineWidth = 1.0;
-      for (let i = 0; i < 4; i++) { const y = -1.3 + i * 0.85, L = grip ? 1.6 : [2.6, 3.0, 2.8, 2.4][i];
+      g.lineWidth = 0.95;
+      for (let i = 0; i < 4; i++) { const y = -1.35 + i * 0.9, L = grip ? 1.6 : [2.6, 3.0, 2.8, 2.4][i];
         g.beginPath(); g.moveTo(3, y); grip ? g.arc(3, y + 0.6, 0.7, -Math.PI / 2, Math.PI / 2) : g.lineTo(3 + L, y); g.stroke(); }
+      g.strokeStyle = 'rgba(120,70,50,.35)'; g.lineWidth = 0.18; for (let i = 0; i < 3; i++) { const y = -0.9 + i * 0.9; g.beginPath(); g.moveTo(2.6, y); g.lineTo(grip ? 3.6 : 5.2, y); g.stroke(); }
+      g.strokeStyle = skin;
       g.lineWidth = 1.3; g.beginPath(); g.moveTo(0.4, -1.6); g.lineTo(0.4 + 2.6 * Math.cos(-0.87), -1.6 + 2.6 * Math.sin(-0.87)); g.stroke();
       g.restore();
     };
@@ -193,7 +197,8 @@
     poly([pt(-3, 6.0), pt(2, 6.2), pt(2, -6.2), pt(-3, -6.0)], K.pants);
     g.strokeStyle = 'rgba(0,0,0,.14)'; g.lineWidth = 0.6; g.beginPath(); const f1 = pt(9, 3.5), f2 = pt(17, 1.5); g.moveTo(f1.x, f1.y); g.lineTo(f2.x, f2.y); g.stroke();
     // head
-    const ux = fdx, uy = fdy, vx = hc, vy = -hs;
+    const ux = fdx, uy = fdy;
+    let vx = hc, vy = -hs; { const d = vx * ux + vy * uy; vx -= d * ux; vy -= d * uy; const l = Math.hypot(vx, vy) || 1; vx /= l; vy /= l; }   // top of the head, square to the face
     D.disc(head.x, head.y, 7.6, K.skin);
     g.fillStyle = K.skin; g.beginPath(); g.ellipse(head.x + ux * 7.4 - vx * 0.4, head.y + uy * 7.4 - vy * 0.4, 1.7, 1.2, Math.atan2(uy, ux), 0, 7); g.fill();
     const tv = Math.atan2(vy, vx), tb = Math.atan2(-uy, -ux);
@@ -212,6 +217,7 @@
     const tmp0 = { x: lc.x - ux * 1.1 + vx * 0.4, y: lc.y - uy * 1.1 + vy * 0.4 }, earTop = { x: ear.x + vx * 1.2, y: ear.y + vy * 1.2 };
     g.strokeStyle = K.frame; g.lineWidth = 0.9; g.lineCap = 'round'; g.beginPath(); g.moveTo(tmp0.x, tmp0.y); g.lineTo(earTop.x, earTop.y);
     g.lineTo(earTop.x - ux * 1.0 - vx * 1.0, earTop.y - uy * 1.0 - vy * 1.0); g.stroke();
+    D.disc(sh.x, sh.y, 3.6, K.shirt); D.disc(sh.x - 0.6 * sa, sh.y - 0.6 * ca, 3.0, 'rgba(255,255,255,.08)');   // the near shoulder cap
     if (p.hand2 !== undefined && p.front2) hand2 = arm(p.hand2, K.shirt, false, p.grip2);
     const hand = arm(p.hand, K.shirt, false, p.grip || (p.phone && p.hand));
     if (p.phone && p.hand) {                    // phone in 3/4 view, screen tilted 20 deg towards the face
@@ -230,7 +236,7 @@
   // ready-made poses
   // lying on the back on the sofa, head on the armrest (a little raised), one knee up, phone held above the face
   D.lying = (hipX = 150, hipY = 117) => {
-    const p = { hip: { x: hipX, y: hipY }, torso: Math.PI - 0.13, thigh: 0.42, shin: -0.42, face: 0, phone: 1 };
+    const p = { hip: { x: hipX, y: hipY }, torso: Math.PI - 0.13, thigh: 0.42, shin: -0.42, face: 0, phone: 1, lookPhone: true };
     const sh = { x: hipX + 27 * Math.cos(p.torso), y: hipY - 27 * Math.sin(p.torso) };
     p.hand = { x: sh.x - 5, y: sh.y - 20 };
     return p;
@@ -272,18 +278,18 @@
   D.closeup = function (t, evs = []) {
     const e = evs.find(x => { const [a, b] = D.closeupWindow(x); return t >= a && t < b; });
     D._cuLab = D._cuLab || (() => { const l = document.createElement('div'); l.className = 'note cue';
-      l.style.cssText += 'left:760px;top:880px;font-size:40px;font-weight:700;z-index:3'; document.getElementById('stage').appendChild(l); return l; })();
+      l.style.cssText += 'left:640px;top:880px;font-size:40px;font-weight:700;z-index:3'; document.getElementById('stage').appendChild(l); return l; })();
     if (!e) { D._cuLab.style.opacity = 0; return false; }
     const op = 1;   // hard cuts in and out (no dissolve)
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = op;
-    const bg = g.createRadialGradient(760, 640, 60, 760, 640, 1100); bg.addColorStop(0, '#F6F8FB'); bg.addColorStop(1, '#DCE3EC');
+    const bg = g.createRadialGradient(640, 640, 60, 640, 640, 1100); bg.addColorStop(0, '#F6F8FB'); bg.addColorStop(1, '#DCE3EC');
     g.fillStyle = bg; g.fillRect(0, 0, 1920, 1080);
     // the thumb: rest above the ring -> pressing on it (tap / hold) or sliding down its face (swipe)
     let d = 0, slide = 0;
     if (e.kind === 'tap') { const k = (t - (e.at - 0.3)) / 0.55; d = k < 0 ? 0 : k < 0.55 ? D.ease(k / 0.55) : 1 - D.ease((k - 0.55) / 0.45); }
     if (e.kind === 'hold') d = D.ease((t - (e.at - 0.25)) / 0.25) * (1 - D.ease((t - (e.at + (e.dur || 0.8))) / 0.25));
     if (e.kind === 'swipe') { d = D.ease((t - (e.at - 0.35)) / 0.2) * (1 - D.ease((t - (e.at + 0.3)) / 0.2)); slide = D.ease((t - (e.at - 0.15)) / 0.4); }
-    g.translate(400, 700); g.scale(1.45, 1.45);
+    g.translate(280, 700); g.scale(1.45, 1.45);
     const S = K.skin, S2 = '#E3AE88', S3 = '#CF9874';
     // sleeve and cuff
     g.fillStyle = K.skin; g.beginPath(); g.moveTo(-420, -74); g.lineTo(-30, -62); g.lineTo(-30, 64); g.lineTo(-420, 80); g.closePath(); g.fill();   // forearm, tapering to the wrist
@@ -308,7 +314,7 @@
     // contact point on the ring's top face; the thumb comes from the base of the hand
     const rest = { x: 300, y: -168 }, press = { x: 309, y: -104 };
     const tip = { x: D.lerp(rest.x, press.x, d), y: D.lerp(rest.y, press.y, d) + 46 * slide * d };
-    const base = { x: 60, y: -40 }, mid = { x: D.lerp(170, 190, d), y: D.lerp(-140, -116, d) };
+    const base = { x: 196, y: -62 }, mid = { x: D.lerp(236, 250, d), y: D.lerp(-128, -110, d) };   // the thumb comes from the side of the index knuckle
     g.lineCap = 'round'; g.strokeStyle = S2; g.lineWidth = 60; g.beginPath(); g.moveTo(base.x, base.y); g.lineTo(mid.x, mid.y); g.stroke();
     g.strokeStyle = S; g.lineWidth = 50; g.beginPath(); g.moveTo(mid.x, mid.y); g.lineTo(tip.x - 10, tip.y - 14); g.stroke();
     const na = Math.atan2(tip.y - mid.y, tip.x - mid.x);
@@ -330,7 +336,6 @@
 
   // ---- the glasses view (DOM, 576x288 spec geometry) ----
   D.hudCSS = `.hudwrap{position:absolute;width:756px;padding:20px 24px 30px;background:linear-gradient(#202733,#10141b);border-radius:38px 38px 64px 64px;box-shadow:0 22px 44px rgba(30,40,62,.28),inset 0 0 0 3px #343e4d;transform-origin:0 0}
-   .hudwrap::before{content:"";position:absolute;left:-58px;top:118px;width:62px;height:16px;border-radius:9px;background:#202733;box-shadow:inset 0 0 0 3px #343e4d}
    .hudlabel{display:flex;align-items:center;gap:12px;font-size:24px;letter-spacing:.3px;color:#c7d1de;margin:0 0 14px 6px;font-family:"Helvetica Neue",Arial,sans-serif}
    .hudlabel svg{width:44px;height:20px}
    .hud{position:relative;width:576px;height:288px;background:#000;color:#3CFA44;font-family:"Noto Sans",system-ui,sans-serif;font-size:21px;line-height:27px;overflow:hidden;transform:scale(1.3125);transform-origin:0 0;border-radius:4px;margin-bottom:90px}
@@ -393,8 +398,8 @@
     celebrate: (label, t, t0, next = '', hold = 1.2, full = false) => {
       const stars = twinkle(label, t, t0, full);
       if (!next || t < t0 + hold) return stars;
-      const k = Math.min(4, Math.floor((t - t0 - hold) / 0.166) + 1) / 4;
-      return k >= 1 ? next : layer(stars, 1 - k) + layer(next, k);
+      const k = Math.min(4, Math.floor((t - t0 - hold) / 0.166) + 1) / 4;   // 4 steps of 166 ms: the stars go out, then the next step comes in
+      return k >= 1 ? next : k <= 0.5 ? layer(stars, 1 - 2 * k) : layer(next, 2 * k - 1);
     },
     text: (title, done, lines, foot) => head(title, done, done) + C(16, 58, lines) + hint(foot),
   };

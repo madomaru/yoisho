@@ -9,12 +9,12 @@ const TITLE = "Pack for tomorrow's trip";
 // Scene 05. Lying down (narration lead-in 0-2.3 s): long-press the R1 ring (3.4 s), grumble the task (speech cue at 5.9 s;
 // words appear as you speak), tap the ring to send (8.9 s), "sending...", then thinking. (The temple works too; the ring is what was tested on G2.)
 const D = DOT, stage = D.boot();
-window.DURATION = 12.4;
+window.DURATION = 14.0;
 const hud = D.hudPanel(stage);
 const bub = D.bubble(stage, "Ugh… I really have to pack for tomorrow.");
 const lab = document.createElement('div'); lab.className = 'note'; lab.classList.add('cue'); lab.style.cssText += 'font-size:30px'; stage.appendChild(lab);
 const WORDS = [[6.3, 'ugh'], [6.8, 'ugh I really have'], [7.4, 'ugh I really have to pack'], [8.0, 'ugh I really have to pack for tomorrow']];
-const T = { press: 3.4, say: 5.9, tap: 8.9 };
+const T = { press: 3.4, say: 5.9, tap: 12.2 };   // the tap after "One tap sends them"
 window.render = function (t) {
   D.fx(t);
   D.clear(); D.floor(); D.sofa(30, 190); D.suitcase(250, 147, 0, 0.3);
@@ -36,7 +36,7 @@ window.render = function (t) {
   else if (t < T.tap + 1.15) s = D.screen.listening(w, t, true);
   else s = D.screen.thinking(TITLE, t);
   hud.set(s);
-  bub.el.style.fontSize = '34px'; bub.el.style.setProperty('--tail', (D.sx(r.head.x) - 260) + 'px');
+  bub.el.style.fontSize = '28px'; bub.el.style.filter = 'opacity(.88)'; bub.el.style.setProperty('--tail', (D.sx(r.head.x) - 260) + 'px');
   bub.at(260, D.sy(r.head.y) - 170, t, T.say, 2.3);
 };
 

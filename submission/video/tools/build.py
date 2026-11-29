@@ -145,7 +145,8 @@ def build_segment(seg, D, tl):
     if lay == "anim":
         args += ["-framerate", str(fps), "-start_number", str(int(round(seg.get("from", 0) * fps))),
                  "-i", str(B / "render" / seg["src"] / "%04d.png")]
-        fades = "" if seg["src"] == "intro" else f",fade=t=in:st=0:d=0.2:color={DIP},fade=t=out:st={D - 0.2:.2f}:d=0.2:color={DIP}"   # dip to the room colour between animated scenes
+        fades = "" if seg["src"] == "intro" else ((f",fade=t=in:st=0:d=0.2:color={DIP}" if not seg.get("cut_in") else "")
+                                                   + (f",fade=t=out:st={D - 0.2:.2f}:d=0.2:color={DIP}" if not seg.get("cut_out") else ""))   # dip to the room colour between animated scenes, unless cut_in / cut_out
         filt.append(f"[0:v]scale={W}:{H},setsar=1,tpad=stop_mode=clone:stop_duration={D},trim=duration={D}{fades}[v]")
     elif lay in ("title", "end"):
         p = {"kind": lay, "text": seg.get("text", ""), "sub": seg.get("sub", ""), "url": seg.get("url", ""), "w": W, "h": H}
@@ -286,6 +287,8 @@ def main():
             if cue.get("speech"):
                 # the person's line, voiced by speech_voice; the camera's own sound is not used
                 subs.append((t0 + cue["at"], t0 + cue["at"] + max(cue.get("dur", 0), d), "Speech", cue["text"]))
+                continue
+            if cue.get("nosub"):          # the words are already on screen (a title card): voice only
                 continue
             chunks = split_sub(cue["text"])
             total = sum(len(c) for c in chunks)

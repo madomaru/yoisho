@@ -67,7 +67,7 @@
       "id": "05-talk",
       "layout": "anim",
       "src": "talk",
-      "min": 12.2,
+      "min": 14.0,
       "vo": [
         {
           "at": 0.3,
@@ -80,13 +80,17 @@
         {
           "at": 5.9,
           "speech": true,
-          "dur": 2.6,
+          "dur": 2.5,
           "text": "“Ugh… I really have to pack for tomorrow.”",
           "say": "Ugh... I really have to pack for tomorrow."
         },
         {
-          "at": 8.7,
-          "text": "The words appear as you speak. One tap sends them."
+          "at": 8.45,
+          "text": "The words appear as you speak."
+        },
+        {
+          "at": 10.6,
+          "text": "One tap sends them."
         }
       ]
     },
@@ -94,11 +98,11 @@
       "id": "06-situp",
       "layout": "anim",
       "src": "s3",
-      "min": 17.6,
+      "min": 18.6,
       "vo": [
         {
           "at": 0.3,
-          "text": "Back on the couch? Step one is simple: sit up."
+          "text": "Step one is simple: sit up."
         },
         {
           "at": 3.2,
@@ -120,12 +124,13 @@
           "at": 13.3,
           "text": "The bold line is real sensor data from the G2."
         }
-      ]
+      ],
+      "cut_out": true
     },
     {
       "id": "08-steps",
       "layout": "anim",
-      "min": 23.2,
+      "min": 21.8,
       "vo": [
         {
           "at": 0.3,
@@ -144,7 +149,8 @@
           "text": "Still feels like too much? Swipe down, and it breaks into an even smaller step."
         }
       ],
-      "src": "steps"
+      "src": "steps",
+      "cut_in": true
     },
     {
       "id": "10-background",
@@ -163,7 +169,7 @@
     {
       "id": "09-rolling",
       "layout": "anim",
-      "min": 11.9,
+      "min": 10.6,
       "vo": [
         {
           "at": 0.3,
@@ -171,7 +177,8 @@
         },
         {
           "at": 5.9,
-          "text": "Once you've started, the rest just follows."
+          "text": "Once you've started, the rest just follows.",
+          "nosub": true
         }
       ],
       "src": "rolling"
@@ -180,12 +187,16 @@
       "id": "05b-sim",
       "layout": "anim",
       "src": "sim",
-      "min": 8.0,
+      "min": 9.4,
       "_note": "Real capture, not a reenactment: the app (main) running in the Even Hub simulator with a live OpenRouter key. tools/sim_clip.py.",
       "vo": [
         {
-          "at": 0.3,
-          "text": "Here's the real app in the simulator, with Claude's live reply."
+          "at": 0.6,
+          "text": "Everything so far was a reenactment. This is the real app, running in the simulator, with Claude's live reply."
+        },
+        {
+          "at": 7.15,
+          "text": "Sitting up, Claude skips the sit-up."
         }
       ]
     },
@@ -242,7 +253,7 @@
       "id": "12b-how",
       "layout": "anim",
       "src": "how",
-      "min": 7.8,
+      "min": 7.9,
       "vo": [
         {
           "at": 0.2,

@@ -2,10 +2,10 @@
 <html lang="en"><head><meta charset="utf-8"><title>Yoisho · how it works</title>
 <style>html,body{margin:0;background:#F4F6FA}
 #stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#F4F6FA;font-family:"Helvetica Neue",Arial,sans-serif;color:#1f2a3d}
-.col{position:absolute;top:300px;width:800px;text-align:center}
-.col svg{width:150px;height:120px;display:block;margin:0 auto 30px}
-.col b{display:block;font-size:40px;line-height:1.2;font-weight:700;letter-spacing:-.5px}
-#speed{position:absolute;left:0;right:0;top:660px;text-align:center;font-size:52px;font-weight:700;color:#E98A43}
+.col{position:absolute;top:230px;width:800px;text-align:center}
+.col svg{width:200px;height:160px;display:block;margin:0 auto 30px}
+.col b{display:block;font-size:50px;line-height:1.2;font-weight:700;letter-spacing:-.5px}
+#speed{position:absolute;left:0;right:0;top:720px;text-align:center;font-size:60px;font-weight:700;color:#E98A43}
 </style></head><body><div id="stage">
 <div class="col" id="a" style="left:140px">
   <svg viewBox="0 0 220 180"><rect x="20" y="16" width="180" height="120" rx="26" fill="#2E9C92"/><path d="M60 136 L52 170 L96 136Z" fill="#2E9C92"/>
@@ -24,7 +24,7 @@
 document.getElementById('speed').textContent = (window.LINES && window.LINES.speed_line) || 'First step in seconds';
 const E = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
 const show = (id, t0, t) => { const e = document.getElementById(id), k = E((t - t0) / 0.45); e.style.opacity = k; e.style.transform = `translateY(${(1 - k) * 30}px)`; };
-window.DURATION = 7.8;
+window.DURATION = 7.9;
 window.render = function (t) { show('a', 0.2, t); show('b', 2.4, t); show('speed', 5.3, t); };
 window.render(0);
 if (!window.__driven) { const s = performance.now(); (function lp() { window.render(((performance.now() - s) / 1000) % window.DURATION); requestAnimationFrame(lp); })(); }

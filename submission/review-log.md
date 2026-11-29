@@ -181,3 +181,26 @@ Build: output is written atomically (temp name, then `os.replace`). After every 
 | B10 SRT | Two overlaps fixed (06 and 12b). Strict overlaps: 0 of 37 cues. |
 
 Length 2:17.9. Per-scene check: 11 of 11 OK. The contact sheet (one frame every 2 s) was checked: no overlaps, and the glasses text is readable.
+
+### Round 2 reviews of e606f52: viewer CLEAR (barely), motion designer NEEDS FIXES, illustrator NOT YET → fixed
+
+| Item | What changed (scene, time in the new cut, 2:19.7) |
+| --- | --- |
+| *1 carry | 12-why 1:51.4–1:58.8: the basket sits in front of the belly with both hands through the near-side handle, elbows bent, and it bobs with the hip. The walk stops at about 700 px, clear of the glasses view. |
+| *2 lying face | The face turns to the phone (`lookPhone`), and the top of the head stays square to the face. There is a visible near-shoulder cap. The lens frame is in front of the eye and the temple runs to the ear (02, 05, 06). |
+| 3 suitcase moved untouched | 08 0:47.6–1:09.4: he walks to the closet, reaches in, grips the pulled-up trolley handle, and steps back pulling it on its wheels. Later he kneels, pushes the top, and it tips over away from him. He ends kneeling, the same pose 09 opens with. |
+| 4 close-up thumb | The thumb starts at the side of the index knuckle. The hand moved 120 px left. |
+| 5 dishes | 11 about 1:38: he holds a plate under the tap with the other hand. |
+| 6 hands, phone on the seat | Fingers have visible gaps. The phone left on the cushion lies face-up in 3/4 view. |
+| 7 sit-up, bubble | 1.0 s with the hand planted on the cushion (already in e606f52). The bubble is clamped inside the frame. |
+| 8 dark bar at the panel's edge | Removed (it was the lens bridge stub). |
+| *9 real capture | 05b 1:20.0–1:29.6: a 0.5 s "REAL CAPTURE" title card, then the framebuffer at 2.3× (70% width) with 30 px captions. Narration: "Everything so far was a reenactment. This is the real app, running in the simulator, with Claude's live reply. … Sitting up, Claude skips the sit-up." The hourglass wait is real time and was not cut. |
+| *10 after rolling | 09 1:09.4–1:20.0: the "Want more help?" caption sits below the glasses view on a white card. The hold after it is about 1.3 s. The headline's narration has no subtitle (`nosub`). |
+| *11 DONE stars over the next step | `celebrate`: the stars fade out over 2 steps, then the next step fades in over 2 steps (still 4 × 166 ms), so they never overlap. |
+| 12 "Back on the couch?" | Now "Step one is simple: sit up." followed by "Get ready…". |
+| 13 graph | Shown at 1.5× and held 1 s longer (06 0:42.1–0:47.6). The caption is "A real sit-up, recorded on a G2 · replayed through Yoisho's detector". |
+| 14 talk | 05: "The words appear as you speak." comes after the spoken line ends, then "One tap sends them." comes before the close-up, and the tap lands at 0:27.6. The bubble is smaller. |
+| 15 fourth tap, jump to kneeling | The last tap in 08 stays in the room (no close-up). 08 ends kneeling, so the cut to 09 doesn't jump. |
+| 16 polish | 06→08 is a straight cut (`cut_out` / `cut_in`). The walk-in starts at once. The how-it-works icons are 200×160, labels 50 px, the speed line 60 px, with about 0.9 s of hold. |
+
+The per-scene check passed 11 of 11 scenes, with strict subtitle overlaps at 0 of 39 cues. On the contact sheet (one frame every 2 s), no element hides another and the glasses text is readable.

@@ -73,10 +73,12 @@ window.render = function (t) {
     const w = D.clamp((u - ACT[0] - 0.8) / 0.25);
     if (w > 0) { D.g.save(); D.g.globalAlpha = 0.85; D.line(236, 71, 236, 71 + 20 * w, 1.6, '#7FC8E8'); D.g.restore(); }
     p = D.standing(214); p.face = 1;
+    p.hand2 = { x: 229, y: 84 }; p.grip2 = true;   // the other hand holds a plate under the tap
     const reach = D.ease((u - ACT[0]) / 0.45) * (1 - D.ease((u - ACT[1] - 0.2) / 0.4));
     p.hand = { x: D.lerp(222, 238, reach), y: D.lerp(98, 70, reach) };
   }
   r = D.person(p, t); D.ring(r.hand.x, r.hand.y);
+  if (i === 1) { D.g.fillStyle = '#FFFFFF'; D.g.strokeStyle = '#A9B6C6'; D.g.lineWidth = 0.5; D.g.beginPath(); D.g.ellipse(236 + KO, 84.5, 8, 1.8, 0, 0, 7); D.g.fill(); D.g.stroke(); }
   D.g.restore();
   D.closeup(t, [0, 1, 2].map(k => ({ at: LEAD + k * V + TAP, kind: 'tap' })));
   D.present();

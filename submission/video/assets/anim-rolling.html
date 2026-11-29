@@ -11,7 +11,7 @@ const TITLE = "Pack for tomorrow's trip";
 // app's next screen (app: oneMore, shown after ROLLING!; tap = one more step, hold = say what you need, and after
 // BLANK_MS = 60 s with nothing it goes blank).
 const D = DOT, stage = D.boot();
-window.DURATION = 11.9;
+window.DURATION = 10.6;
 const TAP = 1.8, CUT = 2.45, HEAD = [5.7, 8.6], SIDE = 8.7;   // CUT: the close-up ends, the enlarged glasses view starts
 const hud = D.hudPanel(stage);
 const head = document.createElement('div');
@@ -19,7 +19,7 @@ head.style.cssText = 'position:absolute;inset:0;z-index:8;background:#F4F6FA;dis
 head.innerHTML = '<div style="font-size:96px;font-weight:700;letter-spacing:-1px">Once you\'ve started,</div><div style="font-size:96px;font-weight:700;letter-spacing:-1px">the rest just follows.</div><div style="width:120px;height:8px;border-radius:4px;background:#E98A43;margin-top:40px"></div>';
 stage.appendChild(head);
 const side = document.createElement('div'); side.className = 'note';
-side.style.cssText += 'left:1102px;top:560px;width:760px;font-size:30px;line-height:1.4;color:#24324A';
+side.classList.add('cue'); side.style.cssText += 'left:1000px;top:610px;width:860px;box-sizing:border-box;font-size:30px;line-height:1.4;color:#24324A;z-index:6';   // below the glasses view, clear of it
 side.innerHTML = '<b>Want more help?</b> Tap for one more step.<br><span style="color:#5B6B80">Leave it, and the glasses clear after a minute.</span>';
 stage.appendChild(side);
 window.render = function (t) {
