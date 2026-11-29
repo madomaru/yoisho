@@ -1,4 +1,4 @@
-// Synthetic IMU logs for tests. Deterministic (seeded). The simulated sensor has +y pointing up
+// Synthetic IMU logs for tests. Deterministic (seeded). Like the real G2, the simulated sensor has +z up
 // while upright; "tilt" is the head's angle from upright (0 = upright, ~90 = lying), "phi" the
 // direction of the tilt (0 = onto the back, 90 = onto the side).
 import type { ImuSample } from '../../shared/types'
@@ -13,7 +13,7 @@ export interface Segment {
 }
 
 export interface GenOptions {
-  /** Report rate. ImuReportPace.P500's real rate is unknown (estimate 10-20 Hz). */
+  /** Report rate. Real G2: ImuReportPace.P100 ~ 10 Hz. */
   hz?: number
   seed?: number
   /** Per-axis gaussian noise as a fraction of |g| (gravity) or x 57 deg (angles). */
@@ -46,7 +46,7 @@ export function generate(segments: readonly Segment[], o: GenOptions = {}): ImuS
   const hz = o.hz ?? 10
   const rand = rng(o.seed ?? 1)
   const gauss = () => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand())
-  const scale = o.scale ?? 9.8
+  const scale = o.scale ?? 1
   const noise = o.noise ?? 0.02
   const dt = 1000 / hz
   const ph1 = rand() * 6.28
@@ -72,9 +72,9 @@ export function generate(segments: readonly Segment[], o: GenOptions = {}): ImuS
       }
       const th = tilt * DEG
       const p = phi * DEG
-      let x = Math.sin(th) * Math.sin(p) + gauss() * noise
-      let y = Math.cos(th) + gauss() * noise
-      let z = Math.sin(th) * Math.cos(p) + gauss() * noise
+      let x = Math.sin(th) * Math.cos(p) + gauss() * noise
+      let y = Math.sin(th) * Math.sin(p) + gauss() * noise
+      let z = Math.cos(th) + gauss() * noise
       if (o.spikeProb && rand() < o.spikeProb) {
         x = (rand() - 0.5) * 6
         y = (rand() - 0.5) * 6
@@ -97,13 +97,13 @@ export const sitUpAndHold = (o: GenOptions = {}) =>
     o,
   )
 
-/** Lying -> half sit-up held ~1 s -> lie back. Upright is held well under holdMs. */
+/** Lying -> sit up held 0.5 s -> lie back. Upright is held well under holdMs. */
 export const briefSitUp = (o: GenOptions = {}) =>
   generate(
     [
       { ms: 20000, tilt: 85, wobbleDeg: 5 },
       { ms: 1000, tilt: [85, 10] },
-      { ms: 1000, tilt: 10 },
+      { ms: 500, tilt: 10 },
       { ms: 1000, tilt: [10, 85] },
       { ms: 20000, tilt: 85, wobbleDeg: 5 },
     ],
@@ -141,8 +141,9 @@ export function lyingWithPhone(o: GenOptions = {}, minutes = 10): ImuSample[] {
     const r = rand()
     let next: Segment
     if (r < 0.15) {
-      // glance up / prop head higher for a few seconds
-      const up = 45 + rand() * 10
+      // glance up / prop head higher for a few seconds. Real lying-phone peak: z 0.52 (59 deg);
+      // this goes to 50-58 deg (z 0.53-0.64), just short of the 41 deg upright threshold's margin.
+      const up = 50 + rand() * 8
       segs.push({ ms: 800, tilt: [tilt, up], phi })
       next = { ms: 2000 + rand() * 4000, tilt: up, phi, wobbleDeg: 3 }
       segs.push(next)

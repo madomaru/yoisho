@@ -104,7 +104,7 @@ type PostureEvent =
   | { type: 'satUp'; t: number; heldMs: number }              // 寝ている → 上体が起きた状態が holdMs 続いた。1回の寝る→起きるで1回だけ
 
 interface DetectorConfig {
-  holdMs: number          // 既定 2500（要件：2〜3秒）
+  holdMs: number          // 既定 2000（要件：2〜3秒。実機ログ imu1 で 6/6 検出・誤検知 0）
   // 軸・しきい値は実機ログで決める（B の docs/device-findings.md）。決まるまでの仮の値を既定にする
   [k: string]: unknown
 }

@@ -5,7 +5,8 @@ import type { ImuSample } from '../shared/types'
 
 type ImuBridge = Pick<EvenAppBridge, 'imuControl'>
 
-export function startImu(bridge: ImuBridge, pace: ImuReportPace = ImuReportPace.P500): Promise<boolean> {
+/** P100 = ~10 samples/s on the real G2 (median interval 91 ms). */
+export function startImu(bridge: ImuBridge, pace: ImuReportPace = ImuReportPace.P100): Promise<boolean> {
   return bridge.imuControl(true, pace)
 }
 

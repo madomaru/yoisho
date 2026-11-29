@@ -16,28 +16,27 @@ type Field = 'x' | 'y' | 'z'
 
 export interface DetectorConfig {
   [k: string]: unknown
-  /** Upright must be held this long (ms) before satUp. Requirement: 2-3 s. */
+  /** Upright must be held this long (ms) before satUp. Requirement F-09: 2-3 s. */
   holdMs: number
   /** No sample for longer than this (ms) -> posture 'unknown' (N-04). */
   gapMs: number
-  /** How to read (x, y, z). 'auto' decides from the first `autoDetectSamples` samples. 要実機確認 */
+  /** How to read (x, y, z). 'auto' decides from the first `autoDetectSamples` samples. */
   mode: ImuMode | 'auto'
   autoDetectSamples: number
   /**
    * Gravity mode: the axis (or an explicit vector) that gravity points along while sitting / standing.
    * 'auto' = calibrate: the first stable direction is taken as "lying", moving far away from it is
    * "upright", and the direction at the first satUp becomes the upright reference from then on.
-   * 要実機確認
    */
   uprightAxis: Axis | Vec3 | 'auto'
-  /** Angles mode: which field is pitch / roll, and their values while upright (degrees). 要実機確認 */
+  /** Angles mode: which field is pitch / roll, and their values while upright (degrees). */
   pitchField: Field
   rollField: Field
   uprightPitchDeg: number
   uprightRollDeg: number
-  /** Tilt from the upright reference at or below which we say upright. 要実機確認 */
+  /** Tilt from the upright reference at or below which we say upright. */
   uprightMaxDeg: number
-  /** Tilt at or above which we say lying. Between the two = keep the previous state (hysteresis). 要実機確認 */
+  /** Tilt at or above which we say lying. Between the two = keep the previous state (hysteresis). */
   lyingMinDeg: number
   /** Low-pass filter time constant (ms). */
   filterTauMs: number
@@ -50,20 +49,23 @@ export interface DetectorConfig {
   calibBackMaxDeg: number
 }
 
-// All thresholds and axes below are placeholders until real-device logs exist (docs/device-findings.md). 要実機確認
+// Tuned to the real G2 log fixtures/real/imu1.jsonl (docs/device-findings.md, 2026-11-29):
+// accelerometer in g, z ~ 0.9-1.0 upright, ~ -0.1 lying, ~ 0.24 lying with a phone; x / y flip with
+// the side you lie on. Proposal "avg z < 0.5 lying, > 0.75 held 2 s upright" == tilt from +z of
+// acos(0.5) = 60 deg / acos(0.75) = 41 deg. Not yet checked: the 10-minute false-positive run (N-03).
 export const DEFAULT_CONFIG: DetectorConfig = {
-  holdMs: 2500,
-  gapMs: 3000,
-  mode: 'auto', // 要実機確認
+  holdMs: 2000, // F-09 says 2-3 s; device-findings proposes 2 s
+  gapMs: 3000, // longest real gap seen: 2.55 s
+  mode: 'gravity', // confirmed on device
   autoDetectSamples: 10,
-  uprightAxis: '+y', // 要実機確認
-  pitchField: 'x', // 要実機確認
-  rollField: 'y', // 要実機確認
-  uprightPitchDeg: 0, // 要実機確認
-  uprightRollDeg: 0, // 要実機確認
-  uprightMaxDeg: 35, // 要実機確認
-  lyingMinDeg: 55, // 要実機確認
-  filterTauMs: 250,
+  uprightAxis: '+z', // confirmed on device
+  pitchField: 'x', // angles mode only (unused on G2)
+  rollField: 'y',
+  uprightPitchDeg: 0,
+  uprightRollDeg: 0,
+  uprightMaxDeg: 41, // z > 0.75 (sitting and looking down reaches z ~ 0.85 = 32 deg)
+  lyingMinDeg: 60, // z < 0.5 (lying with phone: z ~ 0.24 = 76 deg)
+  filterTauMs: 250, // ~ the proposed 0.5 s moving average at 10 Hz
   stableMs: 500,
   calibStableDeg: 8,
   calibAwayMinDeg: 50,
@@ -124,6 +126,7 @@ export function createSitUpDetector(cfg: Partial<DetectorConfig> = {}): SitUpDet
   let filtT: number
   let cand: 'lying' | 'upright' | null
   let candSince: number
+  let upSince: number | null // start of the current run strictly inside the upright threshold
   let armed: boolean // a lying posture was seen since the last satUp
   let uprightRef: Vec3 | null
   let lyingRef: Vec3 | null
@@ -141,6 +144,7 @@ export function createSitUpDetector(cfg: Partial<DetectorConfig> = {}): SitUpDet
     filtT = 0
     cand = null
     candSince = 0
+    upSince = null
     stableDir = null
     stableSince = 0
   }
@@ -209,10 +213,14 @@ export function createSitUpDetector(cfg: Partial<DetectorConfig> = {}): SitUpDet
       candSince = t
     }
     if (cand && t - candSince >= c.stableMs) setPosture(cand, t, out)
+    // The posture uses hysteresis, but the satUp hold needs the tilt to stay strictly inside the
+    // upright threshold the whole time (device-findings: "z > 0.75 held 2 s"). A noise dip while
+    // propped up between the thresholds therefore cannot start a hold that then runs on.
+    upSince = raw === 'upright' ? (upSince ?? t) : null
     if (posture === 'lying') armed = true
 
-    if (armed && cand === 'upright' && t - candSince >= c.holdMs) {
-      out.push({ type: 'satUp', t, heldMs: t - candSince })
+    if (armed && upSince !== null && t - upSince >= c.holdMs) {
+      out.push({ type: 'satUp', t, heldMs: t - upSince })
       armed = false
       if (!uprightRef) {
         uprightRef = f // calibrated: from now on judge against the learned upright direction

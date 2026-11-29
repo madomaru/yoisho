@@ -8,8 +8,15 @@
 The detector normalizes each sample, low-pass filters the direction, and compares its angle to an
 upright reference (`uprightAxis`). Tilt `<= uprightMaxDeg` is upright, `>= lyingMinDeg` is lying,
 in between keeps the previous state. A posture must persist `stableMs`; `satUp` fires once after
-upright is held `holdMs` following a lying posture. No samples for `gapMs` -> `unknown`
+the tilt stays strictly `<= uprightMaxDeg` for `holdMs`, following a lying posture. No samples for `gapMs` -> `unknown`
 (call `tick(now)` on a timer to notice it without a new sample).
+
+## Current tuning (real G2 log `fixtures/real/imu1.jsonl`, `docs/device-findings.md`)
+
+Accelerometer in g, `mode: 'gravity'`, `uprightAxis: '+z'`, `uprightMaxDeg: 41` (z > 0.75),
+`lyingMinDeg: 60` (z < 0.5), `holdMs: 2000`, live pace `ImuReportPace.P100` (~10 Hz). On imu1:
+7 satUps = 6 marked sit-ups + 1 unmarked real one, 0 during lying / lying-phone marks.
+Still to do: the 10-minute lying-with-phone run (N-03).
 
 ## Tuning with a real log
 
