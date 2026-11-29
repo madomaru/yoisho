@@ -17,7 +17,7 @@ The reminder goes off: "Pack for tomorrow's trip". You swipe it away and keep sc
 - **One sentence in, one step at a time out.** Each step fits on one line of the 576 × 288 display, like "Walk to the closet" or "Pull out the suitcase".
 - **Works with your hands full.** A tap on the R1 ring finishes a step, even while you're carrying something. The temple works too.
 - **The sit-up counts by itself.** The glasses' IMU notices you going from lying down to sitting up and completes step one. You'll see "NICE YOISHO!".
-- **It stays on your face, not your phone.** Your phone is where the scrolling happens. Yoisho keeps the next step in front of your eyes, and taps and the motion sensor keep working while another app is open (checked for 70 s on a real G2).
+- **It stays on your face, not your phone.** Your phone is where the scrolling happens. Yoisho keeps the next step in front of your eyes, so you don't have to pick up the phone to see it.
 
 **What Even AI can't do on its own:** Even AI answers questions. Yoisho gets you off the couch: it notices you sitting up and keeps the next step in front of you until you're moving.
 

@@ -8,6 +8,7 @@ the filming plan but are unused: there is no filming (2026-11-29).
 Note: after editing assets/dotlib.js, run a full build (not --only), since every animated scene uses it.
 """
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -19,6 +20,7 @@ FOOT = ROOT / "footage"
 PY = sys.executable
 FONT = "/System/Library/Fonts/HelveticaNeue.ttc"
 BG = "0x050805"
+DIP = "0xE9EEF4"   # the room's wall colour: animated scenes dip to it, not to black
 FPS = 30                      # must match timeline.json "fps"
 LIVE_W = 880                 # split scenes: live on the left, glasses on the right
 GL_X, GL_Y, GL_W_DEF, GL_H_DEF = 32, 290, 976, 488   # glasses view inside the right panel (816 wide)
@@ -142,7 +144,7 @@ def build_segment(seg, D, tl):
     if lay == "anim":
         args += ["-framerate", str(fps), "-start_number", str(int(round(seg.get("from", 0) * fps))),
                  "-i", str(B / "render" / seg["src"] / "%04d.png")]
-        fades = "" if seg["src"] == "intro" else f",fade=t=in:st=0:d=0.2,fade=t=out:st={D - 0.2:.2f}:d=0.2"   # dip to black between animated scenes
+        fades = "" if seg["src"] == "intro" else f",fade=t=in:st=0:d=0.2:color={DIP},fade=t=out:st={D - 0.2:.2f}:d=0.2:color={DIP}"   # dip to the room colour between animated scenes
         filt.append(f"[0:v]scale={W}:{H},setsar=1,tpad=stop_mode=clone:stop_duration={D},trim=duration={D}{fades}[v]")
     elif lay in ("title", "end"):
         p = {"kind": lay, "text": seg.get("text", ""), "sub": seg.get("sub", ""), "url": seg.get("url", ""), "w": W, "h": H}
@@ -216,7 +218,7 @@ WrapStyle: 0
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: VO,Helvetica Neue,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H99000000,0,0,0,0,100,100,0,0,4,0,0,2,160,160,48,1
-Style: Speech,Helvetica Neue,46,&H0044FA3C,&H00FFFFFF,&H00000000,&H99000000,0,1,0,0,100,100,0,0,4,0,0,2,160,160,48,1
+Style: Speech,Helvetica Neue,46,&H0070C0F5,&H00FFFFFF,&H00000000,&H99000000,0,1,0,0,100,100,0,0,4,0,0,2,160,160,48,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -231,7 +233,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         fb = f"{int(b // 3600):02d}:{int(b % 3600 // 60):02d}:{b % 60:06.3f}".replace(".", ",")
         srt += [str(n), f"{fa} --> {fb}", txt.replace("\\N", "\n"), ""]
     (B / "out").mkdir(parents=True, exist_ok=True)
-    (B / "out" / "yoisho-demo.en.srt").write_text("\n".join(srt))
+    (B / "out" / ".yoisho-demo.tmp.srt").write_text("\n".join(srt))   # moved into place with the mp4 (main)
     return p
 
 
@@ -268,9 +270,10 @@ def main():
     subprocess.run([PY, str(ROOT / "tools" / "render.py")], check=True)
     vo = json.loads((B / "vo" / "durations.json").read_text())
     segs = [s for s in tl["segments"] if s.get("enabled", True)]
-    t0, parts, subs, vo_inputs = 0.0, [], [], []
+    t0, parts, subs, vo_inputs, rows = 0.0, [], [], [], []
     for seg in segs:
         D = seg_duration(seg, vo)
+        rows.append((seg["id"], t0, D))
         out = B / "seg" / f"{seg['id']}.mp4"
         if only is None or seg["id"].startswith(only) or not out.exists():
             build_segment(seg, D, tl)
@@ -308,13 +311,51 @@ def main():
     labels = "".join(f"[v{n}]" for n in range(1, len(vo_inputs) + 1))
     mix.append(f"[0:a]{labels}amix=inputs={len(vo_inputs) + 1}:normalize=0:duration=first,alimiter=limit=0.95[a]")
     mix.append(f"[0:v]ass={ass}[v]")
-    final = B / "out" / "yoisho-demo.mp4"
+    # write to temp names, then move into place, so a player never reads a half-written file
+    final, tmp = B / "out" / "yoisho-demo.mp4", B / "out" / ".yoisho-demo.tmp.mp4"
     run(["ffmpeg", "-y", "-v", "error", *args, "-filter_complex", ";".join(mix), "-map", "[v]", "-map", "[a]",
-         *ENC, *AENC, "-movflags", "+faststart", str(final)])
+         *ENC, *AENC, "-movflags", "+faststart", str(tmp)])
+    os.replace(tmp, final)
+    os.replace(B / "out" / ".yoisho-demo.tmp.srt", B / "out" / "yoisho-demo.en.srt")
+    bad = check_scenes(rows, final) if only is None else 0
     subprocess.run([PY, str(ROOT / "tools" / "script_md.py")], check=True)
     print(f"done: {final}  ({t0:.1f}s)")
     if t0 > 180:
         print("WARNING: longer than 3 minutes (the hackathon limit)")
+    if bad:
+        sys.exit(f"scene check failed for {bad} scene(s): see above and build/out/scenes.jpg")
+
+
+def gray_frame(path, at):
+    """One frame at `at` seconds as a 64x36 grayscale byte string."""
+    return subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{at:.3f}", "-i", str(path), "-frames:v", "1",
+                           "-vf", "scale=64:36", "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True, check=True).stdout
+
+
+def check_scenes(rows, final, limit=14.0):
+    """Every enabled scene: the final mp4's frame at the scene's midpoint must match build/seg/<id>.mp4 at the same
+    moment (mean absolute difference on a 64x36 grayscale frame; burned-in subtitles add a little). Also writes
+    build/out/scenes.jpg, one labelled frame per scene."""
+    bad, shots = 0, []
+    for sid, start, D in rows:
+        a, b = gray_frame(final, start + D / 2), gray_frame(B / "seg" / f"{sid}.mp4", D / 2)
+        diff = sum(abs(x - y) for x, y in zip(a, b)) / max(1, min(len(a), len(b)))
+        flag = "OK" if diff <= limit and len(a) == len(b) == 64 * 36 else "MISMATCH"
+        bad += flag != "OK"
+        print(f"check {sid}: midpoint {start + D / 2:.1f}s diff {diff:.1f} {flag}")
+        shot = B / "tmp" / f"mid-{sid}.jpg"
+        run(["ffmpeg", "-y", "-v", "error", "-ss", f"{start + D / 2:.3f}", "-i", str(final), "-frames:v", "1", "-vf",
+             f"scale=480:-1,drawtext=fontfile={FONT}:text='{esc_dt(sid)}':x=10:y=10:fontsize=26:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=6",
+             str(shot)])
+        shots.append(shot)
+    cols = 3
+    ins = [x for sh in shots for x in ("-i", str(sh))]
+    rows_n = (len(shots) + cols - 1) // cols
+    layout = "|".join(f"{(i % cols) * 480}_{(i // cols) * 270}" for i in range(len(shots)))
+    run(["ffmpeg", "-y", "-v", "error", *ins, "-filter_complex",
+         f"{''.join(f'[{i}:v]' for i in range(len(shots)))}xstack=inputs={len(shots)}:layout={layout}:fill=black",
+         "-frames:v", "1", str(B / "out" / "scenes.jpg")])
+    return bad
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Yoisho anim · couch</title>
-<style>html,body{margin:0;background:#040704}#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#040704}</style>
+<style>html,body{margin:0;background:#E9EEF4}#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#E9EEF4}</style>
 </head><body><div id="stage"></div>
 <script src="dotlib.js"></script>
 <script>
@@ -10,7 +10,7 @@ const TITLE = "Pack for tomorrow's trip";
 const D = DOT, stage = D.boot();
 window.DURATION = 12;
 const note = document.createElement('div'); note.className = 'note'; stage.appendChild(note);
-note.style.cssText += 'left:1392px;top:170px;width:396px;box-sizing:border-box;padding:14px 18px;border-radius:16px;background:#0f2412;border:2px solid #3CFA44;color:#eaffea;font-size:25px;line-height:1.3';
+note.style.cssText += 'left:1404px;top:170px;width:372px;box-sizing:border-box;padding:14px 18px;border-radius:18px;background:rgba(255,255,255,.97);box-shadow:0 10px 26px rgba(30,40,62,.22);color:#1f2a3d;font-size:25px;line-height:1.3';
 note.innerHTML = '<div style="font-size:17px;opacity:.7;margin-bottom:4px">REMINDERS · now</div><b>' + TITLE.replace("'", '&#39;') + '</b><div style="font-size:19px;opacity:.75">Flight 7:00 · suitcase still empty</div>';
 window.render = function (t) {
   D.clear(); D.floor(); D.sofa(30, 190); D.suitcase(250, 147, 0, 0.28);
@@ -19,13 +19,14 @@ window.render = function (t) {
   D.person(p, t);
   // the phone screen, large: short videos jump up one at a time
   const X = 232, Y = 22, W = 70, H = 130;
-  D.frame(X - 3, Y - 3, W + 6, H + 6, 0.6, 2, 8);
+  D.rect(X - 4, Y - 4, W + 8, H + 8, D.COL.phone, 9); D.rect(X, Y, W, H, '#1b2030', 4);
   D.g.save(); D.g.beginPath(); D.g.rect(X, Y, W, H); D.g.clip();
   const off = 70 * (Math.floor(t / 1.1) + flick);
   for (let i = -1; i < 4; i++) {
     const n = Math.floor(off / 70) + i, y = Y + n * 70 - off;
-    D.rect(X + 3, y + 3, W - 6, 64, 0.28, 4);
-    D.disc(X + W / 2, y + 28, 10, 0.55 + 0.3 * Math.sin(n * 2.1)); D.rect(X + 8, y + 50, 40, 3, 0.7, 1); D.rect(X + 8, y + 56, 26, 3, 0.5, 1);
+    const HUE = ['#F4B26A', '#7FC8E8', '#E88AA0', '#9DD38A'][((n % 4) + 4) % 4];
+    D.rect(X + 3, y + 3, W - 6, 64, HUE, 4);
+    D.disc(X + W / 2, y + 28, 10, 'rgba(255,255,255,.75)'); D.rect(X + 8, y + 50, 40, 3, 'rgba(255,255,255,.9)', 1); D.rect(X + 8, y + 56, 26, 3, 'rgba(255,255,255,.6)', 1);
   }
   D.g.restore();
   D.present();

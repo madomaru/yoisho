@@ -79,7 +79,7 @@ code { font:13px ui-monospace, Menlo, monospace; background:var(--line); padding
 <div class="note">
 ・3・2・1 のあと起きないと <b>まだでも大丈夫。</b> が出ます。タップでもう一度数えます。<br>
 ・QR を読んでも開かない時：Mac で <code>curl localhost:5173/api/health</code> が返るか担当 B が確認します。<br>
-・止まっていた時の起動：<code>cd server &amp;&amp; npm run dev</code> と <code>cd app &amp;&amp; npm run dev</code>、QR は <code>cd app &amp;&amp; npx evenhub qr --url http://192.168.0.154:5173 -e -s 8</code>
+・起動し直す時：<code>cd app &amp;&amp; npm install</code>（vite 6 になったため）のあと、<code>cd server &amp;&amp; npm run dev</code> と <code>cd app &amp;&amp; npm run dev</code>。/api は自分の Mac と家のネットワーク（192.168.x）からだけ通ります。QR は <code>cd app &amp;&amp; npx evenhub qr --url http://192.168.0.154:5173 -e -s 8</code>
 </div>
 </main>
 <script>
