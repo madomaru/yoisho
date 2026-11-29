@@ -1,34 +1,31 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Yoisho anim · S4 background</title>
+<html lang="en"><head><meta charset="utf-8"><title>Yoisho anim · background</title>
 <style>html,body{margin:0;background:#040704}#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#040704}</style>
 </head><body><div id="stage"></div>
 <script src="dotlib.js"></script>
 <script>
+const TITLE = "Pack for tomorrow's trip";
 
-// Scene 10. Back on the sofa with a video app open. The glasses still show the step; a ring tap moves it on (3.0 s).
+// Scene 10 (between 08 and 09). Back on the sofa with a video app open on the phone. The glasses still show step 4;
+// a ring tap (3.0 s) finishes it and step 5 appears. (Checked on G2: taps and IMU keep arriving with the Even app in the background.)
 const D = DOT, stage = D.boot();
 window.DURATION = 7;
 const hud = D.hudPanel(stage);
-const lab = document.createElement('div'); lab.className = 'note'; lab.innerHTML = 'Phone: a video app<br><span style="font-size:20px;opacity:.7">Even app in the background</span>';
-lab.style.cssText += 'left:780px;top:880px;font-size:24px'; stage.appendChild(lab);
-const TITLE = 'Pack for the trip';
+const lab = document.createElement('div'); lab.className = 'note'; lab.innerHTML = 'Phone: a video app<br><span style="font-size:22px;opacity:.75">the Even app is in the background</span>';
+lab.style.cssText += 'left:760px;top:880px;font-size:26px'; stage.appendChild(lab);
 window.render = function (t) {
   D.clear(); D.floor(); D.sofa(20, 150);
-  const p = D.sitting(80, 114); p.torso = Math.PI / 2 + 0.25; p.hand = { x: 96, y: 86 }; p.phone = 1; p.face = 0;
-  D.person(p, t);
-  // the phone screen: a video playing
+  const p = D.sitting(80, 114); p.torso = Math.PI / 2 + 0.25; p.hand = { x: 96, y: 88 }; p.phone = 1; p.face = 0;
+  const r = D.person(p, t);
+  D.disc(r.hand.x - 2, r.hand.y + 2, 1.2, 1);
   const X = 128, Y = 50, W = 50, H = 92; D.frame(X - 2, Y - 2, W + 4, H + 4, 0.55, 2, 6);
   D.rect(X + 2, Y + 22, W - 4, 30, 0.22 + 0.1 * Math.sin(t * 5), 2);
   D.g.fillStyle = 'rgb(240,240,240)'; D.g.beginPath(); D.g.moveTo(X + 21, Y + 30); D.g.lineTo(X + 21, Y + 44); D.g.lineTo(X + 31, Y + 37); D.g.fill();
   D.rect(X + 4, Y + 56, W - 8, 2, 0.3, 1); D.rect(X + 4, Y + 56, (W - 8) * ((t / 7) % 1), 2, 0.9, 1);
   for (let i = 0; i < 3; i++) D.rect(X + 4, Y + 64 + i * 8, W - 8 - i * 9, 4, 0.2, 1);
-  D.tapRing(96, 86, t, 3.0);
+  D.tapRing(r.hand.x - 2, r.hand.y + 2, t, 3.0);
   D.present();
-  let s;
-  if (t < 3.0) s = D.screen.step(TITLE, 3, 'Pull out the suitcase');
-  else if (t < 4.2) s = D.screen.celebrate(TITLE, 3, 'DONE!', t, 3.0);
-  else s = D.screen.step(TITLE, 4, 'Lay the suitcase flat and open it');
-  hud.set(s);
+  hud.set(t < 3.0 ? D.screen.step(TITLE, 4, 'Unzip it', '↓ smaller  (2 of 2)') : D.screen.celebrate('DONE!', t, 3.0, D.screen.step(TITLE, 5, 'Put in one shirt')));
 };
 
 DOT.loop();

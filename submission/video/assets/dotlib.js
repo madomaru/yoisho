@@ -87,10 +87,16 @@
       legs(k2, { x: k2.x + 30 * Math.cos(p.shin2), y: k2.y - 30 * Math.sin(p.shin2) }, 0.55);
     }
     legs(knee, foot, 0.82);
-    const arm = (hand, v) => {
-      const hh = hand || { x: sh.x + 2, y: sh.y + 30 };
-      const mx = (sh.x + hh.x) / 2 + (p.elbow || 3), my = (sh.y + hh.y) / 2 + 3;
-      D.line(sh.x, sh.y, mx, my, 5, v); D.line(mx, my, hh.x, hh.y, 5, v);
+    const arm = (hand, v) => {               // two-bone arm (15 + 15), elbow bends down; never stretches
+      let hh = hand || { x: sh.x + 2, y: sh.y + 29 };
+      let dx = hh.x - sh.x, dy = hh.y - sh.y, d = Math.hypot(dx, dy) || 1;
+      if (d > 29.5) { hh = { x: sh.x + dx / d * 29.5, y: sh.y + dy / d * 29.5 }; dx = hh.x - sh.x; dy = hh.y - sh.y; d = 29.5; }
+      const base = Math.atan2(dy, dx), a = Math.acos(D.clamp(d / 30, -1, 1));
+      const e1 = { x: sh.x + 15 * Math.cos(base + a), y: sh.y + 15 * Math.sin(base + a) };
+      const e2 = { x: sh.x + 15 * Math.cos(base - a), y: sh.y + 15 * Math.sin(base - a) };
+      const el = e1.y >= e2.y ? e1 : e2;
+      D.line(sh.x, sh.y, el.x, el.y, 5, v); D.line(el.x, el.y, hh.x, hh.y, 5, v);
+      return hh;
     };
     if (p.hand2 !== undefined) arm(p.hand2, 0.55);
     D.line(H.x, H.y, sh.x, sh.y, 12, 0.92);
@@ -100,33 +106,37 @@
     const ex = head.x + fdx * 6, ey = head.y + fdy * 6 - (p.face ? 1 : 0);
     D.disc(ex, ey, 2.6, 0.15); D.disc(ex, ey, 1.4, 1.0);
     D.line(ex, ey, head.x - fdx * 2, head.y - fdy * 2, 1.2, 0.15);
-    arm(p.hand, 0.78);
+    const hand = arm(p.hand, 0.78);
     if (p.phone && p.hand) {                       // phone in the near hand
-      D.rect(p.hand.x - 2, p.hand.y - 6, 5, 9, 0.5, 1);
-      if (p.phone > 0.05) for (let i = 0; i < 2; i++) D.rect(p.hand.x - 1, p.hand.y - 5 + ((t * 8 + i * 4) % 7), 3, 1, 0.95 * p.phone, 0);
+      D.rect(hand.x - 2, hand.y - 6, 5, 9, 0.5, 1);
+      if (p.phone > 0.05) for (let i = 0; i < 2; i++) D.rect(hand.x - 1, hand.y - 5 + ((t * 8 + i * 4) % 7), 3, 1, 0.95 * p.phone, 0);
     }
-    return { head, sh, hand: p.hand, foot };
+    return { head, sh, hand, foot };
   };
   // ready-made poses
   D.lying = (hipX = 150, hipY = 117) => ({ hip: { x: hipX, y: hipY }, torso: Math.PI, thigh: 0, shin: 0, face: 0,
     hand: { x: hipX - 34 + 2, y: hipY - 19 }, phone: 1 });
   D.sitting = (hipX, hipY = 114) => ({ hip: { x: hipX, y: hipY }, torso: Math.PI / 2, thigh: 0, shin: -Math.PI / 2 + 0.12, face: 1 });
   D.standing = (x, y = 147) => ({ hip: { x, y: y - 58 }, torso: Math.PI / 2, thigh: -Math.PI / 2, shin: -Math.PI / 2, face: 1 });
-  D.walking = function (x, t, speed = 1, y = 147) {   // a walk cycle in place at x
-    const s = Math.sin(t * 7 * speed), s2 = Math.sin(t * 7 * speed + Math.PI);
+  // walk cycle at x. phase should follow distance walked (about 20 dots per step) so the feet don't slide;
+  // amp 0..1 lets the legs settle into standing.
+  D.walking = function (x, phase, amp = 1, y = 147) {
+    const s = Math.sin(phase) * amp, s2 = -s;
     const p = D.standing(x, y);
-    p.hip.y -= Math.abs(Math.cos(t * 7 * speed)) * 1.2;
-    p.thigh = -Math.PI / 2 + 0.35 * s; p.shin = p.thigh - 0.25 * Math.max(0, -s);
-    p.thigh2 = -Math.PI / 2 + 0.35 * s2; p.shin2 = p.thigh2 - 0.25 * Math.max(0, -s2);
-    const sh = { x: x, y: p.hip.y - 34 };
-    p.hand = { x: x - 10 * s, y: sh.y + 29 }; p.hand2 = { x: x - 10 * s2, y: sh.y + 29 };
+    p.hip.y -= Math.abs(Math.cos(phase)) * 1.2 * amp;
+    p.thigh = -Math.PI / 2 + 0.28 * s; p.shin = p.thigh - 0.25 * Math.max(0, -s);
+    p.thigh2 = -Math.PI / 2 + 0.28 * s2; p.shin2 = p.thigh2 - 0.25 * Math.max(0, -s2);
+    const shy = p.hip.y - 34;
+    p.hand = { x: x - 9 * s, y: shy + 28 }; p.hand2 = { x: x - 9 * s2, y: shy + 28 };
     return p;
   };
 
   // ---- input cues drawn in the dot scene ----
-  D.tapRing = function (x, y, t, t0) {          // ring tap: expanding ring at the hand
-    const k = (t - t0) / 0.45; if (k < 0 || k > 1) return;
-    g.strokeStyle = ink(1 - k); g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, 3 + 10 * k, 0, 7); g.stroke();
+  D.tapRing = function (x, y, t, t0) {          // ring tap: a bright flash on the finger and two expanding rings
+    const k = (t - t0) / 0.6; if (k < 0 || k > 1) return;
+    if (k < 0.25) D.disc(x, y, 2.2, 1);
+    for (const o of [0, 0.25]) { const q = k - o; if (q < 0) continue;
+      g.strokeStyle = ink(1 - q); g.lineWidth = 1.4; g.beginPath(); g.arc(x, y, 3 + 14 * q, 0, 7); g.stroke(); }
   };
   D.pressTemple = function (head, t, t0, dur) {  // long press: a ring filling around the temple
     const k = (t - t0) / dur; if (k < 0 || k > 1.6) return;
@@ -159,38 +169,41 @@
   const GLASS = (flip) => `<g fill="${G}"><rect x="3" y="1" width="10" height="1"/><rect x="3" y="14" width="10" height="1"/><rect x="4" y="2" width="1" height="2"/><rect x="11" y="2" width="1" height="2"/><rect x="5" y="4" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="7" y="6" width="2" height="4"/><rect x="6" y="10" width="1" height="1"/><rect x="9" y="10" width="1" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="10" y="11" width="1" height="1"/><rect x="4" y="12" width="1" height="2"/><rect x="11" y="12" width="1" height="2"/></g><g fill="${G}" opacity="0.55">${flip ? '<rect x="6" y="12" width="4" height="1"/><rect x="5" y="13" width="6" height="1"/>' : '<rect x="5" y="2" width="6" height="1"/><rect x="6" y="3" width="4" height="1"/>'}</g>`;
   const SITUP = (f) => `<g fill="${G}" opacity="0.45"><rect x="1" y="8" width="3" height="3"/><rect x="4" y="9" width="11" height="2"/></g><g fill="${G}" opacity="0.6"><rect x="16" y="7" width="1" height="1"/><rect x="17" y="8" width="1" height="1"/><rect x="16" y="9" width="1" height="1"/></g><g fill="${G}" opacity="${f ? 1 : 0.7}"><rect x="20" y="1" width="3" height="3"/><rect x="21" y="4" width="2" height="6"/><rect x="21" y="10" width="9" height="2"/></g>`;
   const head = (title, done, n) => C(16, 12, title, 'opacity:.42') + (n ? C(392, 12, `${bar(done)}  ${n}/5`, 'opacity:.6') : '');
-  const hint = (h, op = .42) => C(16, 249, h, `opacity:${op}`);
+  const hint = (h) => C(16, 249, h, 'opacity:.42');       // the app draws every hint at the same brightness
   const blink = (t, rate = 2) => Math.floor(t * rate) % 2 === 0;   // 2-frame icons, about 0.5 s per frame
+  // digits for the countdown: 6x8 dot art shown as a 90x120 image (app/src/ui/icons/art.ts)
+  const DIGITS = { 3: [[0,0,6,1],[5,1,1,2],[1,3,5,1],[5,4,1,3],[0,7,6,1]], 2: [[0,0,6,1],[5,1,1,2],[0,3,6,1],[0,4,1,3],[0,7,6,1]], 1: [[1,1,2,1],[3,0,2,7],[1,7,6,1]] };
+  const digit = (n) => `<g fill="${G}">${DIGITS[n].map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}</g>`;
+  // star twinkle, as app/src/ui/twinkle.ts: fixed positions, symbols step · + * ★ * + every 250 ms, then hold
+  const RING = [[2,150,0],[2,400,2],[3,260,1],[4,90,3],[4,470,1],[5,60,2],[5,500,0],[6,120,1],[6,430,3],[7,300,2],[8,180,0],[8,380,1]];
+  const FULL = []; for (let r = 0; r < 10; r++) { const xs = r === 5 ? [20, 520] : [20,110,200,290,380,470,540].map(x => x + ((r * 37) % 45)); xs.forEach((x, i) => FULL.push([r, Math.min(x, 545), (r + i) % 3])); }
+  const sym = (frame, phase, full) => { const f = Math.min(frame, 5); return full ? D.TWINKLE[(f + phase) % 6] : D.TWINKLE[Math.min(5, Math.max(0, f - (phase % 2)))]; };
+  const twinkle = (label, t, t0, full) => {
+    const f = Math.max(0, Math.floor((t - t0) / 0.25));
+    return (full ? FULL : RING).map(([r, x, ph]) => C(x, r * 27, sym(f, ph, full))).join('') + C(0, 135, label, 'width:576px;text-align:center');
+  };
+  const layer = (html, op) => `<div style="position:absolute;inset:0;opacity:${op}">${html}</div>`;
   D.screen = {
     idle: () => C(16, 12, 'YOISHO', 'opacity:.42') + svg(264, 104, 48, 48, '0 0 16 16', MIC, .6) + hint('hold: talk     double-tap: exit'),
-    listening: (txt, t) => C(16, 12, 'YOISHO', 'opacity:.42') + svg(16, 86, 64, 64, '0 0 16 16', MIC + WAVES(blink(t))) +
-      C(100, 104, txt || ' ', 'width:460px;white-space:pre-wrap') + hint('tap: send     ↓ cancel'),
+    listening: (txt, t, sending = false) => C(16, 12, 'YOISHO', 'opacity:.42') + svg(16, 86, 64, 64, '0 0 16 16', MIC + WAVES(!sending && blink(t))) +
+      C(100, 104, txt || ' ', 'width:460px;white-space:pre-wrap') + hint(sending ? 'sending...' : 'tap: send     ↓ cancel'),
     thinking: (title, t) => head(title) + svg(256, 84, 64, 64, '0 0 16 16', GLASS(blink(t))) + C(266, 158, '·  ·  ·', 'opacity:.6') + hint('double-tap: exit'),
-    sitUp: (title, t, sub = 'Just sit up. It counts by itself.') => head(title, 0, 1) + svg(16, 66, 136, 64, '0 0 34 16', SITUP(blink(t))) +
+    sitUp: (title, t, sub = 'Just sit up. It counts by itself.\nwhy: so tomorrow morning is calm') => head(title, 0, 1) + svg(16, 66, 136, 64, '0 0 34 16', SITUP(blink(t))) +
       C(168, 58, 'Sit up', 'width:392px;height:79px;padding:24px 14px 0;border:2px solid #3CFA44;border-radius:6px') + C(16, 148, sub, 'opacity:.6') +
-      hint('(in 2s)     ↓ skip     double-tap: exit', .3),
-    count: (title, n, k) => head(title, 0, 1) +
-      C(243, 50, String(n), `width:90px;height:120px;font-size:110px;line-height:120px;text-align:center;font-weight:700;transform:scale(${1 + 0.25 * (1 - D.back(k))})`) +
-      C(238, 186, 'get ready', 'width:140px;text-align:center;opacity:.6') + hint('↓ skip     double-tap: exit', .3),
-    sitUpGo: (title, t, t0) => {
-      const f = Math.max(0, Math.floor((t - t0) / 0.25)), sy = D.TWINKLE;
-      const block = `${sy[f % 6]}          ${sy[(f + 2) % 6]}          ${sy[(f + 4) % 6]}\n      ${sy[(f + 1) % 6]}          ${sy[(f + 3) % 6]}\n  ${sy[(f + 5) % 6]}       SIT UP!       ${sy[f % 6]}\n${sy[(f + 2) % 6]}          ${sy[(f + 4) % 6]}          ${sy[(f + 1) % 6]}\n      ${sy[(f + 3) % 6]}          ${sy[(f + 5) % 6]}`;
-      return head(title, 0, 1) + C(136, 66, block) + hint('↓ skip     double-tap: exit', .3);
-    },
+      hint('(in 2s)     ↓ skip     double-tap: exit'),
+    count: (title, n) => head(title, 0, 1) + svg(243, 50, 90, 120, '0 0 6 8', digit(n)) + C(238, 186, 'get ready', 'opacity:.6') + hint('↓ skip     double-tap: exit'),
+    sitUpGo: (title) => head(title, 0, 1) + C(136, 66, '★          *          ★\n      +          ★\n  *       SIT UP!       *\n★          *          +\n      +          ★') + hint('↓ skip     double-tap: exit'),
     step: (title, n, text, sub = '', done = n - 1) => head(title, done, n) +
       C(16, 58, text, 'width:544px;height:79px;padding:24px 14px 0;border:2px solid #3CFA44;border-radius:6px') +
       (sub ? C(16, 148, sub, 'opacity:.6') : '') + hint('tap: done     ↓ smaller     ↑ undo'),
-    celebrate: (title, done, label, t, t0, foot = '', full = false) => {
-      const f = Math.max(0, Math.floor((t - t0) / 0.25)), sy = D.TWINKLE;
-      let block;
-      if (!full) block = `${sy[f % 6]}          ${sy[(f + 2) % 6]}          ${sy[(f + 4) % 6]}\n      ${sy[(f + 1) % 6]}          ${sy[(f + 3) % 6]}\n  ${sy[(f + 5) % 6]}${' '.repeat(Math.max(1, 7 - Math.floor((label.length - 5) / 2)))}${label}${' '.repeat(Math.max(1, 7 - Math.ceil((label.length - 5) / 2)))}${sy[f % 6]}\n${sy[(f + 2) % 6]}          ${sy[(f + 4) % 6]}          ${sy[(f + 1) % 6]}\n      ${sy[(f + 3) % 6]}          ${sy[(f + 5) % 6]}`;
-      else {
-        const row = (o) => Array.from({ length: 9 }, (_, i) => sy[(f + i + o) % 6]).join('   ');
-        block = [row(0), '   ' + row(1), row(2).slice(0, 12) + `  ${label}  ` + row(3).slice(0, 12), '   ' + row(4), row(5), '   ' + row(1)].join('\n');
-      }
-      return head(title, done, done) + C(full ? 24 : 136, full ? 52 : 66, block, full ? '' : '') + (foot ? hint(foot) : '');
+    // DONE! / NICE YOISHO!: one full-screen star field (no header). After hold s, cross-fade to next in 4 steps of 166 ms.
+    celebrate: (label, t, t0, next = '', hold = 1.2, full = false) => {
+      const stars = twinkle(label, t, t0, full);
+      if (!next || t < t0 + hold) return stars;
+      const k = Math.min(4, Math.floor((t - t0 - hold) / 0.166) + 1) / 4;
+      return k >= 1 ? next : layer(stars, 1 - k) + layer(next, k);
     },
-    text: (title, done, lines, foot) => head(title, done, done) + C(16, 94, lines) + hint(foot),
+    text: (title, done, lines, foot) => head(title, done, done) + C(16, 58, lines) + hint(foot),
   };
   D.bubble = function (stage, text) {
     const b = document.createElement('div'); b.className = 'bubble'; b.textContent = text; stage.appendChild(b);
@@ -205,7 +218,7 @@
   D.boot = function () {
     const st = document.createElement('style'); st.textContent = D.hudCSS; document.head.appendChild(st);
     const stage = document.getElementById('stage'); D.setup(stage);
-    const tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = 'Animation · glasses view top right'; stage.appendChild(tag);
+    const tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = 'Animated reenactment · glasses screens recreated from the app'; stage.appendChild(tag);
     D.tag = tag;
     return stage;
   };

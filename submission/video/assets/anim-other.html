@@ -1,43 +1,40 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Yoisho anim · S5 S6 other uses</title>
+<html lang="en"><head><meta charset="utf-8"><title>Yoisho anim · other uses</title>
 <style>html,body{margin:0;background:#040704}#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#040704}</style>
 </head><body><div id="stage"></div>
 <script src="dotlib.js"></script>
 <script>
 
-// Scene 11. First half: the half-written report (step 1, tap at 2.4 s). Second half from 4.2 s: the dishes (tap at 6.4 s).
+// Scene 11. First half: the half-written report (ring tap 2.4 s). Second half from 4.2 s: the dishes (ring tap 6.4 s).
 const D = DOT, stage = D.boot();
 window.DURATION = 8.5;
-const SHIFT = -75;   // keep the scene clear of the glasses view (top right)
-
+const SHIFT = -75;
 const hud = D.hudPanel(stage);
 const fade = document.createElement('div'); fade.style.cssText = 'position:absolute;inset:0;background:#040704;pointer-events:none'; stage.appendChild(fade);
 window.render = function (t) {
   D.clear(); D.floor(); D.g.save(); D.g.translate(SHIFT, 0);
-  const B = t >= 4.2;
+  const B = t >= 4.2; let r;
   if (!B) {
-    // desk, laptop with a draft and a blinking cursor, person on a chair
     D.rect(120, 104, 110, 4, 0.4, 1); D.line(130, 108, 130, 147, 2, 0.3); D.line(220, 108, 220, 147, 2, 0.3);
     D.frame(150, 62, 60, 40, 0.5, 1.5, 2); D.rect(144, 101, 72, 3, 0.4, 1);
     for (let i = 0; i < 5; i++) D.rect(155, 68 + i * 6, i === 4 ? 22 : 48 - (i % 2) * 8, 2, 0.45, 0);
     if (Math.floor(t * 2) % 2) D.rect(178, 92, 1, 4, 1, 0);
-    D.rect(70, 112, 34, 4, 0.35, 1); D.line(74, 116, 74, 147, 2, 0.3); D.line(100, 116, 100, 147, 2, 0.3); D.line(72, 112, 72, 80, 2, 0.3);
-    const p = D.sitting(100, 110); p.hand = { x: D.lerp(120, 150, D.seg(t, 1.0, 1.8)), y: 100 }; D.person(p, t);
-    D.tapRing(p.hand.x, p.hand.y, t, 2.4);
+    D.rect(92, 112, 34, 4, 0.35, 1); D.line(96, 116, 96, 147, 2, 0.3); D.line(122, 116, 122, 147, 2, 0.3); D.line(94, 112, 94, 80, 2, 0.3);
+    const p = D.sitting(118, 110); p.hand = { x: D.lerp(126, 146, D.seg(t, 1.0, 1.8)), y: D.lerp(104, 99, D.seg(t, 1.0, 1.8)) }; p.face = 0;
+    r = D.person(p, t); D.disc(r.hand.x, r.hand.y, 1.2, 1); D.tapRing(r.hand.x, r.hand.y, t, 2.4);
   } else {
-    // a sink full of dishes
     D.rect(150, 96, 120, 51, 0.22, 2); D.rect(162, 92, 96, 10, 0.12, 3);
-    for (let i = 0; i < 5; i++) D.rect(170 + i * 4, 84 - i * 3, 34, 3, 0.7, 1);
-    D.rect(214, 84, 10, 8, 0.6, 1); D.line(250, 70, 250, 92, 2, 0.4); D.line(250, 70, 240, 70, 2, 0.4);
-    const p = D.standing(132); p.hand = { x: D.lerp(140, 176, D.seg(t, 4.8, 5.8)), y: D.lerp(110, 84, D.seg(t, 4.8, 5.8)) }; D.person(p, t);
-    D.tapRing(p.hand.x, p.hand.y, t, 6.4);
+    for (let i = 0; i < 5; i++) D.rect(170 + i * 4, 82 - i * 3, 34, 3, 0.7, 1);
+    D.line(250, 70, 250, 92, 2, 0.4); D.line(250, 70, 240, 70, 2, 0.4);
+    const p = D.standing(150); p.face = 0; const k = D.seg(t, 4.8, 5.8);
+    p.hand = { x: D.lerp(158, 172, k), y: D.lerp(104, 80, k) };
+    r = D.person(p, t); D.disc(r.hand.x, r.hand.y, 1.2, 1); D.tapRing(r.hand.x, r.hand.y, t, 6.4);
   }
   D.g.restore(); D.present();
-  fade.style.opacity = Math.max(1 - D.clamp(t / 0.3), D.clamp(1 - Math.abs(t - 4.2) / 0.25));
-  let s;
-  if (!B) s = t < 2.4 ? D.screen.step('Finish the report', 1, 'Open the draft') : D.screen.celebrate('Finish the report', 1, 'DONE!', t, 2.4);
-  else s = t < 6.4 ? D.screen.step('Do the dishes', 1, 'Pick up one plate') : D.screen.celebrate('Do the dishes', 1, 'DONE!', t, 6.4);
-  hud.set(s);
+  fade.style.opacity = D.clamp(1 - Math.abs(t - 4.2) / 0.25);
+  const sA = (n, txt) => D.screen.step('Finish the report', n, txt), sB = (n, txt) => D.screen.step('Do the dishes', n, txt);
+  hud.set(!B ? (t < 2.4 ? sA(1, 'Open the draft') : D.screen.celebrate('DONE!', t, 2.4, sA(2, 'Read the last paragraph')))
+             : (t < 6.4 ? sB(1, 'Pick up one plate') : D.screen.celebrate('DONE!', t, 6.4, sB(2, 'Turn on the tap'))));
 };
 
 DOT.loop();

@@ -1,42 +1,42 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Yoisho anim · S3 sit up</title>
+<html lang="en"><head><meta charset="utf-8"><title>Yoisho anim · sit up</title>
 <style>html,body{margin:0;background:#040704}#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#040704}</style>
 </head><body><div id="stage"></div>
 <script src="dotlib.js"></script>
 <script>
+const TITLE = "Pack for tomorrow's trip";
 
-// Scenes 06 + 07. "Sit up" on the glasses, 2 s later 3-2-1 and SIT UP!, then sitting up ("Yoisho!"),
-// held 2 s -> NICE YOISHO! with the twinkle. Global seconds: scene 06 = 0-6.6, scene 07 starts at 6.6.
+// Scenes 06 + 07 (global seconds; scene 07 starts at 6.6). "Sit up", 2 s later 3-2-1 and SIT UP!, sit up with a small
+// sink first and a slight overshoot ("Yoisho!"), held 2 s -> NICE YOISHO! (1.5 s) -> cross-fade to step 2.
 const D = DOT, stage = D.boot();
 window.DURATION = 16;
 const hud = D.hudPanel(stage);
 const bub = D.bubble(stage, 'Yoisho!');
-const T = { countAt: 2.2, sitUpAt: 5.2, sayAt: 7.0, riseFrom: 7.05, riseTo: 8.35, niceAt: 10.35 };
-const TITLE = 'Pack for the trip';
+const T = { countAt: 2.0, sitUpAt: 5.0, sayAt: 7.0, riseFrom: 7.05, riseTo: 8.35, niceAt: 10.35 };
 window.render = function (t) {
-  const rise = D.seg(t, T.riseFrom, T.riseTo);
-  D.clear(); D.floor(); D.sofa(); D.suitcase(288, 147, 0, 0.3);
+  const k = D.clamp((t - T.riseFrom) / (T.riseTo - T.riseFrom));
+  const rise = 0.85 * D.ease(k) + 0.15 * D.back(k);   // passes upright a little, then settles
+  D.clear(); D.floor(); D.sofa(30, 190); D.suitcase(250, 147, 0, 0.3);
   const p = D.lying();
-  p.torso = D.lerp(Math.PI, Math.PI / 2, rise);
+  p.torso = D.lerp(Math.PI, Math.PI / 2, rise) + 0.06 * Math.sin(Math.PI * D.clamp((t - 6.85) / 0.2)) + (k <= 0 ? Math.sin(t * 2.4) * 0.008 : 0);
   p.shin = D.lerp(0, -Math.PI / 2 + 0.12, D.ease((rise - 0.25) / 0.75));
-  if (rise < 0.02) p.hip.y += 0, p.torso += Math.sin(t * 2.4) * 0.008;
   const sh = { x: p.hip.x + 34 * Math.cos(p.torso), y: p.hip.y - 34 * Math.sin(p.torso) };
   const fx = Math.cos(p.torso - Math.PI / 2), fy = -Math.sin(p.torso - Math.PI / 2);
   const put = D.ease((rise - 0.1) / 0.6);
   p.hand = { x: D.lerp(sh.x + fx * 17 + 2, p.hip.x - 14, put), y: D.lerp(sh.y + fy * 17 - 2, p.hip.y - 2, put) };
   p.phone = 1 - put;
   const r = D.person(p, t);
-  if (t > T.riseTo && t < T.niceAt) {          // the 2 s hold, shown as a ring of dots filling
-    const k = (t - T.riseTo) / (T.niceAt - T.riseTo);
-    for (let i = 0; i < 12; i++) if (i / 12 < k) D.star(r.head.x + 16 * Math.cos(i / 12 * 6.283 - 1.57), r.head.y + 16 * Math.sin(i / 12 * 6.283 - 1.57), '·', 0.7);
+  if (t > T.riseTo && t < T.niceAt) {
+    const h = (t - T.riseTo) / (T.niceAt - T.riseTo);
+    for (let i = 0; i < 12; i++) if (i / 12 < h) D.star(r.head.x + 16 * Math.cos(i / 12 * 6.283 - 1.57), r.head.y + 16 * Math.sin(i / 12 * 6.283 - 1.57), '·', 0.7);
   }
-  D.burst(r.head.x, r.head.y, t, T.niceAt);
+  if (t < T.niceAt + 1.5) D.burst(r.head.x, r.head.y, t, T.niceAt);
   D.present();
   let s;
   if (t < T.countAt) s = D.screen.sitUp(TITLE, t);
-  else if (t < T.sitUpAt) s = D.screen.count(TITLE, 3 - Math.floor(t - T.countAt), ((t - T.countAt) % 1) / 0.35);
-  else if (t < T.niceAt) s = D.screen.sitUpGo(TITLE, t, T.sitUpAt);
-  else s = D.screen.celebrate(TITLE, 1, 'NICE YOISHO!', t, T.niceAt, 'next: Walk to the closet');
+  else if (t < T.sitUpAt) s = D.screen.count(TITLE, 3 - Math.floor(t - T.countAt));
+  else if (t < T.niceAt) s = D.screen.sitUpGo(TITLE);
+  else s = D.screen.celebrate('NICE YOISHO!', t, T.niceAt, D.screen.step(TITLE, 2, 'Walk to the closet'), 1.5);
   hud.set(s);
   bub.at(r.head.x * D.P - 40, r.head.y * D.P - 190, t, T.sayAt, 1.9);
 };

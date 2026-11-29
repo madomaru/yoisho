@@ -1,53 +1,54 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Yoisho anim · S3 steps</title>
+<html lang="en"><head><meta charset="utf-8"><title>Yoisho anim · steps</title>
 <style>html,body{margin:0;background:#040704}#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#040704}</style>
 </head><body><div id="stage"></div>
 <script src="dotlib.js"></script>
 <script>
+const TITLE = "Pack for tomorrow's trip";
 
-// Scene 08. Walk to the closet (tap), pull out the suitcase with both hands (ring tap, hands full),
-// swipe down for a smaller step, lay it flat (tap). Narration cues: 0.3, 6.3 ("Hands full?"), 9.8 ("Swipe down").
+// Scene 08. Walk to the closet (ring tap 2.7), step back and pull out the suitcase with both hands (ring tap 7.0, hands full),
+// swipe down on the ring for a smaller step (10.6), tip it flat (12.0-13.0), tap (13.6) -> the second smaller step.
+// Narration cues: 0.3, 6.3 ("Hands full?"), 9.8 ("Swipe down").
 const D = DOT, stage = D.boot();
 window.DURATION = 16.5;
 const SHIFT = -75;   // keep the scene clear of the glasses view (top right)
-
 const hud = D.hudPanel(stage);
-const TITLE = 'Pack for the trip';
-const swipe = document.createElement('div'); swipe.className = 'note'; swipe.textContent = '↓ swipe'; swipe.style.cssText += 'font-size:30px;color:#eaffea'; stage.appendChild(swipe);
-const ring = document.createElement('div'); ring.className = 'note'; ring.textContent = 'tap the ring'; ring.style.cssText += 'font-size:26px;color:#eaffea'; stage.appendChild(ring);
+const lab = document.createElement('div'); lab.className = 'note'; lab.style.cssText += 'font-size:30px;color:#eaffea'; stage.appendChild(lab);
 window.render = function (t) {
   D.clear(); D.floor(); D.g.save(); D.g.translate(SHIFT, 0);
-  // the closet
-  D.rect(196, 36, 56, 111, 0.16, 2); D.frame(196, 36, 56, 111, 0.4, 1.5, 2); D.line(224, 36, 224, 147, 1, 0.35);
-  const door = D.seg(t, 2.4, 2.9); D.rect(224, 36, 28 * (1 - 0.7 * door), 111, 0.24, 1);
-  D.line(200, 50, 248, 50, 1, 0.35);
-  // walk to the closet (0.2-2.4), then stand at it
-  const wx = D.lerp(100, 178, D.seg(t, 0.2, 2.4));
-  let p = t > 0.2 && t < 2.4 ? D.walking(wx, t) : D.standing(wx);
-  // the suitcase: inside the closet until pulled (4.2-5.8) to the floor in front
-  const pull = D.seg(t, 4.2, 5.8);
-  const flat = D.seg(t, 12.0, 13.0);
-  const cx = D.lerp(214, 150, pull);
-  if (t >= 4.0 && t < 12.2) { p.hand = { x: cx + 12, y: 112 - 4 * pull }; p.hand2 = { x: cx + 12, y: 112 - 4 * pull }; p.elbow = 4; }
-  if (t >= 12.2) { p = D.standing(wx); p.torso = Math.PI / 2 + 0.5 * Math.sin(Math.PI * flat); p.hand = { x: cx + 4 - 14 * flat, y: 122 + 10 * flat }; }
-  // tipping over onto its back: pivot on the bottom-left corner
-  D.g.save(); D.g.translate(cx, 147); D.g.rotate(-Math.PI / 2 * flat); D.g.translate(-cx, -147); D.suitcase(cx, 147, 0, 0.45); D.g.restore();
+  D.rect(196, 36, 56, 111, 0.16, 2); D.frame(196, 36, 56, 111, 0.4, 1.5, 2); D.line(224, 36, 224, 147, 1, 0.35); D.line(200, 50, 248, 50, 1, 0.35);
+  D.rect(224, 36, 28 * (1 - 0.7 * D.seg(t, 2.4, 2.9)), 111, 0.24, 1);
+  // walk 0.2-2.4 (eased), feet driven by distance; step back 3.9-4.3
+  let wx = D.lerp(100, 178, D.seg(t, 0.2, 2.4)); wx = D.lerp(wx, 160, D.ease((t - 3.9) / 0.4));
+  const amp = D.seg(t, 0.1, 0.3) * (1 - D.seg(t, 2.15, 2.45));
+  let p = D.walking(wx, (wx - 100) / 20 * Math.PI, amp);
+  p.torso = Math.PI / 2 - 0.06 * Math.sin(Math.PI * D.clamp((t - 0.1) / 0.25)) + 0.05 * Math.sin(Math.PI * D.clamp((t - 2.3) / 0.25));
+  // the suitcase: slides out of the closet to just in front of the person (4.3-5.8), tips away from the body (12-13)
+  const pull = D.back((t - 4.3) / 1.5), flat = D.ease((t - 12.0) / 1.0);
+  const cx = D.lerp(214, 184, D.clamp(pull, 0, 1.08));
+  if (t >= 4.0) {
+    p = D.standing(wx); p.thigh = -Math.PI / 2 + 0.3 * Math.sin(Math.PI * flat); p.shin = -Math.PI / 2;
+    p.torso = Math.PI / 2 - 0.15 - 0.45 * Math.sin(Math.PI * flat);
+    const top = { x: cx + 12 + 16 * flat, y: 118 + 12 * flat };
+    p.hand = top; p.hand2 = { x: top.x + 1, y: top.y }; p.face = 0;
+  }
+  D.g.save(); D.g.translate(cx + 24, 147); D.g.rotate(Math.PI / 2 * flat); D.g.translate(-(cx + 24), -147);
+  D.suitcase(cx, 147, 0, 0.45); D.g.restore();
   const r = D.person(p, t);
-  [2.7, 7.0, 13.6].forEach(a => D.tapRing(p.hand ? p.hand.x : r.sh.x + 2, p.hand ? p.hand.y : r.sh.y + 30, t, a));
-  // swipe down on the temple at 10.6
-  const sw = (t - 10.6) / 0.5; if (sw > 0 && sw < 1) for (let i = 0; i < 4; i++) D.star(r.head.x + 3, r.head.y - 12 + i * 4 + sw * 8, '·', 1 - i * 0.2);
+  D.disc(r.hand.x, r.hand.y, 1.2, 1);                 // the R1 ring
+  [2.7, 7.0, 13.6].forEach(a => D.tapRing(r.hand.x, r.hand.y, t, a));
+  const sw = (t - 10.6) / 0.5; if (sw > 0 && sw < 1) for (let i = 0; i < 4; i++) D.star(r.hand.x + 4, r.hand.y - 10 + i * 4 + sw * 8, '·', 1 - i * 0.2);
   D.g.restore(); D.present();
-  swipe.style.opacity = t > 10.4 && t < 11.6 ? 1 : 0; swipe.style.left = ((r.head.x + SHIFT) * D.P + 60) + 'px'; swipe.style.top = (r.head.y * D.P - 60) + 'px';
-  ring.style.opacity = t > 6.8 && t < 8.0 ? 1 : 0; ring.style.left = ((cx + SHIFT) * D.P - 40) + 'px'; ring.style.top = (100 * D.P - 70) + 'px';
+  const cue = (t > 2.5 && t < 3.4) ? 'tap the ring' : (t > 6.8 && t < 8.0) ? 'tap the ring (hands full)' : (t > 10.4 && t < 11.6) ? '↓ swipe on the ring' : (t > 13.4 && t < 14.2) ? 'tap the ring' : '';
+  lab.style.opacity = cue ? 1 : 0; if (cue) lab.textContent = cue;
+  lab.style.left = ((r.hand.x + SHIFT) * D.P - 80) + 'px'; lab.style.top = (r.hand.y * D.P + 50) + 'px';
+  const step = (n, txt, sub) => D.screen.step(TITLE, n, txt, sub);
   let s;
-  if (t < 2.7) s = D.screen.step(TITLE, 2, 'Walk to the closet');
-  else if (t < 3.9) s = D.screen.celebrate(TITLE, 2, 'DONE!', t, 2.7);
-  else if (t < 7.0) s = D.screen.step(TITLE, 3, 'Pull out the suitcase');
-  else if (t < 8.2) s = D.screen.celebrate(TITLE, 3, 'DONE!', t, 7.0);
-  else if (t < 10.8) s = D.screen.step(TITLE, 4, 'Lay the suitcase flat and open it');
-  else if (t < 13.6) s = D.screen.step(TITLE, 4, 'Lay the suitcase flat', '↓ smaller  (1 of 2)');
-  else if (t < 14.8) s = D.screen.celebrate(TITLE, 3, 'DONE!', t, 13.6);
-  else s = D.screen.step(TITLE, 4, 'Unzip it', '↓ smaller  (2 of 2)');
+  if (t < 2.7) s = step(2, 'Walk to the closet');
+  else if (t < 7.0) s = D.screen.celebrate('DONE!', t, 2.7, step(3, 'Pull out the suitcase'));
+  else if (t < 10.8) s = D.screen.celebrate('DONE!', t, 7.0, step(4, 'Lay the suitcase flat and open it'));
+  else if (t < 13.6) s = step(4, 'Lay the suitcase flat', '↓ smaller  (1 of 2)');
+  else s = step(4, 'Unzip it', '↓ smaller  (2 of 2)');
   hud.set(s);
 };
 

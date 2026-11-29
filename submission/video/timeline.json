@@ -11,7 +11,7 @@
   ],
   "mirror_crop": null,
   "_mirror_crop": "Crop of the Even app screen recording down to the glasses mirror, as ffmpeg 'w:h:x:y' in the recording's pixels. null = use the whole recording. Set after the first recording (tools/build.py --frame <file> <sec> saves a still to measure).",
-  "badge": "Filmed on real G2 glasses · Right: the glasses view, mirrored in the Even app",
+  "badge": "Filmed on real G2 glasses · voices re-recorded · Right: the glasses view, mirrored in the Even app",
   "segments": [
     {
       "id": "01-intro",
@@ -21,7 +21,7 @@
       "vo": [
         {
           "at": 0.4,
-          "text": "Yoisho! It's what we say in Japan when we heave ourselves up."
+          "text": "Yoisho! It's what people in Japan say as they heave themselves up."
         }
       ]
     },
@@ -32,7 +32,7 @@
       "vo": [
         {
           "at": 0.3,
-          "text": "My flight leaves at seven tomorrow. My suitcase is still empty. The reminder went off an hour ago. I swiped it away."
+          "text": "Your flight leaves at seven tomorrow. The reminder went off an hour ago, and you swiped it away. Reminders tell you what to do. Your body still won't move."
         }
       ],
       "src": "couch",
@@ -49,7 +49,9 @@
           "at": 0.3,
           "text": "Reminders tell you what to do. Your body still won't move. Yoisho handles the moving part."
         }
-      ]
+      ],
+      "enabled": false,
+      "_enabled": "Off since 18:40: the couch scene already shows the problem (its line moved into scene 02), so the product appears sooner."
     },
     {
       "id": "04-setup",
@@ -58,7 +60,7 @@
       "vo": [
         {
           "at": 0.3,
-          "text": "Setup takes a minute. Start a small server with your OpenRouter key, scan the QR code in the Even app, and Yoisho opens on the glasses."
+          "text": "Yoisho handles the moving part. Setup takes a minute: start a small server with your OpenRouter key, scan the QR code in the Even app, and Yoisho opens on the glasses."
         }
       ],
       "src": "setup",
@@ -95,7 +97,7 @@
       "vo": [
         {
           "at": 0.3,
-          "text": "Still lying down, I hold the temple and say the task."
+          "text": "Still lying down, you hold the ring and say the task."
         },
         {
           "at": 3.6,
@@ -106,7 +108,7 @@
         },
         {
           "at": 6.0,
-          "text": "The words appear as I speak. One tap sends them."
+          "text": "The words appear as you speak. One tap sends them."
         }
       ],
       "anim_fallback": {
@@ -153,7 +155,7 @@
       "vo": [
         {
           "at": 0.3,
-          "text": "It knows I'm lying down, and packing means getting up. So step one is simple. Sit up."
+          "text": "It knows you're lying down, and packing means getting up. So step one is simple. Sit up."
         }
       ],
       "anim_fallback": {
@@ -195,7 +197,7 @@
         },
         {
           "at": 2.0,
-          "text": "Say yoisho as you get up. The motion sensor feels me sit up, and the step completes by itself. No tap."
+          "text": "Say yoisho as you get up. The motion sensor feels you sit up, and the step completes by itself. No tap."
         }
       ],
       "anim_fallback": {
@@ -210,7 +212,7 @@
       "vo": [
         {
           "at": 0.3,
-          "text": "While I was getting up, Claude wrote the next steps. One short line at a time."
+          "text": "While you were getting up, Claude wrote the next steps. One short line at a time."
         },
         {
           "at": 6.3,
@@ -225,19 +227,6 @@
       "_note": "Animation only (filming was cut to the S3 key moment). Source: assets/anim-steps.html"
     },
     {
-      "id": "09-rolling",
-      "layout": "anim",
-      "min": 7.0,
-      "vo": [
-        {
-          "at": 0.3,
-          "text": "Five tiny steps, and I'm rolling. From here, I can finish on my own."
-        }
-      ],
-      "src": "rolling",
-      "_note": "Animation only (filming was cut to the S3 key moment). Source: assets/anim-rolling.html"
-    },
-    {
       "id": "10-background",
       "layout": "anim",
       "enabled": true,
@@ -245,11 +234,24 @@
       "vo": [
         {
           "at": 0.3,
-          "text": "And if my phone pulls me back in, a tap on the ring still moves me on."
+          "text": "Even if your phone pulls you back in, a tap on the ring still moves you on."
         }
       ],
       "src": "background",
       "_note": "Animation only (filming was cut to the S3 key moment). Source: assets/anim-background.html"
+    },
+    {
+      "id": "09-rolling",
+      "layout": "anim",
+      "min": 7.0,
+      "vo": [
+        {
+          "at": 0.3,
+          "text": "Five tiny steps, and you're rolling. From here, you can finish on your own."
+        }
+      ],
+      "src": "rolling",
+      "_note": "Animation only (filming was cut to the S3 key moment). Source: assets/anim-rolling.html"
     },
     {
       "id": "11-other-uses",

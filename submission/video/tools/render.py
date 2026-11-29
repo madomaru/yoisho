@@ -76,11 +76,11 @@ def main():
             if out.exists() and not force and stamp.exists() and stamp.read_text() == src_hash:
                 continue
             out.parent.mkdir(parents=True, exist_ok=True)
-            stamp.write_text(src_hash)
             url = (ROOT / "assets" / "screens" / f"{file}.html").as_uri() + (f"?{query}" if query else "")
             pg.goto(url)
             pg.wait_for_timeout(150)
             pg.locator("body div").first.screenshot(path=str(out))
+            stamp.write_text(src_hash)
             print("screen", out.name)
         pg.close()
         # cards

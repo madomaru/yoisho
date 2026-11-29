@@ -59,3 +59,33 @@ Requested by the user (through the main session). The lines said on camera ("Pac
 
 - A pushed e63df43, which fixes the code-review items. A fresh clone gives app 86/86 (tsc included) and server 18/18. The server now listens only on 127.0.0.1. README updated: the sit-up hold is now 2 s (it was 2.5 s), the IMU thresholds are tuned on real G2 logs, and taps and the IMU keep working with another app open (B checked this for 70 s). Latency stays hidden: A's 1.30 s (upright) / 1.16 s (lying) medians are server-side only, and requirements §12 measures from when you stop talking.
 - Prototype for the user to check: `assets/anim-s3.html`, a dot-matrix animation in G2 green (lying with the phone, then the "Sit up" and 3-2-1 glasses view, then "Yoisho!" and rising with easing, a 2 s hold, then NICE YOISHO! and the twinkle). It replaces scenes 06 and 07 while `S3-main.mov` is missing (`anim_fallback` in timeline.json) and is labelled "Animation" on screen so it can't pass for footage.
+
+## Animations replace most footage (18:20–18:50)
+
+The user cut filming to the S3 key moment: two files, under 20 minutes. Every other scene is a dot-matrix animation (`assets/anim-*.html` on the shared `assets/dotlib.js`). Scenes 05–07 also use animations until the footage exists. The person's lines use a second TTS voice.
+
+### Whole video, reviewed once (J judge, E editor, T engineer): all NOT YET → fixed
+
+| From | Finding | What we did |
+| --- | --- | --- |
+| J, E | The narrator says "I", but the person's lines are a different voice. | All narration is now in the second person ("you hold the ring…"). Intro: "what people in Japan say". |
+| J | Nothing says what is real and what is drawn. | Every animated scene is labelled "Animated reenactment · glasses screens recreated from the app". Filmed scenes keep the badge, now with "voices re-recorded". If M3 is missing, the right panel says "screen design (not recorded)". |
+| J | The product first appears at 0:28. | Scene 03 dropped; its line moved into 02. The product now appears at about 0:15. |
+| J, motion | ROLLING (5/5), then a scene back at 3/5. | The background scene now comes between steps and rolling, as step 4 → 5. |
+| E | The task title changes partway through. | It is "Pack for tomorrow's trip" everywhere. |
+| T | step-4 DONE showed 3/5; subtitle chunk of 0.36 s; title/end lost a frame; stamp written before the screenshot; stale docstring. | All fixed. |
+| J (not taken) | "Use the real voice in 05/07." | The user asked for a separate TTS voice, so we kept it. |
+| J (not taken) | "Scene 10 is unverified." | It is verified: B kept the Even app in the background for 70 s on G2 and taps and IMU still arrived (`device-findings.md`). |
+
+### Animations, round 1 (J judge, M motion designer, G G2 technician): all NOT YET → fixed
+
+| From | Finding | What we did |
+| --- | --- | --- |
+| G | The celebration screens followed old spec copies. The app shows a full-screen star field (RING / FULL tables) with no header, stars that stop after 6 frames, fixed SIT UP! text, the countdown digit as 6×8 dot art, "get ready" left-aligned, then a 4-step cross-fade (166 ms) into the next step. | `dotlib.js` D.screen now copies `twinkle.ts`, `art.ts`, `strings.ts` and `layouts.ts` from origin/impl. |
+| G | A DONE between the two "smaller" steps; NICE YOISHO! held 5.6 s; countdown at 2.2 s; no "sending...". | Removed the DONE; NICE YOISHO! now holds 1.5 s, then cross-fades to step 2. The countdown starts at 2.0 s. "sending..." added. |
+| G | Inputs shown on the temple, but only the ring was tested on G2. | All presses, taps and swipes are drawn on the R1 ring, labelled "hold/tap the ring", "↓ swipe on the ring". |
+| G | The "why" line was missing; the one-more text sat too low; hint brightness differed. | Fixed. |
+| M | Arms stretched; feet slid; pose snapped at the end of the walk; the suitcase passed through the body; the person bent backwards. | Two-bone arms with a fixed length. The walk cycle follows distance and settles. The person steps back, then pulls the case in front (with a small overshoot) and tips it away. |
+| M, J | Couch figure sitting (but the next line says "still lying"); static figure; white iOS banner off the phone. | The figure lies down with a phone flick every 1.1 s. The banner is green, inside the phone, drops in with an overshoot and is swiped out with acceleration. |
+| M | Sit-up lacked weight; scenery under the glasses panel; kneeling figure clipped; hard cuts. | Small sink before the rise and slight overshoot. Sofa narrowed. Rolling shift removed. 0.2 s dip to black between animated scenes. |
+| J, M | Ring tap hard to see; setup panel in a different place. | Bright flash and double ring on tap, larger labels. The setup panel uses the same top-right position. |
