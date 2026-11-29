@@ -89,3 +89,10 @@ The user cut filming to the S3 key moment: two files, under 20 minutes. Every ot
 | M, J | Couch figure sitting (but the next line says "still lying"); static figure; white iOS banner off the phone. | The figure lies down with a phone flick every 1.1 s. The banner is green, inside the phone, drops in with an overshoot and is swiped out with acceleration. |
 | M | Sit-up lacked weight; scenery under the glasses panel; kneeling figure clipped; hard cuts. | Small sink before the rise and slight overshoot. Sofa narrowed. Rolling shift removed. 0.2 s dip to black between animated scenes. |
 | J, M | Ring tap hard to see; setup panel in a different place. | Bright flash and double ring on tap, larger labels. The setup panel uses the same top-right position. |
+
+### Animations, round 2 (18:55): all three USABLE AS IS
+
+- **G (G2 technician): USABLE AS IS.** Leftover: in the app, ROLLING! cuts to the one-more screen without a cross-fade. Fixed.
+- **J (judge): USABLE AS IS.** Recommended: the background scene ticked "Unzip it" off with no suitcase in frame, which reads as "tap to skip". Fixed: the case lies on the sofa and you unzip it with your free hand while the video plays, then tap the ring. Optional: a heavier sit-up. Done: a slower first third of the rise.
+- **M (motion designer): USABLE AS IS.** Optional: the tipped case landed inside the closet outline (the action now ends 40 dots further left), and the lid was a stick (now a thin filled shell that opens upward). Both done.
+- Result: all three reviewers say the animations can be used as they are. The video is 1:35 (`build/out/yoisho-demo.mp4`).

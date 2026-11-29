@@ -68,8 +68,9 @@
   D.caseOpen = function (x, y, k, items = 0) {          // lying-flat suitcase, lid opening by k
     D.rect(x, y - 9, 40, 9, 0.45, 2);
     if (items) for (let i = 0; i < items; i++) D.rect(x + 3 + i * 9, y - 12, 8, 4, 0.8, 1);
-    const a = D.lerp(0, -Math.PI * 0.62, k);
-    D.line(x + 40, y - 9, x + 40 + 40 * Math.cos(Math.PI + a) * -1 * -1, y - 9 + 40 * Math.sin(a), 3, 0.5);
+    // the lid: a thin filled shell hinged at the back edge, opening by k
+    g.save(); g.translate(x + 40, y - 9); g.rotate(Math.PI + Math.PI * 0.62 * k);
+    D.rect(0, -4, 40, 4, 0.5, 1); D.line(2, -1, 38, -1, 1, 0.25); g.restore();
   };
 
   // ---- the person (side view) ----

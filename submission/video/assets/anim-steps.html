@@ -19,13 +19,13 @@ window.render = function (t) {
   D.rect(196, 36, 56, 111, 0.16, 2); D.frame(196, 36, 56, 111, 0.4, 1.5, 2); D.line(224, 36, 224, 147, 1, 0.35); D.line(200, 50, 248, 50, 1, 0.35);
   D.rect(224, 36, 28 * (1 - 0.7 * D.seg(t, 2.4, 2.9)), 111, 0.24, 1);
   // walk 0.2-2.4 (eased), feet driven by distance; step back 3.9-4.3
-  let wx = D.lerp(100, 178, D.seg(t, 0.2, 2.4)); wx = D.lerp(wx, 160, D.ease((t - 3.9) / 0.4));
+  let wx = D.lerp(70, 138, D.seg(t, 0.2, 2.4)); wx = D.lerp(wx, 120, D.ease((t - 3.9) / 0.4));   // the case lands clear of the closet
   const amp = D.seg(t, 0.1, 0.3) * (1 - D.seg(t, 2.15, 2.45));
-  let p = D.walking(wx, (wx - 100) / 20 * Math.PI, amp);
+  let p = D.walking(wx, (wx - 70) / 20 * Math.PI, amp);
   p.torso = Math.PI / 2 - 0.06 * Math.sin(Math.PI * D.clamp((t - 0.1) / 0.25)) + 0.05 * Math.sin(Math.PI * D.clamp((t - 2.3) / 0.25));
   // the suitcase: slides out of the closet to just in front of the person (4.3-5.8), tips away from the body (12-13)
   const pull = D.back((t - 4.3) / 1.5), flat = D.ease((t - 12.0) / 1.0);
-  const cx = D.lerp(214, 184, D.clamp(pull, 0, 1.08));
+  const cx = D.lerp(214, 144, D.clamp(pull, 0, 1.08));
   if (t >= 4.0) {
     p = D.standing(wx); p.thigh = -Math.PI / 2 + 0.3 * Math.sin(Math.PI * flat); p.shin = -Math.PI / 2;
     p.torso = Math.PI / 2 - 0.15 - 0.45 * Math.sin(Math.PI * flat);

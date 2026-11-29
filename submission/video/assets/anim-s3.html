@@ -12,9 +12,9 @@ const D = DOT, stage = D.boot();
 window.DURATION = 16;
 const hud = D.hudPanel(stage);
 const bub = D.bubble(stage, 'Yoisho!');
-const T = { countAt: 2.0, sitUpAt: 5.0, sayAt: 7.0, riseFrom: 7.05, riseTo: 8.35, niceAt: 10.35 };
+const T = { countAt: 2.0, sitUpAt: 5.0, sayAt: 7.0, riseFrom: 7.05, riseTo: 8.5, niceAt: 10.35 };
 window.render = function (t) {
-  const k = D.clamp((t - T.riseFrom) / (T.riseTo - T.riseFrom));
+  const k0 = D.clamp((t - T.riseFrom) / (T.riseTo - T.riseFrom)), k = Math.pow(k0, 1.25);   // a slower first third: the heave
   const rise = 0.85 * D.ease(k) + 0.15 * D.back(k);   // passes upright a little, then settles
   D.clear(); D.floor(); D.sofa(30, 190); D.suitcase(250, 147, 0, 0.3);
   const p = D.lying();

@@ -24,7 +24,8 @@ window.render = function (t) {
   if (t > 1.2 && t < 4.2) D.burst(r.head.x, r.head.y + 4, t, 1.2, 0.9);
   D.present();
   const more = D.screen.text(TITLE, 5, "You've got it from here?\nWant one more step? Just ask.", 'tap: one more     hold: tell me     double-tap: done');
-  hud.set(t < 1.2 ? D.screen.step(TITLE, 5, 'Put in one shirt') : D.screen.celebrate('ROLLING!', t, 1.2, more, 3.0, true));
+  // the app cuts from ROLLING! straight to the one-more screen (no cross-fade)
+  hud.set(t < 1.2 ? D.screen.step(TITLE, 5, 'Put in one shirt') : t < 4.2 ? D.screen.celebrate('ROLLING!', t, 1.2, '', 3.0, true) : more);
 };
 
 DOT.loop();
