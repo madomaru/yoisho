@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
+    <title>Yoisho Probe</title>
+    <style>
+      html, body {
+        margin: 0;
+        background: #232323;
+        color: #E5E5E5;
+        font: 14px/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+        touch-action: manipulation;
+        -webkit-text-size-adjust: 100%;
+        overscroll-behavior: none;
+      }
+      main { padding: 16px; display: grid; gap: 12px; }
+      h1 { font-size: 16px; margin: 0; }
+      section { background: #2f2f2f; border-radius: 10px; padding: 12px; display: grid; gap: 8px; }
+      .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      button, select, input { font: inherit; border-radius: 8px; border: 1px solid #555; background: #3a3a3a; color: inherit; padding: 10px 12px; }
+      button.big { flex: 1 1 40%; padding: 16px 8px; font-size: 16px; }
+      #imu { font: 13px ui-monospace, Menlo, monospace; }
+      #log { font: 11px ui-monospace, Menlo, monospace; max-height: 40vh; overflow: auto; white-space: pre-wrap; word-break: break-all; }
+      small { color: #aaa; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Yoisho Probe <small>session <span id="session"></span></small></h1>
+
+      <section>
+        <div class="row"><b>IMU</b> <span id="imuState">OFF</span>
+          <select id="pace">
+            <option value="100">P100</option><option value="200">P200</option><option value="500">P500</option><option value="1000">P1000</option>
+          </select>
+          <button id="imuOn">開始</button><button id="imuOff">停止</button>
+        </div>
+        <div id="imu">-</div>
+      </section>
+
+      <section>
+        <div class="row"><b>いまの体勢</b> <span id="mark">none</span></div>
+        <div class="row">
+          <button class="big" data-mark="lying">寝ている</button>
+          <button class="big" data-mark="rising">起き上がり中</button>
+          <button class="big" data-mark="sitting">座った</button>
+          <button class="big" data-mark="standing">立った</button>
+          <button class="big" data-mark="lying-phone">寝てスマホ</button>
+          <button class="big" data-mark="none">なし</button>
+        </div>
+      </section>
+
+      <section>
+        <div class="row">
+          <button id="react-tap">反応テスト：タップ</button>
+          <button id="react-swipe">反応テスト：スワイプ</button>
+          <button id="bright">明るさテスト 切替</button>
+        </div>
+        <div class="row"><input id="noteText" placeholder="メモ（例：リングで下スワイプ）" style="flex:1" /><button id="note">記録</button></div>
+        <div class="row"><button id="exit">終了</button></div>
+      </section>
+
+      <section><b>ログ</b><div id="log"></div></section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
