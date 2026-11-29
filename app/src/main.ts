@@ -1,161 +1,335 @@
+// Wiring: bridge events → actions (interfaces §4), IMU → SAT_UP / POSTURE,
+// effects → bridge / audio / api / timers, state → glasses scene + phone page.
 import {
-  waitForEvenAppBridge,
-  TextContainerProperty,
-  CreateStartUpPageContainer,
-  TextContainerUpgrade,
+  AudioInputSource,
   OsEventTypeList,
+  waitForEvenAppBridge,
+  type EvenAppBridge,
+  type EvenHubEvent,
 } from '@evenrealities/even_hub_sdk'
-import { startSttStream } from './asr/stt'
-import { mountUi, setStatus, setTranscript } from './ui'
+import { fetchFirst, fetchRest } from './api/steps'
+import { createTranscriber } from './audio/transcriber'
+import type { PostureEvent } from './shared/types'
+import { createSitUpDetector, sampleFromEvent, startImu, stopImu } from './state/imuPort'
+import { initialState, reduce, restoreFixup } from './state/reducer'
+import type { Action, Effect, Settings, State } from './state/types'
+import { mountPhone } from './ui/phone'
+import { Renderer, SerialQueue } from './ui/renderer'
+import { loadSettings, resolveUiLang, saveSettings, type KV } from './ui/settings'
+import { view } from './ui/view'
 
-mountUi()
-
-const API_KEY = import.meta.env.VITE_STT_API_KEY as string
-if (!API_KEY) {
-  setStatus('error', 'VITE_STT_API_KEY not set — copy .env.example to .env.local')
-  console.warn('VITE_STT_API_KEY is not set.')
+declare global {
+  interface Window {
+    __getStateSnapshot?: () => string
+    __restoreState?: (snapshot: unknown) => void
+    __yoisho?: Record<string, unknown>
+  }
 }
 
-const bridge = await waitForEvenAppBridge()
+// ---- state + background snapshot (N-09) — registered before anything async --
+// SDK 0.0.16 has no setBackgroundState/onBackgroundRestore, so we expose the
+// host protocol ourselves: the host calls __getStateSnapshot() before going to
+// the background and __restoreState(snapshot) in the headless WebView.
+let state: State = initialState(resolveUiLang({ lang: 'auto', autoSitUp: true, nudgeMin: 5 }))
+let pendingRestore: State | null = null
+let ready = false
 
-const transcript = new TextContainerProperty({
-  xPosition: 0,
-  yPosition: 0,
-  width: 576,
-  height: 288,
-  borderWidth: 0,
-  borderColor: 5,
-  paddingLength: 4,
-  containerID: 1,
-  containerName: 'transcript',
-  content: 'Listening…',
-  isEventCapture: 1,
+window.__getStateSnapshot = () => JSON.stringify({ yoisho: state })
+window.__restoreState = (snapshot: unknown) => {
+  try {
+    const obj = typeof snapshot === 'string' ? JSON.parse(snapshot) : snapshot
+    const saved = (obj as { yoisho?: State })?.yoisho
+    if (!saved || typeof saved !== 'object' || !saved.screen) return
+    const merged: State = { ...initialState(saved.uiLang ?? 'en'), ...saved }
+    if (ready) apply(restoreFixup(merged))
+    else pendingRestore = merged
+  } catch (e) {
+    console.warn('[yoisho] restore failed', e)
+  }
+}
+
+const root = document.getElementById('app')!
+const phone = mountPhone(root, state.settings, state.uiLang, {
+  submit: text => dispatch({ type: 'TEXT_SUBMIT', text }),
+  settings: s => void changeSettings(s),
 })
 
-const created = await bridge.createStartUpPageContainer(
-  new CreateStartUpPageContainer({ containerTotalNum: 1, textObject: [transcript] }),
-)
-if (created !== 0) {
-  setStatus('error', `createStartUpPageContainer failed: ${created}`)
-  console.error('Failed to create startup page')
+const bridge: EvenAppBridge = await waitForEvenAppBridge()
+const queue = new SerialQueue()
+const renderer = new Renderer(bridge, queue, { log: m => (phone.log(m), console.warn('[yoisho]', m)) })
+const kv: KV = {
+  get: k => queue.run('getLocalStorage', () => bridge.getLocalStorage(k)),
+  set: (k, v) => queue.run('setLocalStorage', () => bridge.setLocalStorage(k, v)),
 }
 
-let lastRender = ''
-let renderTimer: number | null = null
-let currentContent = 'Listening…'
+// ---- dispatch -------------------------------------------------------------
 
-function scheduleGlassesRender() {
-  if (renderTimer !== null) return
-  renderTimer = window.setTimeout(async () => {
-    renderTimer = null
-    if (currentContent === lastRender) return
-    lastRender = currentContent
-    await bridge.textContainerUpgrade(
-      new TextContainerUpgrade({
-        containerID: 1,
-        containerName: 'transcript',
-        content: currentContent,
-      }),
-    )
-  }, 120) // debounce display writes — BLE render queue is slow
+function dispatch(a: Action) {
+  apply(reduce(state, a))
 }
 
-// The default stt.ts is a blank stub that throws. Catch the throw so the UI
-// surfaces the "configure stt.ts" error chip instead of hanging on "Connecting…".
-let stt: ReturnType<typeof startSttStream> | null = null
-try {
-  stt = startSttStream(
-    API_KEY,
-    ({ finalText, interimText }) => {
-      const combined = (finalText + interimText).trim()
-      // 240 chars is a rough fit for the 576x288 text container at default font.
-      currentContent = combined ? combined.slice(-240) : 'Listening…'
-      setTranscript(finalText, interimText)
-      scheduleGlassesRender()
-    },
-    err => {
-      setStatus('error', `STT error: ${(err as Error)?.message ?? err}`)
-      console.error('STT error:', err)
-    },
-  )
-} catch (err) {
-  setStatus('error', (err as Error)?.message ?? 'STT startup failed')
-  console.error('STT startup failed:', err)
+function apply(r: { state: State; effects: Effect[] }) {
+  const prev = state
+  state = r.state
+  for (const e of r.effects) runEffect(e)
+  void renderer.show(view(state))
+  phone.update(state, { imu: imuStatus(), mic: transcriber.active ? `${transcriber.bytes} B` : 'off' })
+  if (prev.screen !== state.screen) console.log(`[yoisho] screen=${state.screen} index=${state.index} mode=${state.mode}`)
 }
 
+// ---- audio ----------------------------------------------------------------
+
+const transcriber = createTranscriber({
+  fetch: (...a) => fetch(...a),
+  lang: () => state.settings.lang,
+  onPartial: text => dispatch({ type: 'TRANSCRIPT_PARTIAL', text }),
+})
 let micOn = false
-if (stt) {
-  await bridge.audioControl(true)
-  micOn = true
-  setStatus('listening', 'Microphone live · tap to pause · double-tap to exit')
+
+function mic(on: boolean) {
+  if (micOn === on) return
+  micOn = on
+  queue.run('audioControl', () => (on ? bridge.audioControl(true, AudioInputSource.Glasses) : bridge.audioControl(false))).catch(e => phone.log(`mic: ${(e as Error).message}`))
 }
 
-// Tap toggles capture. `audioControl(false)` stops the host pushing PCM, so no
-// further frames reach `sendPcm`; the STT client itself is left open. If your
-// provider closes an idle stream, tear it down here and reopen it on resume.
-// No-ops until stt.ts is wired up — there is no capture to pause.
-function toggleMic() {
-  if (!stt) return
-  micOn = !micOn
-  bridge.audioControl(micOn)
-  currentContent = micOn ? 'Listening…' : 'Paused'
-  scheduleGlassesRender()
-  setStatus(
-    micOn ? 'listening' : 'paused',
-    micOn ? 'Microphone live · tap to pause · double-tap to exit' : 'Paused · tap to resume · double-tap to exit',
-  )
+// ---- effects --------------------------------------------------------------
+
+/** Dev only: artificial /api/steps latency (to see 13 Thinking in the simulator). */
+let devApiDelayMs = 0
+const devDelay = (mult = 1) => new Promise(r => setTimeout(r, devApiDelayMs * mult))
+
+function runEffect(e: Effect) {
+  switch (e.type) {
+    case 'startMic':
+      transcriber.start()
+      mic(true)
+      return
+    case 'finishMic':
+      mic(false)
+      void transcriber.finish().then(r => {
+        if (!r) phone.log('transcribe: server unreachable')
+        dispatch({ type: 'TRANSCRIPT_FINAL', text: r?.text ?? '', lang: r?.lang ?? null })
+      })
+      return
+    case 'cancelMic':
+      mic(false)
+      transcriber.cancel()
+      return
+    case 'callFirst':
+      void devDelay()
+        .then(() => fetchFirst(e.body))
+        .then(res => {
+        phone.log(`first: ${res.source} ${res.ms} ms`)
+        dispatch({ type: 'FIRST_READY', req: e.req, res })
+      })
+      return
+    case 'callRest':
+      void devDelay(2)
+        .then(() => fetchRest(e.body))
+        .then(res => {
+        phone.log(`rest(${e.purpose}): ${res.source} ${res.ms} ms`)
+        dispatch({ type: 'PLAN_READY', req: e.req, purpose: e.purpose, res })
+      })
+      return
+    case 'timer':
+      setTimeout(() => dispatch({ type: 'TICK', key: e.key, token: e.token }), e.ms)
+      return
+    case 'exitDialog':
+      queue.run('shutDownPageContainer', () => bridge.shutDownPageContainer(1)).catch(() => {})
+      return
+    case 'cleanup':
+      cleanup()
+      return
+    case 'rerender':
+      renderer.invalidate()
+      return
+  }
+}
+
+// ---- IMU ------------------------------------------------------------------
+
+const detector = createSitUpDetector()
+let imuOn = false
+let lastSampleAt = 0
+/** Dev override (simulator has no IMU values): ignore detector posture while set. */
+let devPosture = false
+
+function imuStatus() {
+  if (!imuOn) return 'off'
+  const age = lastSampleAt ? Math.round(performance.now() - lastSampleAt) : -1
+  return `${detector.mode() ?? 'detecting'} posture=${detector.posture()} last=${age < 0 ? 'none' : age + 'ms'}${devPosture ? ' (dev)' : ''}`
+}
+
+function postureEvents(evts: PostureEvent[]) {
+  for (const ev of evts) {
+    if (ev.type === 'posture') {
+      if (!devPosture) dispatch({ type: 'POSTURE', posture: ev.posture })
+    } else if (ev.type === 'satUp') {
+      dispatch({ type: 'SAT_UP' })
+    }
+  }
+}
+
+async function imu(on: boolean) {
+  if (imuOn === on) return
+  imuOn = on
+  try {
+    await queue.run('imuControl', () => (on ? startImu(bridge) : stopImu(bridge)))
+  } catch (e) {
+    phone.log(`imu: ${(e as Error).message}`)
+  }
+  if (!on) {
+    detector.reset()
+    if (!devPosture) dispatch({ type: 'POSTURE', posture: 'unknown' })
+  }
+}
+
+setInterval(() => postureEvents(detector.tick(performance.now())), 1000)
+
+// ---- settings -------------------------------------------------------------
+
+async function changeSettings(s: Settings) {
+  dispatch({ type: 'SETTINGS', settings: s, uiLang: resolveUiLang(s) })
+  void imu(s.autoSitUp)
+  await saveSettings(kv, s)
+}
+
+// ---- bridge events (interfaces §4) ----------------------------------------
+
+// CLICK_EVENT is 0 and protobuf omits zero values, so a tap arrives with
+// eventType undefined. Resolve the default INSIDE the envelope check, or every
+// audio frame (no sysEvent) would read as a tap.
+function eventTypeOf(envelope?: { eventType?: OsEventTypeList }): OsEventTypeList | null {
+  if (!envelope) return null
+  return envelope.eventType ?? OsEventTypeList.CLICK_EVENT
+}
+
+function onEvent(event: EvenHubEvent) {
+  const pcm = event.audioEvent?.audioPcm
+  if (pcm && transcriber.active) transcriber.push(pcm)
+
+  const sample = sampleFromEvent(event)
+  if (sample) {
+    lastSampleAt = performance.now()
+    postureEvents(detector.push(sample))
+    return
+  }
+
+  const sys = eventTypeOf(event.sysEvent)
+  const txt = eventTypeOf(event.textEvent)
+  const is = (t: OsEventTypeList) => sys === t || txt === t
+
+  if (is(OsEventTypeList.DOUBLE_CLICK_EVENT)) return dispatch({ type: 'DOUBLE_TAP' }) // before CLICK
+  if (is(OsEventTypeList.LONG_PRESS_EVENT)) return dispatch({ type: 'HOLD_START' })
+  if (is(OsEventTypeList.LONG_PRESS_RELEASE_EVENT)) return dispatch({ type: 'HOLD_END' })
+  if (is(OsEventTypeList.SCROLL_TOP_EVENT)) return dispatch({ type: 'SWIPE_UP' })
+  if (is(OsEventTypeList.SCROLL_BOTTOM_EVENT)) return dispatch({ type: 'SWIPE_DOWN' })
+  if (sys === OsEventTypeList.FOREGROUND_ENTER_EVENT) return dispatch({ type: 'FOREGROUND' })
+  if (sys === OsEventTypeList.FOREGROUND_EXIT_EVENT) return dispatch({ type: 'BACKGROUND' })
+  if (sys === OsEventTypeList.SYSTEM_EXIT_EVENT || sys === OsEventTypeList.ABNORMAL_EXIT_EVENT) return dispatch({ type: 'EXIT' })
+  if (is(OsEventTypeList.CLICK_EVENT) && !event.sysEvent?.imuData) return dispatch({ type: 'TAP' })
 }
 
 let cleanedUp = false
 function cleanup() {
   if (cleanedUp) return
   cleanedUp = true
-  bridge.audioControl(false)
-  stt?.close()
+  transcriber.cancel()
+  void bridge.audioControl(false)
+  void stopImu(bridge)
   unsubscribe()
 }
 
-// Reads the event type out of one envelope.
-//
-// CLICK_EVENT is 0, and protobuf omits zero-value fields on the wire, so a
-// single tap arrives as an envelope whose `eventType` is `undefined`. The
-// default has to be resolved INSIDE the envelope check. Writing
-// `event.sysEvent?.eventType ?? OsEventTypeList.CLICK_EVENT` instead would
-// read CLICK on events that carry no `sysEvent` at all — and in this template
-// that means every incoming audio frame would fire the tap handler.
-function eventTypeOf(envelope?: { eventType?: OsEventTypeList }): OsEventTypeList | null {
-  if (!envelope) return null
-  return envelope.eventType ?? OsEventTypeList.CLICK_EVENT
-}
+// ---- boot -----------------------------------------------------------------
 
-// Event routing, critical details:
-//   • Taps/double-taps/lifecycle come through `event.sysEvent`.
-//     Audio PCM frames come through `event.audioEvent` — separate branch.
-//   • Double-tap → `shutDownPageContainer(1)` is a root-level check: it
-//     must fire no matter which envelope the event arrives in, so users
-//     can always exit the app. System exit confirmation dialog appears;
-//     SYSTEM_EXIT_EVENT fires on confirm and we clean up there.
-//   • Check DOUBLE_CLICK_EVENT before CLICK_EVENT.
-const unsubscribe = bridge.onEvenHubEvent(event => {
-  const pcm = event.audioEvent?.audioPcm
-  if (pcm) stt?.sendPcm(pcm)
-
-  const sysType = eventTypeOf(event.sysEvent)
-  const textType = eventTypeOf(event.textEvent)
-
-  if (sysType === OsEventTypeList.DOUBLE_CLICK_EVENT || textType === OsEventTypeList.DOUBLE_CLICK_EVENT) {
-    bridge.shutDownPageContainer(1)
-    return
-  }
-
-  if (sysType === OsEventTypeList.CLICK_EVENT || textType === OsEventTypeList.CLICK_EVENT) {
-    toggleMic()
-    return
-  }
-
-  if (sysType === OsEventTypeList.SYSTEM_EXIT_EVENT || sysType === OsEventTypeList.ABNORMAL_EXIT_EVENT) {
-    cleanup()
-  }
-})
-
+const settings = await loadSettings(kv)
+state = initialState(resolveUiLang(settings), settings)
+await renderer.show(view(state)) // createStartUpPageContainer (once)
+const unsubscribe = bridge.onEvenHubEvent(onEvent)
 window.addEventListener('beforeunload', cleanup)
+ready = true
+if (pendingRestore) apply(restoreFixup(pendingRestore))
+else apply({ state, effects: [] })
+void imu(settings.autoSitUp)
+console.log('[yoisho] ready')
+
+// ---- dev hooks (simulator: no IMU values, maybe no mic) ---------------------
+
+const dev = {
+  dispatch,
+  state: () => state,
+  satUp() {
+    devPosture = true
+    dispatch({ type: 'POSTURE', posture: 'upright' })
+    dispatch({ type: 'SAT_UP' })
+  },
+  lieDown() {
+    devPosture = true
+    dispatch({ type: 'POSTURE', posture: 'lying' })
+  },
+  upright() {
+    devPosture = true
+    dispatch({ type: 'POSTURE', posture: 'upright' })
+  },
+  /** Speak `text`: as a live partial + final if listening, else like the phone text input. */
+  say(text: string) {
+    if (state.screen === 'listening') {
+      transcriber.cancel()
+      mic(false)
+      dispatch({ type: 'TRANSCRIPT_PARTIAL', text })
+      dispatch({ type: 'TRANSCRIPT_FINAL', text, lang: null })
+    } else dispatch({ type: 'TEXT_SUBMIT', text })
+  },
+  /** Fake a live partial (stops the real mic so its partials don't overwrite it). */
+  partial(text: string) {
+    transcriber.cancel()
+    mic(false)
+    dispatch({ type: 'TRANSCRIPT_PARTIAL', text })
+  },
+}
+window.__yoisho = dev
+
+// Simulator automation can't eval JS, so with ?devcmd the app polls a JSON
+// command file served by Vite: { "id": n, "cmds": ["hold", "say:pack", "tap", ...] }.
+const devcmd = new URLSearchParams(location.search).get('devcmd')
+if (import.meta.env.DEV && devcmd) {
+  let lastId: unknown = null
+  const run = (c: string) => {
+    const [name, ...rest] = c.split(':')
+    const arg = rest.join(':')
+    const map: Record<string, () => void> = {
+      tap: () => dispatch({ type: 'TAP' }),
+      double: () => dispatch({ type: 'DOUBLE_TAP' }),
+      hold: () => dispatch({ type: 'HOLD_START' }),
+      release: () => dispatch({ type: 'HOLD_END' }),
+      up: () => dispatch({ type: 'SWIPE_UP' }),
+      down: () => dispatch({ type: 'SWIPE_DOWN' }),
+      say: () => dev.say(arg),
+      partial: () => dev.partial(arg),
+      satUp: dev.satUp,
+      lieDown: dev.lieDown,
+      upright: dev.upright,
+      settings: () => void changeSettings({ ...state.settings, ...JSON.parse(arg) }),
+      nudge: () => state.timers.nudge && dispatch({ type: 'TICK', key: 'nudge', token: state.timers.nudge }),
+      blank: () => state.timers.blank && dispatch({ type: 'TICK', key: 'blank', token: state.timers.blank }),
+      delay: () => (devApiDelayMs = Number(arg)),
+      crossfade: () => void import('./ui/config').then(m => (m.UI_CONFIG.CROSSFADE_MS = Number(arg))),
+    }
+    ;(map[name] ?? (() => console.warn('[yoisho] unknown cmd', c)))()
+  }
+  setInterval(async () => {
+    try {
+      const r = await fetch(`${devcmd}?t=${Date.now()}`)
+      if (!r.ok) return
+      const j = (await r.json()) as { id: unknown; cmds: string[] }
+      if (j.id === lastId) return
+      const first = lastId === null
+      lastId = j.id
+      if (first) return // don't replay an old file on load
+      for (const c of j.cmds) run(c)
+      console.log(`[yoisho] cmd ${String(j.id)} done screen=${state.screen}`)
+    } catch {
+      /* ignore */
+    }
+  }, 400)
+}
