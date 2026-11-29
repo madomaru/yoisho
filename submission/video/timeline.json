@@ -2,6 +2,8 @@
   "_about": "Single source for the demo video: scenes, narration, subtitles, and which footage goes where. tools/tts.py reads the narration from here, tools/build.py builds the video from here, tools/script_md.py writes script/script.md from here. Times are seconds. 'in' = where to start in the footage file.",
   "voice": "bf_emma",
   "speed": 1.0,
+  "speech_voice": "am_michael",
+  "_speech_voice": "Voice for the lines the person says on camera (cues with \"speech\": true). Chosen 17:55 from am_michael, am_puck, am_fenrir: a US male voice, easy to tell from the narrator; am_puck's 'Pack' was heard as 'Back'. 'say' is the spelling sent to TTS when it differs from the subtitle. The camera's own sound is not used for these lines.",
   "fps": 30,
   "size": [
     1920,
@@ -78,8 +80,7 @@
         "file": "S3-main.mov",
         "in": 0,
         "shot": "S3",
-        "desc": "Lying on the sofa with G2 on. Long-press the temple, say 'Pack for tomorrow's trip', tap to send.",
-        "audio": 1.0
+        "desc": "Lying on the sofa with G2 on. Long-press the temple, say 'Pack for tomorrow's trip', tap to send."
       },
       "glasses": {
         "file": "M3-main.mov",
@@ -109,7 +110,8 @@
           "at": 3.6,
           "speech": true,
           "dur": 2.2,
-          "text": "“Pack for tomorrow's trip.”"
+          "text": "“Pack for tomorrow's trip.”",
+          "say": "Pack for tomorrow's trip."
         },
         {
           "at": 6.0,
@@ -167,8 +169,7 @@
         "file": "S3-main.mov",
         "in": 16,
         "shot": "S3",
-        "desc": "Sit up in one go, saying 'Yoisho!' out loud. Hold upright 3 seconds. NICE YOISHO! appears.",
-        "audio": 1.0
+        "desc": "Sit up in one go, saying 'Yoisho!' out loud. Hold upright 3 seconds. NICE YOISHO! appears."
       },
       "glasses": {
         "file": "M3-main.mov",
@@ -190,7 +191,8 @@
           "at": 0.4,
           "speech": true,
           "dur": 1.4,
-          "text": "“Yoisho!”"
+          "text": "“Yoisho!”",
+          "say": "Yo, ee, show!"
         },
         {
           "at": 2.0,

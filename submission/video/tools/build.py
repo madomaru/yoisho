@@ -58,7 +58,7 @@ def screen_png(name):
 def seg_duration(seg, vo):
     end = seg.get("min", 3.0)
     for i, cue in enumerate(seg.get("vo", [])):
-        d = cue["dur"] if cue.get("speech") else vo[f"{seg['id']}-{i}"]["dur"]
+        d = max(cue.get("dur", 0), vo[f"{seg['id']}-{i}"]["dur"])
         end = max(end, cue["at"] + d + 0.5)
     return round(end * FPS) / FPS
 
@@ -266,11 +266,12 @@ def main():
             print(f"scene {seg['id']}: {D:.1f}s")
         parts.append(out)
         for i, cue in enumerate(seg.get("vo", [])):
-            if cue.get("speech"):
-                subs.append((t0 + cue["at"], t0 + cue["at"] + cue["dur"], "Speech", cue["text"]))
-                continue
             d = vo[f"{seg['id']}-{i}"]["dur"]
             vo_inputs.append((B / "vo" / f"{seg['id']}-{i}.wav", t0 + cue["at"]))
+            if cue.get("speech"):
+                # the person's line, voiced by speech_voice; the camera's own sound is not used
+                subs.append((t0 + cue["at"], t0 + cue["at"] + max(cue.get("dur", 0), d), "Speech", cue["text"]))
+                continue
             chunks = split_sub(cue["text"])
             total = sum(len(c) for c in chunks)
             a = t0 + cue["at"]

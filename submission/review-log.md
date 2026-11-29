@@ -50,3 +50,7 @@ Tried Kokoro af_heart, af_bella, am_michael and bf_emma on the same lines and ra
 - **T (round 3): SUBMITTABLE AS IS.**
 
 **Result (17:35): all three reviewers say SUBMITTABLE AS IS**, provided the deferred items happen: the merge and push, then a fresh-clone check; filming; the go/no-go checks in SHOOTING.md; the demo link in the README.
+
+## Change (17:58): the person's lines get their own voice
+
+Requested by the user (through the main session). The lines said on camera ("Pack for tomorrow's trip." and "Yoisho!") are now made by Kokoro with a second voice, `speech_voice` = **am_michael** (US male), clearly different from the narrator bf_emma. The camera's own sound is no longer used anywhere. Tried am_michael, am_puck and am_fenrir with Whisper. am_puck's "Pack" was heard as "Back". For "Yoisho!" the TTS is fed "Yo, ee, show!", the spelling Whisper heard closest to "Yoisho"; the subtitle keeps "Yoisho!". SHOOTING.md now says to whisper or only mouth the lines, but to say step 2 clearly enough for the glasses' microphone.
