@@ -29,13 +29,16 @@ const isStep = (x: any): x is Step => x && typeof x.text === 'string' && x.text.
 const cleanStep = (x: Step): Step => ({
   text: x.text.trim(),
   smaller: Array.isArray(x.smaller) ? x.smaller.filter(s => typeof s === 'string' && s.trim()) : [],
+  estSec: typeof x.estSec === 'number' && Number.isFinite(x.estSec) && x.estSec > 0 ? x.estSec : 0,
 })
 
 export async function fetchFirst(body: StepsRequest, f: Fetch = fetch, timeoutMs = FIRST_TIMEOUT_MS): Promise<FirstResponse> {
   try {
     const r = (await postJson(f, body, timeoutMs)) as FirstResponse
     if (!isStep(r?.first)) throw new Error('bad first')
-    return { ...fallbackFirst(body), ...r, first: cleanStep(r.first) }
+    const fb = fallbackFirst(body)
+    const needsUp = typeof r.needsUp === 'boolean' ? r.needsUp : fb.needsUp
+    return { ...fb, ...r, needsUp: body.posture === 'lying' && needsUp, first: cleanStep(r.first) }
   } catch {
     return fallbackFirst(body)
   }

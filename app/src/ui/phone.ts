@@ -22,7 +22,7 @@ const T = {
     on: 'On',
     off: 'Off',
     nudge: 'Nudge when stuck',
-    min: (n: number) => `${n} min`,
+    nudgeAuto: 'Auto (per step)',
     debug: 'Debug',
   },
   ja: {
@@ -38,7 +38,7 @@ const T = {
     on: 'オン',
     off: 'オフ',
     nudge: '止まった時の声かけ',
-    min: (n: number) => `${n}分`,
+    nudgeAuto: '自動（歩ごとの目安）',
     debug: 'デバッグ',
   },
 }
@@ -97,7 +97,7 @@ export function mountPhone(root: HTMLElement, initial: Settings, uiLang: Lang, c
         <p class="label">${t.settings}</p>
         <div class="row"><span>${t.lang}</span>${seg('lang', [['auto', t.auto], ['en', 'English'], ['ja', '日本語']])}</div>
         <div class="row"><span>${t.sitUp}</span>${seg('autoSitUp', [[true, t.on], [false, t.off]])}</div>
-        <div class="row"><span>${t.nudge}</span>${seg('nudgeMin', [[0, t.off], [5, t.min(5)], [10, t.min(10)]])}</div>
+        <div class="row"><span>${t.nudge}</span>${seg('nudge', [['off', t.off], ['auto', t.nudgeAuto]])}</div>
       </div>
       <details class="card"><summary>${t.debug}</summary><pre id="dbg"></pre></details>`
     const form = root.querySelector('form.task') as HTMLFormElement

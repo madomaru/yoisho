@@ -1,9 +1,18 @@
 // Pure state machine: reduce(state, action) → { state, effects }.
 // Screens and transitions follow the screen spec (01–15, 03 abolished) and
 // docs/interfaces.md §4. Effects are data; main.ts executes them.
-import type { Lang, StepsRequest } from '../shared/types'
+import type { Lang, Step, StepsRequest } from '../shared/types'
+import { CELEBRATION, fadeTicks } from './celebration'
 import { shouldIgnoreTap } from './imuPort'
-import { lyingPlan, onSitUpStep, startsLying } from './stepOne'
+import {
+  COUNTDOWN_DELAY_MS,
+  COUNTDOWN_STEP_MS,
+  NOT_YET_MS,
+  ICON_FRAME_MS,
+  SITUP_WAIT,
+  onSitUpStep,
+  startsLying,
+} from './stepOne'
 import type { Action, Effect, ListenPurpose, Plan, Result, Screen, State } from './types'
 import { DEFAULT_SETTINGS } from './types'
 
@@ -36,7 +45,18 @@ export function initialState(uiLang: Lang = 'en', settings = DEFAULT_SETTINGS): 
     timers: {},
     tick: 0,
     byeReturn: 'idle',
+    flow: 'parallel',
+    sitUp: SITUP_WAIT,
+    iconFrame: 0,
+    fadeIn: null,
   }
+}
+
+/** F-14: nudge after 2 × estSec, clamped 60–600 s; unknown estimate → 300 s. */
+export function nudgeMs(step: Step | undefined): number {
+  const est = step?.estSec
+  if (!est || !Number.isFinite(est) || est <= 0) return 300_000
+  return Math.max(60, Math.min(600, 2 * est)) * 1000
 }
 
 export function detectLang(text: string): Lang {
@@ -66,9 +86,37 @@ function disarm(c: Ctx, key: string) {
 }
 
 function armNudge(c: Ctx) {
-  const min = c.s.settings.nudgeMin
-  if (min > 0 && !c.s.nudged) arm(c, 'nudge', min * 60_000)
+  const s = c.s
+  // The sit-up step has its own "Not yet?" path (F-21) instead of the nudge.
+  if (s.settings.nudge === 'auto' && !s.nudged && s.screen === 'step' && !onSitUpStep(s))
+    arm(c, 'nudge', nudgeMs(s.plan?.steps[s.index]))
   else disarm(c, 'nudge')
+}
+
+function stopSitUp(c: Ctx) {
+  for (const k of ['cd', 'notYet', 'icon']) disarm(c, k)
+  c.s.sitUp = SITUP_WAIT
+}
+
+/** Enter (or re-enter) 04: wait 2 s, then count down. */
+function startSitUp(c: Ctx) {
+  c.s.sitUp = SITUP_WAIT
+  c.s.iconFrame = 0
+  disarm(c, 'notYet')
+  arm(c, 'cd', COUNTDOWN_DELAY_MS)
+}
+
+/** Screens whose icon animates (F-20: 2 frames, one per ~0.5 s). */
+export function iconAnimates(s: State): boolean {
+  if (s.screen === 'listening' || s.screen === 'thinking') return true
+  return onSitUpStep(s) && s.sitUp.phase === 'wait'
+}
+
+/** Keep the 'icon' timer armed exactly while the current screen animates. */
+function syncIconTimer(c: Ctx) {
+  const on = iconAnimates(c.s)
+  if (on && !('icon' in c.s.timers)) arm(c, 'icon', ICON_FRAME_MS)
+  else if (!on) disarm(c, 'icon')
 }
 
 function postureForApi(s: State) {
@@ -88,7 +136,21 @@ function toStep(c: Ctx, index: number, opts: { showWhy?: boolean } = {}) {
   s.smallerIdx = 0
   s.nudged = false
   s.showWhy = !!opts.showWhy
+  s.fadeIn = null
+  disarm(c, 'fade')
+  if (onSitUpStep(s)) startSitUp(c)
+  else stopSitUp(c)
   armNudge(c)
+}
+
+/** Show the next step under the fading DONE overlay (F-05 crossfade). */
+function toStepWithFade(c: Ctx, label: 'done' | 'nice') {
+  const s = c.s
+  const frame = s.frame
+  toStep(c, s.index)
+  if (CELEBRATION.CROSSFADE_STEP_MS <= 0) return
+  s.fadeIn = { tick: 0, frame, label }
+  arm(c, 'fade', CELEBRATION.CROSSFADE_STEP_MS)
 }
 
 /** After a celebration (or a plan arriving), show whatever comes next. */
@@ -175,19 +237,16 @@ function submitText(c: Ctx, text: string, spoken: Lang | null, purpose: ListenPu
   s.index = 0
   s.restPending = true
   disarm(c, 'blank')
+  stopSitUp(c)
+  s.plan = null
+  s.screen = 'thinking'
+  s.thinkingFor = 'first'
   if (startsLying(s)) {
-    s.plan = lyingPlan(t, lang)
-    c.fx.push({
-      type: 'callRest',
-      req: s.req,
-      purpose: 'plan',
-      body: { part: 'rest', task: t, posture: 'lying', lang: langForApi(s, lang), firstFixed: s.plan.steps[0].text },
-    })
-    toStep(c, 0, { showWhy: true })
+    // F-10: lying → first only; rest follows once we know step 1 (FIRST_READY).
+    s.flow = 'lying'
+    c.fx.push({ type: 'callFirst', req: s.req, body: { part: 'first', task: t, posture: 'lying', lang: langForApi(s, lang) } })
   } else {
-    s.plan = null
-    s.screen = 'thinking'
-    s.thinkingFor = 'first'
+    s.flow = 'parallel'
     const base = { task: t, posture: postureForApi(s), lang: langForApi(s, lang) }
     c.fx.push({ type: 'callFirst', req: s.req, body: { part: 'first', ...base } })
     c.fx.push({ type: 'callRest', req: s.req, purpose: 'plan', body: { part: 'rest', ...base } })
@@ -222,6 +281,9 @@ function completeStep(c: Ctx) {
   if (!s.plan) return
   disarm(c, 'nudge')
   disarm(c, 'undone')
+  disarm(c, 'fade')
+  stopSitUp(c)
+  s.fadeIn = null
   s.index += 1
   s.mode = 'normal'
   s.smallerIdx = 0
@@ -231,8 +293,10 @@ function completeStep(c: Ctx) {
     arm(c, 'anim', FRAME_MS)
     arm(c, 'rollEnd', ROLLING_MS)
   } else {
+    // F-05: "DONE only" for DONE_HOLD_MS (taps ignored), then crossfade.
     s.screen = 'celebrate'
     arm(c, 'anim', FRAME_MS)
+    arm(c, 'hold', CELEBRATION.DONE_HOLD_MS)
   }
 }
 
@@ -248,7 +312,15 @@ function onTap(c: Ctx) {
       }
       return
     case 'step': {
-      if (onSitUpStep(s) && shouldIgnoreTap(s.posture, s.settings.autoSitUp)) return // F-12
+      if (onSitUpStep(s)) {
+        // F-21: "Not yet?" → a tap counts again (the one exception to F-12).
+        if (s.sitUp.phase === 'notYet') {
+          s.sitUp = { phase: 'count', n: 3 }
+          arm(c, 'cd', COUNTDOWN_STEP_MS)
+          return
+        }
+        if (shouldIgnoreTap(s.posture, s.settings.autoSitUp)) return // F-12
+      }
       const step = s.plan?.steps[s.index]
       if (!step) return
       if (s.mode === 'smaller' && s.smallerIdx < step.smaller.length - 1) {
@@ -331,14 +403,50 @@ function onTick(c: Ctx, key: string, token: number) {
   disarm(c, key)
   switch (key) {
     case 'anim':
-      s.frame += 1
-      if (s.frame < FRAMES) {
+      if (s.frame + 1 < FRAMES) {
+        s.frame += 1
         arm(c, 'anim', FRAME_MS)
         return
       }
-      if (s.screen === 'celebrate') goNext(c)
-      else if (s.screen === 'niceYoisho') goNext(c)
-      // rolling: hold the last frame until rollEnd (no repeat)
+      if (s.screen === 'niceYoisho') afterCelebration(c, 'nice')
+      // celebrate: the 'hold' timer ends it; rolling: hold the last frame until rollEnd (no repeat)
+      return
+    case 'hold':
+      if (s.screen === 'celebrate') {
+        disarm(c, 'anim')
+        afterCelebration(c, 'done')
+      }
+      return
+    case 'fade':
+      if (s.fadeIn) {
+        const tick = s.fadeIn.tick + 1
+        if (tick > fadeTicks()) s.fadeIn = null
+        else {
+          s.fadeIn = { ...s.fadeIn, tick }
+          arm(c, 'fade', CELEBRATION.CROSSFADE_STEP_MS)
+        }
+      }
+      return
+    case 'cd':
+      if (!onSitUpStep(s)) return
+      if (s.sitUp.phase === 'wait') {
+        s.sitUp = { phase: 'count', n: 3 }
+        arm(c, 'cd', COUNTDOWN_STEP_MS)
+      } else if (s.sitUp.phase === 'count' && s.sitUp.n > 1) {
+        s.sitUp = { phase: 'count', n: s.sitUp.n - 1 }
+        arm(c, 'cd', COUNTDOWN_STEP_MS)
+      } else if (s.sitUp.phase === 'count') {
+        s.sitUp = { phase: 'go', n: 0 }
+        arm(c, 'notYet', NOT_YET_MS)
+      }
+      return
+    case 'notYet':
+      if (onSitUpStep(s) && s.sitUp.phase === 'go') {
+        s.sitUp = { phase: 'notYet', n: 0 }
+      }
+      return
+    case 'icon':
+      if (iconAnimates(s)) s.iconFrame = s.iconFrame ? 0 : 1 // re-armed by syncIconTimer
       return
     case 'rollEnd':
       if (s.screen === 'rolling') toOneMore(c)
@@ -371,6 +479,13 @@ function onTick(c: Ctx, key: string, token: number) {
   }
 }
 
+/** End of 07 / 05: crossfade into the next step if there is one, else cut. */
+function afterCelebration(c: Ctx, label: 'done' | 'nice') {
+  const s = c.s
+  if (s.plan?.steps[s.index]) toStepWithFade(c, label)
+  else goNext(c)
+}
+
 function mergePlan(c: Ctx, purpose: 'plan' | 'extra' | 'oneMore', res: Plan) {
   const s = c.s
   const old = s.plan
@@ -400,9 +515,17 @@ function mergePlan(c: Ctx, purpose: 'plan' | 'extra' | 'oneMore', res: Plan) {
     s.plan = res
   } else if (old.sitUpFirst) {
     s.plan = { ...res, sitUpFirst: true, steps: [old.steps[0], ...res.steps.slice(1)] }
+  } else if (old.source === 'fallback' && res.source !== 'fallback') {
+    // 'first' timed out (fixed fallback step 1) and the AI plan arrived: take it
+    // wholesale; keep step 1 only if the user has already moved past it.
+    s.plan = s.index === 0 ? res : { ...res, steps: [old.steps[0], ...res.steps.slice(1)] }
   } else {
     // First step came from part:'first' — keep its text, take smaller parts from rest.
-    const first = { text: old.steps[0].text, smaller: res.steps[0]?.smaller ?? old.steps[0].smaller }
+    const first = {
+      text: old.steps[0].text,
+      smaller: res.steps[0]?.smaller ?? old.steps[0].smaller,
+      estSec: old.steps[0].estSec || res.steps[0]?.estSec || 0,
+    }
     s.plan = { ...res, title: old.title || res.title, why: old.why || res.why, steps: [first, ...res.steps.slice(1)] }
   }
   if (s.screen === 'thinking') {
@@ -424,7 +547,7 @@ export function reduce(state: State, action: Action): Result {
       if (!locked) onTap(c)
       break
     case 'DOUBLE_TAP':
-      if (!locked && s.screen !== 'bye') toBye(c)
+      if (s.screen !== 'bye') toBye(c) // exit always works (also during the celebration lock)
       break
     case 'HOLD_START':
       if (!locked) onHold(c)
@@ -455,14 +578,25 @@ export function reduce(state: State, action: Action): Result {
       if (s.screen === 'listening') c.fx.push({ type: 'cancelMic' })
       const purpose = s.screen === 'listening' ? s.listen?.purpose ?? 'task' : 'task'
       s.listen = null
-      for (const k of ['anim', 'rollEnd', 'undone', 'blank', 'bye']) disarm(c, k)
+      for (const k of ['anim', 'hold', 'fade', 'rollEnd', 'undone', 'blank', 'bye', 'cd', 'notYet', 'icon']) disarm(c, k)
+      s.fadeIn = null
       submitText(c, action.text, null, purpose)
       break
     }
     case 'FIRST_READY': {
       if (action.req !== s.req || s.plan) break
       const r = action.res
-      s.plan = { title: r.title, why: r.why, lang: r.lang, steps: [r.first], source: r.source, sitUpFirst: false }
+      const sitUpFirst = s.flow === 'lying' && r.needsUp
+      s.plan = { title: r.title, why: r.why, lang: r.lang, steps: [r.first], source: r.source, sitUpFirst }
+      if (s.flow === 'lying') {
+        // F-10: now that step 1 is known, ask for steps 2–5 (sequential).
+        c.fx.push({
+          type: 'callRest',
+          req: s.req,
+          purpose: 'plan',
+          body: { part: 'rest', task: s.task, posture: 'lying', lang: r.lang, firstFixed: r.first.text },
+        })
+      }
       if (s.screen === 'thinking') toStep(c, 0, { showWhy: true })
       break
     }
@@ -483,6 +617,7 @@ export function reduce(state: State, action: Action): Result {
     case 'SAT_UP':
       if (onSitUpStep(s) && s.settings.autoSitUp) {
         disarm(c, 'nudge')
+        stopSitUp(c)
         s.index = 1
         s.frame = 0
         s.mode = 'normal'
@@ -509,6 +644,7 @@ export function reduce(state: State, action: Action): Result {
     case 'RESTORED':
       return restoreFixup(s)
   }
+  syncIconTimer(c)
   return { state: s, effects: c.fx }
 }
 
@@ -528,6 +664,7 @@ export function restoreFixup(snap: State): Result {
       break
     case 'celebrate':
     case 'niceYoisho':
+      s.fadeIn = null
       goNext(c)
       break
     case 'rolling':
@@ -561,8 +698,10 @@ export function restoreFixup(snap: State): Result {
       break
     case 'step':
       if (s.mode === 'undone') s.mode = 'normal'
+      s.fadeIn = null
       if (s.restPending) {
         s.req += 1
+        const lying = s.flow === 'lying'
         c.fx.push({
           type: 'callRest',
           req: s.req,
@@ -570,16 +709,18 @@ export function restoreFixup(snap: State): Result {
           body: {
             part: 'rest',
             task: s.task,
-            posture: s.plan?.sitUpFirst ? 'lying' : postureForApi(s),
+            posture: lying ? 'lying' : postureForApi(s),
             lang: s.plan?.lang ?? 'auto',
-            ...(s.plan?.sitUpFirst ? { firstFixed: s.plan.steps[0].text } : {}),
+            ...(lying && s.plan ? { firstFixed: s.plan.steps[0].text } : {}),
           },
         })
       }
+      if (onSitUpStep(s)) startSitUp(c)
       armNudge(c)
       break
     default:
       break
   }
+  syncIconTimer(c)
   return { state: s, effects: c.fx }
 }

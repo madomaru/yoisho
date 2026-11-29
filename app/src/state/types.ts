@@ -31,10 +31,11 @@ export type ListenPurpose = 'task' | 'extra' | 'oneMore'
 export interface Settings {
   lang: 'auto' | Lang
   autoSitUp: boolean
-  nudgeMin: 0 | 5 | 10
+  /** F-14: off, or auto = 2 × the step's estSec (clamped 60–600 s). */
+  nudge: 'off' | 'auto'
 }
 
-export const DEFAULT_SETTINGS: Settings = { lang: 'auto', autoSitUp: true, nudgeMin: 5 }
+export const DEFAULT_SETTINGS: Settings = { lang: 'auto', autoSitUp: true, nudge: 'auto' }
 
 export interface Plan {
   title: string
@@ -87,6 +88,25 @@ export interface State {
   tick: number
   /** Screen to go back to if the user cancels the system exit dialog. */
   byeReturn: Screen
+  /** How the current task's steps are requested: lying = first → rest (sequential, F-10). */
+  flow: 'parallel' | 'lying'
+  /** F-21 countdown on the sit-up step (04). */
+  sitUp: SitUp
+  /** Icon animation frame (sit-up person: lying ↔ sitting). */
+  iconFrame: number
+  /**
+   * Celebration → step brightness crossfade (F-05). Set when the next step is
+   * already the current screen but the DONE overlay is still fading out.
+   * `tick` counts CROSSFADE_STEP_MS steps from 0; `frame` is the last twinkle frame.
+   */
+  fadeIn: { tick: number; frame: number; label: 'done' | 'nice' } | null
+}
+
+export type SitUpPhase = 'wait' | 'count' | 'go' | 'notYet'
+export interface SitUp {
+  phase: SitUpPhase
+  /** 3, 2, 1 while counting. */
+  n: number
 }
 
 export type RestPurpose = 'plan' | 'extra' | 'oneMore'

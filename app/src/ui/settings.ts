@@ -20,11 +20,20 @@ export function resolveUiLang(s: Settings, nav?: { language?: string }): Lang {
 
 export function parseSettings(raw: string | null | undefined): Settings {
   try {
-    const o = JSON.parse(raw || '{}') as Partial<Settings>
+    const o = JSON.parse(raw || '{}') as Partial<Settings> & { nudgeMin?: number }
+    // Migration: the old "nudgeMin" (0 / 5 / 10) becomes off / auto.
+    const nudge: Settings['nudge'] =
+      o.nudge === 'off' || o.nudge === 'auto'
+        ? o.nudge
+        : o.nudgeMin === 0
+          ? 'off'
+          : typeof o.nudgeMin === 'number'
+            ? 'auto'
+            : DEFAULT_SETTINGS.nudge
     return {
       lang: o.lang === 'en' || o.lang === 'ja' ? o.lang : 'auto',
       autoSitUp: typeof o.autoSitUp === 'boolean' ? o.autoSitUp : DEFAULT_SETTINGS.autoSitUp,
-      nudgeMin: o.nudgeMin === 0 || o.nudgeMin === 10 ? o.nudgeMin : o.nudgeMin === 5 ? 5 : DEFAULT_SETTINGS.nudgeMin,
+      nudge,
     }
   } catch {
     return { ...DEFAULT_SETTINGS }

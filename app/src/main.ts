@@ -13,6 +13,8 @@ import type { PostureEvent } from './shared/types'
 import { createSitUpDetector, sampleFromEvent, startImu, stopImu } from './state/imuPort'
 import { initialState, reduce, restoreFixup } from './state/reducer'
 import type { Action, Effect, Settings, State } from './state/types'
+import { DEFAULT_SETTINGS } from './state/types'
+import { CELEBRATION } from './state/celebration'
 import { mountPhone } from './ui/phone'
 import { Renderer, SerialQueue } from './ui/renderer'
 import { loadSettings, resolveUiLang, saveSettings, type KV } from './ui/settings'
@@ -30,7 +32,7 @@ declare global {
 // SDK 0.0.16 has no setBackgroundState/onBackgroundRestore, so we expose the
 // host protocol ourselves: the host calls __getStateSnapshot() before going to
 // the background and __restoreState(snapshot) in the headless WebView.
-let state: State = initialState(resolveUiLang({ lang: 'auto', autoSitUp: true, nudgeMin: 5 }))
+let state: State = initialState(resolveUiLang(DEFAULT_SETTINGS))
 let pendingRestore: State | null = null
 let ready = false
 
@@ -49,14 +51,17 @@ window.__restoreState = (snapshot: unknown) => {
 }
 
 const root = document.getElementById('app')!
+/** Phone input that arrives before the bridge / glasses page is ready runs once ready. */
+const beforeReady: (() => void)[] = []
+const whenReady = (fn: () => void) => (ready ? fn() : beforeReady.push(fn))
 const phone = mountPhone(root, state.settings, state.uiLang, {
-  submit: text => dispatch({ type: 'TEXT_SUBMIT', text }),
-  settings: s => void changeSettings(s),
+  submit: text => whenReady(() => dispatch({ type: 'TEXT_SUBMIT', text })),
+  settings: s => whenReady(() => void changeSettings(s)),
 })
 
 const bridge: EvenAppBridge = await waitForEvenAppBridge()
 const queue = new SerialQueue()
-const renderer = new Renderer(bridge, queue, { log: m => (phone.log(m), console.warn('[yoisho]', m)) })
+const renderer = new Renderer(bridge, queue, { log: m => (phone.log(m), console.log('[yoisho]', m)) })
 const kv: KV = {
   get: k => queue.run('getLocalStorage', () => bridge.getLocalStorage(k)),
   set: (k, v) => queue.run('setLocalStorage', () => bridge.setLocalStorage(k, v)),
@@ -260,6 +265,7 @@ ready = true
 if (pendingRestore) apply(restoreFixup(pendingRestore))
 else apply({ state, effects: [] })
 void imu(settings.autoSitUp)
+for (const fn of beforeReady.splice(0)) fn()
 console.log('[yoisho] ready')
 
 // ---- dev hooks (simulator: no IMU values, maybe no mic) ---------------------
@@ -296,7 +302,7 @@ const dev = {
     dispatch({ type: 'TRANSCRIPT_PARTIAL', text })
   },
 }
-window.__yoisho = dev
+if (import.meta.env.DEV) window.__yoisho = dev
 
 // Simulator automation can't eval JS, so with ?devcmd the app polls a JSON
 // command file served by Vite: { "id": n, "cmds": ["hold", "say:pack", "tap", ...] }.
@@ -322,7 +328,9 @@ if (import.meta.env.DEV && devcmd) {
       nudge: () => state.timers.nudge && dispatch({ type: 'TICK', key: 'nudge', token: state.timers.nudge }),
       blank: () => state.timers.blank && dispatch({ type: 'TICK', key: 'blank', token: state.timers.blank }),
       delay: () => (devApiDelayMs = Number(arg)),
-      crossfade: () => void import('./ui/config').then(m => (m.UI_CONFIG.CROSSFADE_MS = Number(arg))),
+      // e.g. celebration:{"CROSSFADE_LEAD_STEPS":1}
+      celebration: () => Object.assign(CELEBRATION, JSON.parse(arg)),
+      notYet: () => state.timers.notYet && dispatch({ type: 'TICK', key: 'notYet', token: state.timers.notYet }),
     }
     ;(map[name] ?? (() => console.warn('[yoisho] unknown cmd', c)))()
   }
