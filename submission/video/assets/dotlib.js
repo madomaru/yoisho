@@ -1,7 +1,7 @@
 // Shared pieces for the stand-in animations (assets/anim-*.html).
-// A 320x180 low-res scene is drawn with plain canvas shapes (red channel = brightness), then shown as
-// G2-green LED dots at 6 px pitch on a 1920x1080 canvas. The glasses view is a DOM panel that uses the
-// 576x288 screen-spec geometry. Every animation defines window.DURATION and window.render(t).
+// The room is a flat colour illustration on a 1920x1080 canvas, in scene units of 6 px (a 320x180 grid).
+// The glasses view is a DOM panel with the 576x288 screen-spec geometry, framed as a lens: only it uses
+// the G2 green. Every animation defines window.DURATION and window.render(t).
 (function () {
   const D = {};
   D.clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -11,84 +11,125 @@
   D.seg = (t, a, b) => D.ease((t - a) / (b - a));     // eased 0..1 between times a and b
   D.TWINKLE = ['·', '+', '*', '★', '*', '+'];
 
+  // The real world is drawn as a flat, full-colour illustration (1920x1080 canvas, scene units of 6 px
+  // so the old 320x180 scene coordinates still work). Only the glasses view (the DOM panel below) uses
+  // the G2 look, inside a drawn lens, so viewers can tell the room from what the glasses show.
   const GW = 320, GH = 180, P = 6;
-  let g, out, grid;
-  const shades = Array.from({ length: 16 }, (_, i) => `rgb(${Math.round(60 * i / 15)},${Math.round(250 * i / 15)},${Math.round(68 * i / 15)})`);
-
+  let g, out;
+  D.COL = {
+    wallTop: '#EEF2F7', wallBot: '#E2E8F0', floor: '#D9D0C1', floorEdge: '#C7BCAA',
+    skin: '#F0C29E', hair: '#3A2A25', shirt: '#2E9C92', shirtFar: '#247C74', pants: '#33405C', pantsFar: '#26304A',
+    frame: '#1E2530', lens: '#CFE6FF', phone: '#262B35', screen: '#F7F9FC', glow: '#9ED3FF',
+    sofa: '#7F99C4', sofaDark: '#6683B2', sofaSeat: '#8EA8D0', sofaLeg: '#3A3F4B',
+    case: '#E98A43', caseDark: '#C96E2C', caseHandle: '#8A4A1F', accent: '#F2A93B', ring: '#B9C1CC', shadow: 'rgba(40,50,70,.16)',
+  };
+  const K = D.COL;
   D.setup = function (stage) {
     const cv = document.createElement('canvas'); cv.width = 1920; cv.height = 1080;
     cv.style.cssText = 'position:absolute;left:0;top:0';
-    stage.prepend(cv); out = cv.getContext('2d');
-    const lo = document.createElement('canvas'); lo.width = GW; lo.height = GH; g = lo.getContext('2d');
-    grid = document.createElement('canvas'); grid.width = 1920; grid.height = 1080;
-    const q = grid.getContext('2d'); q.fillStyle = '#0d170e';
-    for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { q.beginPath(); q.arc(x * P + 3, y * P + 3, 1.1, 0, 7); q.fill(); }
+    stage.prepend(cv); out = g = cv.getContext('2d');
     D.g = g;
   };
-  D.clear = () => { g.fillStyle = '#000'; g.fillRect(0, 0, GW, GH); };
-  D.present = function () {
-    out.fillStyle = '#040704'; out.fillRect(0, 0, 1920, 1080); out.drawImage(grid, 0, 0);
-    const d = g.getImageData(0, 0, GW, GH).data;
-    for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
-      const v = d[(y * GW + x) * 4] / 255; if (v < 0.04) continue;
-      out.fillStyle = shades[Math.max(1, Math.round(v * 15))];
-      out.beginPath(); out.arc(x * P + 3, y * P + 3, 1.2 + 1.15 * Math.min(1, v * 1.2), 0, 7); out.fill();
-    }
+  // camera: zoom z around the scene point (cx, cy), which stays where it is on screen
+  D.cam = { z: 1, cx: 160, cy: 90 };
+  D.sx = (x) => D.cam.cx * P + (x - D.cam.cx) * P * D.cam.z;   // scene -> screen px (for DOM labels)
+  D.sy = (y) => D.cam.cy * P + (y - D.cam.cy) * P * D.cam.z;
+  D.clear = () => {
+    const M = P * D.cam.z;
+    g.setTransform(M, 0, 0, M, D.cam.cx * P - D.cam.cx * M, D.cam.cy * P - D.cam.cy * M);
+    const gr = g.createLinearGradient(0, 0, 0, 147); gr.addColorStop(0, K.wallTop); gr.addColorStop(1, K.wallBot);
+    g.fillStyle = gr; g.fillRect(-400, -300, 1200, 447);
+    g.fillStyle = K.floor; g.fillRect(-400, 147, 1200, 300);
+    g.fillStyle = K.floorEdge; g.fillRect(-400, 146.3, 1200, 1.4);
   };
-  const ink = (v) => { const c = Math.round(255 * D.clamp(v)); return `rgb(${c},${c},${c})`; };
+  // Focus, one place at a time: push in on the hand around each tap/swipe (taps: [{at, x, y}] in scene
+  // units), and enlarge the glasses view over a dimmed room while it shows the result (big: [[from, to]]).
+  D.fx = function (t, o = {}) {
+    let z = 1, c = null, best = 0;
+    for (const a of o.taps || []) {
+      const k = D.ease((t - (a.at - 0.6)) / 0.45) * (1 - D.ease((t - (a.at + 0.3)) / 0.45));
+      if (k > best) { best = k; c = a; }
+    }
+    if (c) z = 1 + (o.zoom || 0.3) * best;
+    D.cam = { z, cx: c ? c.x : 160, cy: c ? c.y : 90 };
+    let b = 0;
+    for (const [a, e] of o.big || []) b = Math.max(b, D.ease((t - a) / 0.35) * (1 - D.ease((t - (e - 0.35)) / 0.35)));
+    if (D._hud) {
+      const T = o.bigTo || { x: 960, y: 560, s: 1.5 }, W = 804, H = 472, X = D._hud.x, Y = D._hud.y;
+      const s = 1 + (T.s - 1) * b, tx = (T.x - W * T.s / 2 - X) * b, ty = (T.y - H * T.s / 2 - Y) * b;
+      D._hud.wrap.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+      D._hud.dim.style.opacity = 0.55 * b;
+    }
+    return b;
+  };
+  D.present = () => {};
+  // v: a number 0..1 (how strongly an object stands out: 0 = faint, 1 = dark ink) or a colour string
+  const ramp = (v) => { const k = Math.pow(D.clamp(v), 0.85), a = [214, 221, 231], b = [36, 48, 70];
+    return `rgb(${a.map((c, i) => Math.round(c + (b[i] - c) * k)).join(',')})`; };
+  const ink = (v) => typeof v === 'string' ? v : ramp(v);
   D.line = (x1, y1, x2, y2, w, v) => { g.strokeStyle = ink(v); g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
   D.rect = (x, y, w, h, v, r = 2) => { g.fillStyle = ink(v); g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
   D.frame = (x, y, w, h, v, lw = 1, r = 2) => { g.strokeStyle = ink(v); g.lineWidth = lw; g.beginPath(); g.roundRect(x, y, w, h, r); g.stroke(); };
   D.disc = (x, y, r, v) => { g.fillStyle = ink(v); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
-  D.star = function (x, y, sym, v) {
-    g.fillStyle = ink(v);
-    const px = (a, b) => g.fillRect(Math.round(x + a), Math.round(y + b), 1, 1);
-    const S = { '·': [[0, 0]], '+': [[0,0],[1,0],[-1,0],[0,1],[0,-1]], '*': [[0,0],[1,1],[-1,-1],[1,-1],[-1,1],[0,1],[0,-1]],
-      '★': [[0,-3],[0,-2],[-1,-1],[0,-1],[1,-1],[-3,0],[-2,0],[-1,0],[0,0],[1,0],[2,0],[3,0],[-1,1],[0,1],[1,1],[-2,2],[2,2],[-2,3],[2,3]] };
-    (S[sym] || S['·']).forEach(p => px(...p));
+  D.shadow = (x, y, w) => { g.fillStyle = K.shadow; g.beginPath(); g.ellipse(x, y, w / 2, 1.8, 0, 0, 7); g.fill(); };
+  D.ring = (x, y) => { D.disc(x, y, 1.7, K.frame); D.disc(x, y, 1.1, K.ring); };   // the R1 ring on a finger
+  D.star = function (x, y, sym, v) {              // effect sparkles in the room (gold)
+    g.save(); g.globalAlpha = D.clamp(v); g.fillStyle = g.strokeStyle = K.accent; g.lineWidth = 0.7; g.lineCap = 'round';
+    if (sym === '★') { g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 1.5 : 3.6, a = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); } g.closePath(); g.fill(); }
+    else if (sym === '+') { g.beginPath(); g.moveTo(x - 1.8, y); g.lineTo(x + 1.8, y); g.moveTo(x, y - 1.8); g.lineTo(x, y + 1.8); g.stroke(); }
+    else if (sym === '*') { g.beginPath(); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; g.moveTo(x - 1.9 * Math.cos(a), y - 1.9 * Math.sin(a)); g.lineTo(x + 1.9 * Math.cos(a), y + 1.9 * Math.sin(a)); } g.stroke(); }
+    else { g.beginPath(); g.arc(x, y, 0.9, 0, 7); g.fill(); }
+    g.restore();
   };
-  D.burst = function (cx, cy, t, t0, spread = 1) {       // stars around a point, symbols change every 250 ms
+  D.burst = function (cx, cy, t, t0, spread = 1) {       // sparkles around a point, symbols change every 250 ms
     if (t < t0) return;
     const f = Math.floor((t - t0) / 0.25);
     const pts = [[-34,-26],[30,-30],[-46,4],[44,-4],[-22,-44],[18,-48],[52,22],[-50,30],[0,-58],[60,-30]];
-    pts.forEach(([dx, dy], i) => D.star(cx + dx * spread, cy + dy * spread, D.TWINKLE[(f + i) % 6], (i + f) % 3 === 0 ? 1 : 0.7));
+    pts.forEach(([dx, dy], i) => D.star(cx + dx * spread, cy + dy * spread, D.TWINKLE[(f + i) % 6], (i + f) % 3 === 0 ? 1 : 0.75));
   };
 
   // ---- scenery ----
-  D.floor = (y = 147) => D.line(10, y, 310, y, 1, 0.16);
+  D.floor = () => {};
   D.sofa = function (x = 40, w = 230) {
-    D.rect(x, 82, w, 32, 0.20, 6); D.rect(x, 112, w, 10, 0.34, 3); D.rect(x + 4, 122, w - 8, 16, 0.26, 2);
-    D.rect(x - 12, 96, 18, 42, 0.40, 5); D.rect(x + w - 6, 96, 18, 42, 0.40, 5);
-    D.rect(x + 12, 138, 6, 8, 0.3, 1); D.rect(x + w - 18, 138, 6, 8, 0.3, 1);
+    D.shadow(x + w / 2, 147, w + 26);
+    D.rect(x, 82, w, 32, K.sofaDark, 6); D.rect(x + 2, 84, w - 4, 6, 'rgba(255,255,255,.12)', 4);
+    D.rect(x, 112, w, 10, K.sofaSeat, 3); D.rect(x + 4, 122, w - 8, 16, K.sofa, 2);
+    D.rect(x - 12, 96, 18, 42, K.sofa, 5); D.rect(x + w - 6, 96, 18, 42, K.sofa, 5);
+    D.rect(x - 12, 96, 18, 5, 'rgba(255,255,255,.18)', 4); D.rect(x + w - 6, 96, 18, 5, 'rgba(255,255,255,.18)', 4);
+    D.rect(x + 12, 138, 6, 8, K.sofaLeg, 1); D.rect(x + w - 18, 138, 6, 8, K.sofaLeg, 1);
   };
-  D.suitcase = function (x, y, open = 0, v = 0.42) {   // y = bottom; open 0..1 lifts the lid
-    D.rect(x, y - 27, 24, 27, v, 3);
-    if (open <= 0) { D.line(x + 7, y - 27, x + 7, y - 32, 1.4, v); D.line(x + 17, y - 27, x + 17, y - 32, 1.4, v); D.line(x + 7, y - 32, x + 17, y - 32, 1.4, v); }
+  D.suitcase = function (x, y, open = 0) {   // y = bottom
+    if (y >= 146) D.shadow(x + 12, y, 30);
+    D.rect(x, y - 27, 24, 27, K.case, 3); D.rect(x, y - 27, 24, 4, 'rgba(255,255,255,.2)', 3);
+    D.line(x + 8, y - 24, x + 8, y - 3, 1, K.caseDark); D.line(x + 16, y - 24, x + 16, y - 3, 1, K.caseDark);
+    if (open <= 0) { D.line(x + 7, y - 27, x + 7, y - 32, 1.4, K.caseHandle); D.line(x + 17, y - 27, x + 17, y - 32, 1.4, K.caseHandle); D.line(x + 7, y - 32, x + 17, y - 32, 1.4, K.caseHandle); }
   };
   D.caseOpen = function (x, y, k, items = 0) {          // lying-flat suitcase, lid opening by k
-    D.rect(x, y - 9, 40, 9, 0.45, 2);
-    if (items) for (let i = 0; i < items; i++) D.rect(x + 3 + i * 9, y - 12, 8, 4, 0.8, 1);
-    // the lid: a thin filled shell hinged at the back edge, opening by k
+    D.shadow(x + 20, y, 48);
+    D.rect(x, y - 9, 40, 9, K.case, 2); D.rect(x + 2, y - 9, 36, 3, K.caseDark, 1);
+    const SH = ['#5DA6E8', '#F2D06B', '#E86A7A'];
+    if (items) for (let i = 0; i < items; i++) D.rect(x + 3 + i * 9, y - 12, 8, 4, SH[i % 3], 1);
     g.save(); g.translate(x + 40, y - 9); g.rotate(Math.PI + Math.PI * 0.62 * k);
-    D.rect(0, -4, 40, 4, 0.5, 1); D.line(2, -1, 38, -1, 1, 0.25); g.restore();
+    D.rect(0, -4, 40, 4, K.case, 1); D.line(2, -1, 38, -1, 1, K.caseDark); g.restore();
   };
 
   // ---- the person (side view) ----
   // pose: {hip:{x,y}, torso: angle (rad, PI/2 = up, PI = pointing left), thigh: angle, shin: angle,
   //        hand: {x,y} (or null = hanging), hand2, face: +1 looks right / -1 left / 0 up (lying), phone: 0..1 glow, bob}
   D.person = function (p, t = 0) {
-    const L = D.lerp, H = p.hip;
+    const H = p.hip;
     const torso = 34, sh = { x: H.x + torso * Math.cos(p.torso), y: H.y - torso * Math.sin(p.torso) };
     const head = { x: sh.x + 10 * Math.cos(p.torso), y: sh.y - 10 * Math.sin(p.torso) };
     const knee = { x: H.x + 28 * Math.cos(p.thigh), y: H.y - 28 * Math.sin(p.thigh) };
     const foot = { x: knee.x + 30 * Math.cos(p.shin), y: knee.y - 30 * Math.sin(p.shin) };
-    const legs = (k, f, v) => { D.line(H.x, H.y, k.x, k.y, 9, v); D.line(k.x, k.y, f.x, f.y, 8, v); };
+    if (foot.y > 140 && p.torso > 1.2 && p.torso < 1.95) D.shadow(H.x, 147, 26);
+    const legs = (k, f, c) => { D.line(H.x, H.y, k.x, k.y, 9, c); D.line(k.x, k.y, f.x, f.y, 8, c); D.disc(f.x + 2, f.y, 3.2, K.frame); };
     if (p.thigh2 !== undefined) {                 // far leg (walking)
       const k2 = { x: H.x + 28 * Math.cos(p.thigh2), y: H.y - 28 * Math.sin(p.thigh2) };
-      legs(k2, { x: k2.x + 30 * Math.cos(p.shin2), y: k2.y - 30 * Math.sin(p.shin2) }, 0.55);
+      legs(k2, { x: k2.x + 30 * Math.cos(p.shin2), y: k2.y - 30 * Math.sin(p.shin2) }, K.pantsFar);
     }
-    legs(knee, foot, 0.82);
-    const arm = (hand, v) => {               // two-bone arm (15 + 15), elbow bends down; never stretches
+    legs(knee, foot, K.pants);
+    const arm = (hand, sleeve) => {          // two-bone arm (15 + 15), elbow bends down; never stretches
       let hh = hand || { x: sh.x + 2, y: sh.y + 29 };
       let dx = hh.x - sh.x, dy = hh.y - sh.y, d = Math.hypot(dx, dy) || 1;
       if (d > 29.5) { hh = { x: sh.x + dx / d * 29.5, y: sh.y + dy / d * 29.5 }; dx = hh.x - sh.x; dy = hh.y - sh.y; d = 29.5; }
@@ -96,21 +137,26 @@
       const e1 = { x: sh.x + 15 * Math.cos(base + a), y: sh.y + 15 * Math.sin(base + a) };
       const e2 = { x: sh.x + 15 * Math.cos(base - a), y: sh.y + 15 * Math.sin(base - a) };
       const el = e1.y >= e2.y ? e1 : e2;
-      D.line(sh.x, sh.y, el.x, el.y, 5, v); D.line(el.x, el.y, hh.x, hh.y, 5, v);
+      D.line(sh.x, sh.y, el.x, el.y, 5.5, sleeve); D.line(el.x, el.y, hh.x, hh.y, 4.6, K.skin); D.disc(hh.x, hh.y, 2.6, K.skin);
       return hh;
     };
-    if (p.hand2 !== undefined) arm(p.hand2, 0.55);
-    D.line(H.x, H.y, sh.x, sh.y, 12, 0.92);
-    D.disc(head.x, head.y, 8.5, 1.0);
-    // glasses on the face
+    if (p.hand2 !== undefined) arm(p.hand2, K.shirtFar);
+    D.line(H.x, H.y, sh.x, sh.y, 13, K.shirt);
+    D.line(sh.x, sh.y, head.x, head.y, 4, K.skin);   // neck
     const fdx = p.face === 0 ? Math.cos(p.torso - Math.PI / 2) : p.face, fdy = p.face === 0 ? -Math.sin(p.torso - Math.PI / 2) : 0;
+    D.disc(head.x, head.y, 8.5, K.skin);
+    // hair: the back half of the head
+    const fa = Math.atan2(fdy, fdx);
+    g.fillStyle = K.hair; g.beginPath(); g.arc(head.x, head.y, 9, fa + Math.PI * 0.42, fa + Math.PI * 1.62); g.closePath(); g.fill();
+    // the G2 on the face: a round lens and the temple running back
     const ex = head.x + fdx * 6, ey = head.y + fdy * 6 - (p.face ? 1 : 0);
-    D.disc(ex, ey, 2.6, 0.15); D.disc(ex, ey, 1.4, 1.0);
-    D.line(ex, ey, head.x - fdx * 2, head.y - fdy * 2, 1.2, 0.15);
-    const hand = arm(p.hand, 0.78);
+    D.line(ex, ey, head.x - fdx * 3, head.y - fdy * 3 - (p.face ? 1 : 0), 1, K.frame);
+    g.fillStyle = K.lens; g.strokeStyle = K.frame; g.lineWidth = 0.9; g.beginPath(); g.arc(ex, ey, 2.7, 0, 7); g.fill(); g.stroke();
+    const hand = arm(p.hand, K.shirt);
     if (p.phone && p.hand) {                       // phone in the near hand
-      D.rect(hand.x - 2, hand.y - 6, 5, 9, 0.5, 1);
-      if (p.phone > 0.05) for (let i = 0; i < 2; i++) D.rect(hand.x - 1, hand.y - 5 + ((t * 8 + i * 4) % 7), 3, 1, 0.95 * p.phone, 0);
+      D.rect(hand.x - 2.5, hand.y - 6.5, 6, 10, K.phone, 1.2);
+      if (p.phone > 0.05) { g.save(); g.globalAlpha = p.phone; D.rect(hand.x - 1.6, hand.y - 5.6, 4.2, 8.2, K.glow, 0.8);
+        for (let i = 0; i < 2; i++) D.rect(hand.x - 1, hand.y - 5 + ((t * 8 + i * 4) % 7), 3, 0.8, '#ffffff', 0); g.restore(); }
     }
     return { head, sh, hand, foot };
   };
@@ -132,32 +178,40 @@
     return p;
   };
 
-  // ---- input cues drawn in the dot scene ----
-  D.tapRing = function (x, y, t, t0) {          // ring tap: a bright flash on the finger and two expanding rings
+  // ---- input cues drawn in the room ----
+  D.tapRing = function (x, y, t, t0) {          // ring tap: the thumb presses down on the ring, then a flash and two rings
+    const pre = (t - (t0 - 0.35)) / 0.5;
+    if (pre > 0 && pre < 1) {                   // thumb: comes down 0..0.7, lifts after the tap
+      const d = pre < 0.7 ? D.ease(pre / 0.7) : 1 - D.ease((pre - 0.7) / 0.3);
+      D.disc(x + 2.2, y - 6 + 4.6 * d, 2.2, K.skin); D.frame(x + 0.1, y - 8.2 + 4.6 * d, 4.2, 4.4, 'rgba(120,80,60,.35)', 0.5, 2);
+    }
     const k = (t - t0) / 0.6; if (k < 0 || k > 1) return;
-    if (k < 0.25) D.disc(x, y, 2.2, 1);
+    if (k < 0.25) D.disc(x, y, 2.6, K.accent);
     for (const o of [0, 0.25]) { const q = k - o; if (q < 0) continue;
-      g.strokeStyle = ink(1 - q); g.lineWidth = 1.4; g.beginPath(); g.arc(x, y, 3 + 14 * q, 0, 7); g.stroke(); }
-  };
-  D.pressTemple = function (head, t, t0, dur) {  // long press: a ring filling around the temple
-    const k = (t - t0) / dur; if (k < 0 || k > 1.6) return;
-    for (let i = 0; i < 12; i++) if (i / 12 < Math.min(1, k)) D.star(head.x + 13 * Math.cos(i / 12 * 6.283 - 1.57), head.y + 13 * Math.sin(i / 12 * 6.283 - 1.57), '·', 0.8);
+      g.save(); g.globalAlpha = 1 - q; g.strokeStyle = K.accent; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, 3 + 14 * q, 0, 7); g.stroke(); g.restore(); }
   };
 
   // ---- the glasses view (DOM, 576x288 spec geometry) ----
-  D.hudCSS = `.hudwrap{position:absolute;width:756px;transform-origin:0 0}
-   .hudlabel{font-size:30px;color:#d8f5d9;margin-bottom:14px;font-family:"Helvetica Neue",Arial,sans-serif}
-   .hud{position:relative;width:576px;height:288px;background:#000;color:#3CFA44;font-family:"Noto Sans",system-ui,sans-serif;font-size:21px;line-height:27px;overflow:hidden;transform:scale(1.3125);transform-origin:0 0;outline:2px solid #2a5a2c;outline-offset:3px}
+  D.hudCSS = `.hudwrap{position:absolute;width:756px;padding:20px 24px 30px;background:linear-gradient(#202733,#10141b);border-radius:38px 38px 64px 64px;box-shadow:0 22px 44px rgba(30,40,62,.28),inset 0 0 0 3px #343e4d;transform-origin:0 0}
+   .hudwrap::before{content:"";position:absolute;left:-58px;top:118px;width:62px;height:16px;border-radius:9px;background:#202733;box-shadow:inset 0 0 0 3px #343e4d}
+   .hudlabel{display:flex;align-items:center;gap:12px;font-size:24px;letter-spacing:.3px;color:#c7d1de;margin:0 0 14px 6px;font-family:"Helvetica Neue",Arial,sans-serif}
+   .hudlabel svg{width:44px;height:20px}
+   .hud{position:relative;width:576px;height:288px;background:#000;color:#3CFA44;font-family:"Noto Sans",system-ui,sans-serif;font-size:21px;line-height:27px;overflow:hidden;transform:scale(1.3125);transform-origin:0 0;border-radius:4px;margin-bottom:90px}
    .hud .c{position:absolute;box-sizing:border-box;margin:0;white-space:pre}
-   .bubble{position:absolute;padding:14px 26px 12px;border:3px solid #3CFA44;border-radius:36px;background:#0b140b;font-family:"Helvetica Neue",Arial,sans-serif;font-size:40px;font-weight:700;color:#eaffea;white-space:nowrap;transform-origin:20% 100%}
-   .bubble::after{content:"";position:absolute;width:20px;height:20px;background:#0b140b;border-right:3px solid #3CFA44;border-bottom:3px solid #3CFA44;bottom:-13px;left:40px;transform:rotate(45deg)}
-   .tag{position:absolute;left:28px;top:24px;font-size:21px;color:#cfe9d0;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:4px;font-family:"Helvetica Neue",Arial,sans-serif}
-   .note{position:absolute;font-family:"Helvetica Neue",Arial,sans-serif;font-size:28px;color:#cfe9d0}`;
-  D.hudPanel = function (stage, x = 1112, y = 96, label = 'On the glasses') {
-    const w = document.createElement('div'); w.className = 'hudwrap'; w.style.left = x + 'px'; w.style.top = y + 'px';
-    w.innerHTML = `<div class="hudlabel">${label}</div><div class="hud"></div>`;
+   .bubble{position:absolute;padding:14px 26px 12px;border:3px solid #24324A;border-radius:36px;background:#ffffff;font-family:"Helvetica Neue",Arial,sans-serif;font-size:40px;font-weight:700;color:#24324A;white-space:nowrap;transform-origin:20% 100%;box-shadow:0 10px 24px rgba(30,40,62,.16)}
+   .bubble::after{content:"";position:absolute;width:20px;height:20px;background:#ffffff;border-right:3px solid #24324A;border-bottom:3px solid #24324A;bottom:-13px;left:40px;transform:rotate(45deg)}
+   .tag{position:absolute;left:28px;top:24px;font-size:19px;color:#6a788c;font-family:"Helvetica Neue",Arial,sans-serif}
+   .note{position:absolute;font-family:"Helvetica Neue",Arial,sans-serif;font-size:28px;color:#24324A}
+   .cue{padding:6px 16px;border-radius:12px;background:rgba(255,255,255,.92);box-shadow:0 6px 16px rgba(30,40,62,.14)}`;
+  // the glasses view, framed as one lens of the glasses (the bridge sticks out on the left)
+  D.hudPanel = function (stage, x = 1078, y = 64, label = 'What the glasses show') {
+    const dim = document.createElement('div'); dim.style.cssText = 'position:absolute;inset:0;background:#1a2230;opacity:0;z-index:4;pointer-events:none';
+    stage.appendChild(dim);
+    const w = document.createElement('div'); w.className = 'hudwrap'; w.style.left = x + 'px'; w.style.top = y + 'px'; w.style.zIndex = 5;
+    w.innerHTML = `<div class="hudlabel"><svg viewBox="0 0 44 20"><g fill="none" stroke="#c7d1de" stroke-width="2.4"><rect x="2" y="4" width="15" height="12" rx="5"/><rect x="27" y="4" width="15" height="12" rx="5"/><path d="M17 9q5-4 10 0"/></g></svg>${label}</div><div class="hud"></div>`;
     stage.appendChild(w);
     const el = w.querySelector('.hud');
+    D._hud = { wrap: w, dim, x, y };
     return { wrap: w, set(html) { if (el.__last !== html) { el.innerHTML = html; el.__last = html; } } };
   };
   const C = (x, y, txt, extra = '') => `<p class="c" style="left:${x}px;top:${y}px;${extra}">${txt}</p>`;

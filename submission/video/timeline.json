@@ -59,27 +59,33 @@
           "text": "Yoisho handles the moving part. Setup takes a minute: start a small server with your OpenRouter key, scan the QR code in the Even app, and Yoisho opens on the glasses."
         }
       ],
-      "src": "setup"
+      "src": "setup",
+      "enabled": false,
+      "_enabled": "Off (user review, 2026-11-29): setup belongs in the README; in the video it made the app look tedious. Its first line moved to 05-talk."
     },
     {
       "id": "05-talk",
       "layout": "anim",
       "src": "talk",
-      "min": 8.5,
+      "min": 12.2,
       "vo": [
         {
           "at": 0.3,
+          "text": "Yoisho handles the moving part."
+        },
+        {
+          "at": 2.5,
           "text": "Still lying down, you hold the ring and say the task."
         },
         {
-          "at": 3.6,
+          "at": 5.9,
           "speech": true,
-          "dur": 2.2,
-          "text": "“Pack for tomorrow's trip.”",
-          "say": "Pack for tomorrow's trip."
+          "dur": 2.6,
+          "text": "“Ugh… I really have to pack for tomorrow.”",
+          "say": "Ugh... I really have to pack for tomorrow."
         },
         {
-          "at": 6.0,
+          "at": 8.7,
           "text": "The words appear as you speak. One tap sends them."
         }
       ]
@@ -127,19 +133,19 @@
     {
       "id": "08-steps",
       "layout": "anim",
-      "min": 16.0,
+      "min": 18.8,
       "vo": [
         {
           "at": 0.3,
           "text": "While you were getting up, Claude wrote the next steps. One short line at a time."
         },
         {
-          "at": 6.3,
+          "at": 7.9,
           "text": "Hands full? One tap on the ring."
         },
         {
-          "at": 9.8,
-          "text": "Still too big? Swipe down for a smaller step."
+          "at": 11.0,
+          "text": "Still feels like too much? Swipe down, and it breaks into an even smaller step."
         }
       ],
       "src": "steps"
@@ -147,7 +153,7 @@
     {
       "id": "10-background",
       "layout": "anim",
-      "enabled": true,
+      "enabled": false,
       "min": 6.5,
       "vo": [
         {
@@ -155,16 +161,21 @@
           "text": "Even if your phone pulls you back in, a tap on the ring still moves you on."
         }
       ],
-      "src": "background"
+      "src": "background",
+      "_enabled": "Off (user review, 2026-11-29): staying alive in the background is Even's platform behaviour, not Yoisho's selling point. 08 ends on step 4 'Unzip it'; 09 opens on step 5 with the case open, so the count runs straight on."
     },
     {
       "id": "09-rolling",
       "layout": "anim",
-      "min": 7.0,
+      "min": 11.2,
       "vo": [
         {
           "at": 0.3,
-          "text": "Five tiny steps, and you're rolling. From here, you can finish on your own."
+          "text": "Five tiny steps, and you're rolling."
+        },
+        {
+          "at": 5.2,
+          "text": "Once you've started, the rest just follows."
         }
       ],
       "src": "rolling"
@@ -172,7 +183,7 @@
     {
       "id": "11-other-uses",
       "layout": "anim",
-      "min": 8.0,
+      "min": 9.2,
       "vo": [
         {
           "at": 0.3,

@@ -1,31 +1,46 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Yoisho anim · rolling</title>
-<style>html,body{margin:0;background:#040704}#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#040704}</style>
+<style>html,body{margin:0;background:#E9EEF4}#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#E9EEF4}</style>
 </head><body><div id="stage"></div>
 <script src="dotlib.js"></script>
 <script>
 const TITLE = "Pack for tomorrow's trip";
 
-// Scene 09. Kneeling at the open suitcase, the first shirt goes in, ring tap (1.2 s): ROLLING! for 3 s, then "You've got it from here?"
+// Scene 09. Kneeling at the open suitcase, the first shirt goes in (0.2-1.2), a look, ring tap (1.8): ROLLING! fills the
+// glasses for 3 s (app: ROLLING_MS). Then a break: one headline across the screen (5.0-7.9). Then, as a side note, the
+// app's next screen (app: oneMore, shown after ROLLING!; tap = one more step, hold = say what you need, and after
+// BLANK_MS = 60 s with nothing it goes blank).
 const D = DOT, stage = D.boot();
-window.DURATION = 7.5;
+window.DURATION = 11.2;
+const TAP = 1.8, HEAD = [5.0, 7.9], SIDE = 8.0;
 const hud = D.hudPanel(stage);
+const head = document.createElement('div');
+head.style.cssText = 'position:absolute;inset:0;z-index:8;background:#F4F6FA;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Helvetica Neue",Arial,sans-serif;color:#1f2a3d';
+head.innerHTML = '<div style="font-size:96px;font-weight:700;letter-spacing:-1px">Once you\'ve started,</div><div style="font-size:96px;font-weight:700;letter-spacing:-1px">the rest just follows.</div><div style="width:120px;height:8px;border-radius:4px;background:#E98A43;margin-top:40px"></div>';
+stage.appendChild(head);
+const side = document.createElement('div'); side.className = 'note';
+side.style.cssText += 'left:1102px;top:560px;width:760px;font-size:30px;line-height:1.4;color:#24324A';
+side.innerHTML = '<b>Want more help?</b> Tap for one more step.<br><span style="color:#5B6B80">Leave it, and the glasses clear after a minute.</span>';
+stage.appendChild(side);
 window.render = function (t) {
+  D.fx(t, { taps: [{ at: TAP, x: 120, y: 124 }], big: [[TAP + 0.2, TAP + 3.0]] });
   D.clear(); D.floor();
-  const inK = D.seg(t, 0.1, 0.9);
+  const inK = D.seg(t, 0.2, 1.2);
   D.caseOpen(120, 147, 1, inK >= 1 ? 2 : 1);
   const p = D.standing(100); p.hip.y = 118; p.thigh = -Math.PI / 2; p.shin = Math.PI; p.torso = Math.PI / 2 - 0.35; p.face = 0;
   const put = { x: D.lerp(118, 140, inK), y: D.lerp(120, 136, inK) }, rest = { x: 120, y: 126 };
-  p.hand = { x: D.lerp(put.x, rest.x, D.seg(t, 1.25, 1.65)), y: D.lerp(put.y, rest.y, D.seg(t, 1.25, 1.65)) };
+  p.hand = { x: D.lerp(put.x, rest.x, D.seg(t, 1.25, 1.55)), y: D.lerp(put.y, rest.y, D.seg(t, 1.25, 1.55)) };
   const r = D.person(p, t);
-  if (inK < 1) D.rect(r.hand.x - 4, r.hand.y - 3, 9, 4, 0.85, 1);
-  D.disc(r.hand.x, r.hand.y, 1.2, 1);
-  D.tapRing(r.hand.x, r.hand.y, t, 1.2);
-  if (t > 1.2 && t < 4.2) D.burst(r.head.x, r.head.y + 4, t, 1.2, 0.9);
+  if (inK < 1) D.rect(r.hand.x - 4, r.hand.y - 3, 9, 4, '#5DA6E8', 1);
+  D.ring(r.hand.x, r.hand.y);
+  D.tapRing(r.hand.x, r.hand.y, t, TAP);
+  if (t > TAP && t < TAP + 3) D.burst(r.head.x, r.head.y + 4, t, TAP, 0.9);
   D.present();
   const more = D.screen.text(TITLE, 5, "You've got it from here?\nWant one more step? Just ask.", 'tap: one more     hold: tell me     double-tap: done');
   // the app cuts from ROLLING! straight to the one-more screen (no cross-fade)
-  hud.set(t < 1.2 ? D.screen.step(TITLE, 5, 'Put in one shirt') : t < 4.2 ? D.screen.celebrate('ROLLING!', t, 1.2, '', 3.0, true) : more);
+  hud.set(t < TAP ? D.screen.step(TITLE, 5, 'Put in one shirt') : t < TAP + 3 ? D.screen.celebrate('ROLLING!', t, TAP, '', 3.0, true) : more);
+  head.style.opacity = D.ease((t - HEAD[0]) / 0.35) * (1 - D.ease((t - HEAD[1] + 0.35) / 0.35));
+  side.style.opacity = D.ease((t - SIDE - 0.2) / 0.4);
 };
 
 DOT.loop();
