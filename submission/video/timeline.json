@@ -2,6 +2,8 @@
   "_about": "Single source for the demo video: scenes, narration, subtitles, and which footage goes where. tools/tts.py reads the narration from here, tools/build.py builds the video from here, tools/script_md.py writes script/script.md from here. Times are seconds. 'in' = where to start in the footage file.",
   "voice": "bf_emma",
   "speed": 1.0,
+  "speech_voice": "am_michael",
+  "_speech_voice": "Voice for the lines the person says on camera (cues with \"speech\": true). Chosen 17:55 from am_michael, am_puck, am_fenrir: a US male voice, easy to tell from the narrator; am_puck's 'Pack' was heard as 'Back'. 'say' is the spelling sent to TTS when it differs from the subtitle. The camera's own sound is not used for these lines.",
   "fps": 30,
   "size": [
     1920,
@@ -9,7 +11,7 @@
   ],
   "mirror_crop": null,
   "_mirror_crop": "Crop of the Even app screen recording down to the glasses mirror, as ffmpeg 'w:h:x:y' in the recording's pixels. null = use the whole recording. Set after the first recording (tools/build.py --frame <file> <sec> saves a still to measure).",
-  "badge": "Filmed on real G2 glasses · Right: the glasses view, mirrored in the Even app",
+  "badge": "Filmed on real G2 glasses · voices re-recorded · Right: the glasses view, mirrored in the Even app",
   "segments": [
     {
       "id": "01-intro",
@@ -19,26 +21,22 @@
       "vo": [
         {
           "at": 0.4,
-          "text": "Yoisho! It's what we say in Japan when we heave ourselves up."
+          "text": "Yoisho! It's what people in Japan say as they heave themselves up."
         }
       ]
     },
     {
       "id": "02-couch",
-      "layout": "full",
-      "live": {
-        "file": "S1-couch.mov",
-        "in": 0,
-        "shot": "S1",
-        "desc": "Over the shoulder, on the sofa: thumb scrolling short videos. A reminder 'Pack for tomorrow's trip' drops in. Swiped away. Keep scrolling."
-      },
+      "layout": "anim",
       "min": 8.0,
       "vo": [
         {
           "at": 0.3,
-          "text": "My flight leaves at seven tomorrow. My suitcase is still empty. The reminder went off an hour ago. I swiped it away."
+          "text": "Your flight leaves at seven tomorrow. The reminder went off an hour ago, and you swiped it away. Reminders tell you what to do. Your body still won't move."
         }
-      ]
+      ],
+      "src": "couch",
+      "_note": "Animation only (filming was cut to the S3 key moment). Source: assets/anim-couch.html"
     },
     {
       "id": "03-problem",
@@ -51,25 +49,22 @@
           "at": 0.3,
           "text": "Reminders tell you what to do. Your body still won't move. Yoisho handles the moving part."
         }
-      ]
+      ],
+      "enabled": false,
+      "_enabled": "Off since 18:40: the couch scene already shows the problem (its line moved into scene 02), so the product appears sooner."
     },
     {
       "id": "04-setup",
-      "layout": "full",
-      "live": {
-        "file": "S2-setup.mov",
-        "in": 0,
-        "shot": "S2",
-        "desc": "Phone screen recording (portrait): in the Even app, open the developer page, scan the QR code shown on the Mac screen; Yoisho opens and the glasses mirror shows 01 Idle.",
-        "fit": "contain"
-      },
+      "layout": "anim",
       "min": 9.0,
       "vo": [
         {
           "at": 0.3,
-          "text": "Setup takes a minute. Start a small server with your OpenRouter key, scan the QR code in the Even app, and Yoisho opens on the glasses."
+          "text": "Yoisho handles the moving part. Setup takes a minute: start a small server with your OpenRouter key, scan the QR code in the Even app, and Yoisho opens on the glasses."
         }
-      ]
+      ],
+      "src": "setup",
+      "_note": "Animation only (filming was cut to the S3 key moment). Source: assets/anim-setup.html"
     },
     {
       "id": "05-talk",
@@ -78,8 +73,7 @@
         "file": "S3-main.mov",
         "in": 0,
         "shot": "S3",
-        "desc": "Lying on the sofa with G2 on. Long-press the temple, say 'Pack for tomorrow's trip', tap to send.",
-        "audio": 1.0
+        "desc": "Lying on the sofa with G2 on. Long-press the temple, say 'Pack for tomorrow's trip', tap to send."
       },
       "glasses": {
         "file": "M3-main.mov",
@@ -103,19 +97,24 @@
       "vo": [
         {
           "at": 0.3,
-          "text": "Still lying down, I hold the temple and say the task."
+          "text": "Still lying down, you hold the ring and say the task."
         },
         {
           "at": 3.6,
           "speech": true,
           "dur": 2.2,
-          "text": "“Pack for tomorrow's trip.”"
+          "text": "“Pack for tomorrow's trip.”",
+          "say": "Pack for tomorrow's trip."
         },
         {
           "at": 6.0,
-          "text": "The words appear as I speak. One tap sends them."
+          "text": "The words appear as you speak. One tap sends them."
         }
-      ]
+      ],
+      "anim_fallback": {
+        "src": "talk",
+        "from": 0.0
+      }
     },
     {
       "id": "06-situp-step",
@@ -156,9 +155,13 @@
       "vo": [
         {
           "at": 0.3,
-          "text": "It knows I'm lying down, and packing means getting up. So step one is simple. Sit up."
+          "text": "It knows you're lying down, and packing means getting up. So step one is simple. Sit up."
         }
-      ]
+      ],
+      "anim_fallback": {
+        "src": "s3",
+        "from": 0.0
+      }
     },
     {
       "id": "07-nice-yoisho",
@@ -167,8 +170,7 @@
         "file": "S3-main.mov",
         "in": 16,
         "shot": "S3",
-        "desc": "Sit up in one go, saying 'Yoisho!' out loud. Hold upright 3 seconds. NICE YOISHO! appears.",
-        "audio": 1.0
+        "desc": "Sit up in one go, saying 'Yoisho!' out loud. Hold upright 3 seconds. NICE YOISHO! appears."
       },
       "glasses": {
         "file": "M3-main.mov",
@@ -190,58 +192,27 @@
           "at": 0.4,
           "speech": true,
           "dur": 1.4,
-          "text": "“Yoisho!”"
+          "text": "“Yoisho!”",
+          "say": "Yo, ee, show!"
         },
         {
           "at": 2.0,
-          "text": "Say yoisho as you get up. The motion sensor feels me sit up, and the step completes by itself. No tap."
+          "text": "Say yoisho as you get up. The motion sensor feels you sit up, and the step completes by itself. No tap."
         }
-      ]
+      ],
+      "anim_fallback": {
+        "src": "s3",
+        "from": 6.6
+      }
     },
     {
       "id": "08-steps",
-      "layout": "split",
-      "live": {
-        "file": "S3-main.mov",
-        "in": 25,
-        "shot": "S3",
-        "desc": "Walk to the closet, tap the ring. Pull out the suitcase with both hands, tap the ring (hands still full). Swipe down once on one step to show 'smaller'."
-      },
-      "glasses": {
-        "file": "M3-main.mov",
-        "in": 25,
-        "placeholder": [
-          [
-            "StepTwo",
-            3.0
-          ],
-          [
-            "Done",
-            2.5
-          ],
-          [
-            "StepTwo",
-            1.5
-          ],
-          [
-            "Done",
-            2.5
-          ],
-          [
-            "Smaller",
-            4.5
-          ],
-          [
-            "Done",
-            2.0
-          ]
-        ]
-      },
+      "layout": "anim",
       "min": 16.0,
       "vo": [
         {
           "at": 0.3,
-          "text": "While I was getting up, Claude wrote the next steps. One short line at a time."
+          "text": "While you were getting up, Claude wrote the next steps. One short line at a time."
         },
         {
           "at": 6.3,
@@ -251,99 +222,49 @@
           "at": 9.8,
           "text": "Still too big? Swipe down for a smaller step."
         }
-      ]
-    },
-    {
-      "id": "09-rolling",
-      "layout": "split",
-      "live": {
-        "file": "S3-main.mov",
-        "in": 45,
-        "shot": "S3",
-        "desc": "Suitcase open, first clothes going in. Last tap: ROLLING!, then 'You've got it from here?'"
-      },
-      "glasses": {
-        "file": "M3-main.mov",
-        "in": 45,
-        "placeholder": [
-          [
-            "Rolling",
-            3.0
-          ],
-          [
-            "OneMore",
-            4.0
-          ]
-        ]
-      },
-      "min": 7.0,
-      "vo": [
-        {
-          "at": 0.3,
-          "text": "Five tiny steps, and I'm rolling. From here, I can finish on my own."
-        }
-      ]
+      ],
+      "src": "steps",
+      "_note": "Animation only (filming was cut to the S3 key moment). Source: assets/anim-steps.html"
     },
     {
       "id": "10-background",
-      "layout": "split",
+      "layout": "anim",
       "enabled": true,
-      "_enabled": "Turn off if the Even app stops sending steps while another phone app is open (device check 2).",
-      "live": {
-        "file": "S4-background.mov",
-        "in": 0,
-        "shot": "S4",
-        "desc": "On the sofa, phone in hand with a video app open. One tap on the R1 ring."
-      },
-      "glasses": {
-        "file": "M4-background.mov",
-        "in": 0,
-        "crop": null,
-        "label": "Phone screen",
-        "sublabel": "Even app (step 3/5), a video app, then back: step 4/5",
-        "placeholder": [
-          [
-            "Phone",
-            6.5
-          ]
-        ],
-        "box": [
-          370,
-          170,
-          300,
-          650
-        ]
-      },
       "min": 6.5,
       "vo": [
         {
           "at": 0.3,
-          "text": "And if my phone pulls me back in, a tap on the ring still moves me on."
+          "text": "Even if your phone pulls you back in, a tap on the ring still moves you on."
         }
-      ]
+      ],
+      "src": "background",
+      "_note": "Animation only (filming was cut to the S3 key moment). Source: assets/anim-background.html"
+    },
+    {
+      "id": "09-rolling",
+      "layout": "anim",
+      "min": 7.0,
+      "vo": [
+        {
+          "at": 0.3,
+          "text": "Five tiny steps, and you're rolling. From here, you can finish on your own."
+        }
+      ],
+      "src": "rolling",
+      "_note": "Animation only (filming was cut to the S3 key moment). Source: assets/anim-rolling.html"
     },
     {
       "id": "11-other-uses",
-      "layout": "full2",
-      "live": {
-        "file": "S5-report.mov",
-        "in": 0,
-        "shot": "S5",
-        "desc": "A laptop with a half-written report on a desk. A hand reaches for the trackpad."
-      },
-      "live2": {
-        "file": "S6-dishes.mov",
-        "in": 0,
-        "shot": "S6",
-        "desc": "A sink full of dishes after dinner, hands reach for the sponge."
-      },
+      "layout": "anim",
       "min": 8.0,
       "vo": [
         {
           "at": 0.3,
           "text": "It works for anything you keep putting off. The report you never finished. Or the dishes after dinner."
         }
-      ]
+      ],
+      "src": "other",
+      "_note": "Animation only (filming was cut to the S3 key moment). Source: assets/anim-other.html"
     },
     {
       "id": "12-numbers",
@@ -376,8 +297,8 @@
     }
   ],
   "sync": {
-    "M3-main.mov": 0.0,
-    "M4-background.mov": 0.0
+    "M3-main.mov": 0.0
   },
-  "_sync": "Seconds to add to each glasses-recording 'in' so it lines up with the camera (use the clap at the start of the take)."
+  "_sync": "Seconds to add to each glasses-recording 'in' so it lines up with the camera (use the clap at the start of the take).",
+  "_anim_fallback": "Scenes 05-07 use the S3 camera take (S3-main.mov) and the glasses mirror (M3-main.mov). Until those files exist they show the animation named in 'anim_fallback'. All other scenes are animations (layout 'anim'). The s3 animation's timings assume scene 06 is about 6.6 s long."
 }

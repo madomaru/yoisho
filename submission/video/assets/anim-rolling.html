@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Yoisho anim · rolling</title>
+<style>html,body{margin:0;background:#040704}#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#040704}</style>
+</head><body><div id="stage"></div>
+<script src="dotlib.js"></script>
+<script>
+const TITLE = "Pack for tomorrow's trip";
+
+// Scene 09. Kneeling at the open suitcase, the first shirt goes in, ring tap (1.2 s): ROLLING! for 3 s, then "You've got it from here?"
+const D = DOT, stage = D.boot();
+window.DURATION = 7.5;
+const hud = D.hudPanel(stage);
+window.render = function (t) {
+  D.clear(); D.floor();
+  const inK = D.seg(t, 0.1, 0.9);
+  D.caseOpen(120, 147, 1, inK >= 1 ? 2 : 1);
+  const p = D.standing(100); p.hip.y = 118; p.thigh = -Math.PI / 2; p.shin = Math.PI; p.torso = Math.PI / 2 - 0.35; p.face = 0;
+  const put = { x: D.lerp(118, 140, inK), y: D.lerp(120, 136, inK) }, rest = { x: 120, y: 126 };
+  p.hand = { x: D.lerp(put.x, rest.x, D.seg(t, 1.25, 1.65)), y: D.lerp(put.y, rest.y, D.seg(t, 1.25, 1.65)) };
+  const r = D.person(p, t);
+  if (inK < 1) D.rect(r.hand.x - 4, r.hand.y - 3, 9, 4, 0.85, 1);
+  D.disc(r.hand.x, r.hand.y, 1.2, 1);
+  D.tapRing(r.hand.x, r.hand.y, t, 1.2);
+  if (t > 1.2 && t < 4.2) D.burst(r.head.x, r.head.y + 4, t, 1.2, 0.9);
+  D.present();
+  const more = D.screen.text(TITLE, 5, "You've got it from here?\nWant one more step? Just ask.", 'tap: one more     hold: tell me     double-tap: done');
+  // the app cuts from ROLLING! straight to the one-more screen (no cross-fade)
+  hud.set(t < 1.2 ? D.screen.step(TITLE, 5, 'Put in one shirt') : t < 4.2 ? D.screen.celebrate('ROLLING!', t, 1.2, '', 3.0, true) : more);
+};
+
+DOT.loop();
+</script></body></html>

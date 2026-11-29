@@ -4,7 +4,8 @@ Usage:
   .venv/bin/python tools/tts.py                 # every narration cue in timeline.json -> build/vo/<segment>-<n>.wav
   .venv/bin/python tools/tts.py --try "text"    # one line in each candidate voice -> build/voice-try/
 
-Voice choice (2026-11-29): bf_emma. Of af_heart, af_bella, am_michael and bf_emma, Whisper heard
+Two voices: the narrator (timeline "voice") and the person on camera (timeline "speech_voice").
+Narrator choice (2026-11-29): bf_emma. Of af_heart, af_bella, am_michael and bf_emma, Whisper heard
 "Yoisho" correctly only from bf_emma and am_michael; bf_emma is the brisker of the two, which fits 2 minutes.
 """
 import argparse
@@ -40,8 +41,7 @@ def cues(tl):
         if not seg.get("enabled", True):
             continue
         for i, cue in enumerate(seg.get("vo", [])):
-            if not cue.get("speech"):
-                yield seg, i, cue
+            yield seg, i, cue
 
 
 def main():
@@ -60,11 +60,14 @@ def main():
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
     for seg, i, cue in cues(tl):
         key = f"{seg['id']}-{i}"
-        h = hashlib.sha1(f"{tl['voice']}|{tl.get('speed', 1.0)}|{cue['text']}".encode()).hexdigest()[:10]
+        # lines said on camera use a second voice (speech_voice), the rest is the narrator
+        voice = tl["speech_voice"] if cue.get("speech") else tl["voice"]
+        text = cue.get("say", cue["text"])
+        h = hashlib.sha1(f"{voice}|{tl.get('speed', 1.0)}|{text}".encode()).hexdigest()[:10]
         out = vo_dir / f"{key}.wav"
         if meta.get(key, {}).get("hash") == h and out.exists():
             continue
-        d = say(k, cue["text"], tl["voice"], tl.get("speed", 1.0), out)
+        d = say(k, text, voice, tl.get("speed", 1.0), out)
         meta[key] = {"hash": h, "dur": round(d, 3)}
         print(f"{key}: {d:.2f}s")
     meta_path.write_text(json.dumps(meta, indent=2))

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Yoisho anim · talk</title>
+<style>html,body{margin:0;background:#040704}#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#040704}</style>
+</head><body><div id="stage"></div>
+<script src="dotlib.js"></script>
+<script>
+const TITLE = "Pack for tomorrow's trip";
+
+// Scene 05. Lying down: long-press the R1 ring (1.0 s), say the task (speech cue at 3.6 s; words appear as you speak),
+// tap the ring to send (6.6 s), "sending...", then thinking. (The temple works too; the ring is what was tested on G2.)
+const D = DOT, stage = D.boot();
+window.DURATION = 9.6;
+const hud = D.hudPanel(stage);
+const bub = D.bubble(stage, "Pack for tomorrow's trip.");
+const lab = document.createElement('div'); lab.className = 'note'; lab.style.cssText += 'font-size:30px;color:#eaffea'; stage.appendChild(lab);
+const WORDS = [[4.1, 'pack'], [4.5, 'pack for'], [5.0, "pack for tomorrow's"], [5.6, "pack for tomorrow's trip"]];
+window.render = function (t) {
+  D.clear(); D.floor(); D.sofa(30, 190); D.suitcase(250, 147, 0, 0.3);
+  const p = D.lying(); p.phone = t < 0.8 ? 1 : 0.25;
+  p.hand2 = { x: 134, y: 109 };                       // the ring hand rests on the chest
+  const r = D.person(p, t);
+  D.disc(134, 108, 1.2, 1);                           // the R1 ring
+  const pk = (t - 1.0) / 0.7;                         // long press: dots fill around the ring
+  if (pk > 0 && pk < 1.6) for (let i = 0; i < 12; i++) if (i / 12 < Math.min(1, pk)) D.star(134 + 9 * Math.cos(i / 12 * 6.283 - 1.57), 108 + 9 * Math.sin(i / 12 * 6.283 - 1.57), '·', 0.85);
+  D.tapRing(134, 108, t, 6.6);
+  D.present();
+  lab.style.opacity = (t > 0.9 && t < 2.2) || (t > 6.5 && t < 7.5) ? 1 : 0;
+  lab.textContent = t < 3 ? 'hold the ring' : 'tap the ring';
+  lab.style.left = (134 * D.P - 60) + 'px'; lab.style.top = (108 * D.P + 60) + 'px';
+  let s, w = ''; WORDS.forEach(([a, x]) => { if (t >= a) w = x; });
+  if (t < 1.7) s = D.screen.idle();
+  else if (t < 6.6) s = D.screen.listening(w, t);
+  else if (t < 7.1) s = D.screen.listening(w, t, true);
+  else s = D.screen.thinking(TITLE, t);
+  hud.set(s);
+  bub.at(r.head.x * D.P - 60, r.head.y * D.P - 180, t, 3.6, 2.3);
+};
+
+DOT.loop();
+</script></body></html>

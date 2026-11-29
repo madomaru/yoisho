@@ -4,8 +4,9 @@
   .venv/bin/python tools/build.py --only 07     # rebuild just the scenes whose id starts with 07, then re-join
   .venv/bin/python tools/build.py --frame footage/M3-main.mov 12.5   # save one frame to build/frame.png (to measure mirror_crop or pick 'in')
 
-Footage goes in footage/ with the file names in timeline.json. A missing file is replaced by a
-placeholder card (live) or by the screen-spec images (glasses), so the whole video always builds.
+Only scenes 05-07 use footage (footage/S3-main.mov + M3-main.mov). Until S3-main.mov exists they show
+their 'anim_fallback' animation; every other scene is an animation (layout "anim"). The video always builds.
+Note: after editing assets/dotlib.js, run a full build (not --only), since every animated scene uses it.
 """
 import json
 import pathlib
@@ -58,7 +59,7 @@ def screen_png(name):
 def seg_duration(seg, vo):
     end = seg.get("min", 3.0)
     for i, cue in enumerate(seg.get("vo", [])):
-        d = cue["dur"] if cue.get("speech") else vo[f"{seg['id']}-{i}"]["dur"]
+        d = max(cue.get("dur", 0), vo[f"{seg['id']}-{i}"]["dur"])
         end = max(end, cue["at"] + d + 0.5)
     return round(end * FPS) / FPS
 
@@ -140,12 +141,14 @@ def build_segment(seg, D, tl):
     args, filt, audio_src = [], [], None
     lay = seg["layout"]
     if lay == "anim":
-        args += ["-framerate", str(fps), "-i", str(B / "render" / "intro" / "%04d.png")]
-        filt.append(f"[0:v]scale={W}:{H},setsar=1,tpad=stop_mode=clone:stop_duration={D},trim=duration={D}[v]")
+        args += ["-framerate", str(fps), "-start_number", str(int(round(seg.get("from", 0) * fps))),
+                 "-i", str(B / "render" / seg["src"] / "%04d.png")]
+        fades = "" if seg["src"] == "intro" else f",fade=t=in:st=0:d=0.2,fade=t=out:st={D - 0.2:.2f}:d=0.2"   # dip to black between animated scenes
+        filt.append(f"[0:v]scale={W}:{H},setsar=1,tpad=stop_mode=clone:stop_duration={D},trim=duration={D}{fades}[v]")
     elif lay in ("title", "end"):
         p = {"kind": lay, "text": seg.get("text", ""), "sub": seg.get("sub", ""), "url": seg.get("url", ""), "w": W, "h": H}
         args += ["-loop", "1", "-t", str(D), "-i", str(card_png(p))]
-        filt.append(f"[0:v]scale={W}:{H},fps={fps},setsar=1,fade=t=in:st=0:d=0.3[v]")
+        filt.append(f"[0:v]scale={W}:{H},fps={fps},setsar=1,tpad=stop_mode=clone:stop_duration=1,trim=duration={D},fade=t=in:st=0:d=0.3[v]")
     elif lay == "full":
         f, real = live_input(seg["live"], W, H, D, tl, args, "l")
         filt.append(f)
@@ -157,13 +160,21 @@ def build_segment(seg, D, tl):
         f1, r1 = live_input(seg["live"], W, H, h1, tl, args, "a")
         f2, _ = live_input(seg["live2"], W, H, D - h1, tl, args, "b")
         filt += [f1 + "", f2, f"[a]trim=duration={h1}[a2]", f"[b]trim=duration={D - h1}[b2]", "[a2][b2]concat=n=2:v=1:a=0[v]"]
+    elif lay == "split" and "anim_fallback" in seg and not (FOOT / seg["live"]["file"]).exists():
+        # no footage yet: a full-frame animation of the same moment (it shows the glasses view itself)
+        af = seg["anim_fallback"]
+        args += ["-framerate", str(fps), "-start_number", str(int(round(af.get("from", 0) * fps))),
+                 "-i", str(B / "render" / af["src"] / "%04d.png")]
+        filt.append(f"[0:v]scale={W}:{H},setsar=1,tpad=stop_mode=clone:stop_duration={D},trim=duration={D}[v]")
     elif lay == "split":
         f, real = live_input(seg["live"], LIVE_W, H, D, tl, args, "l")
         filt.append(f)
         GX, GY, GW, GH = seg["glasses"].get("box", (GL_X, GL_Y, GL_W_DEF, GL_H_DEF))
         filt.append(glasses_input(seg["glasses"], D, tl, args, "g"))
         label = esc_dt(seg["glasses"].get("label", "On the glasses"))
-        sub = esc_dt(seg["glasses"].get("sublabel", "576 × 288 · one green · what the wearer sees"))
+        g_real = (FOOT / seg["glasses"]["file"]).exists()
+        sub = esc_dt(seg["glasses"].get("sublabel", "576 × 288 · one green · what the wearer sees") if g_real
+                     else "screen design (not recorded)")
         filt.append(
             f"color=c={BG}:s={W - LIVE_W}x{H}:r={fps}:d={D}[p];"
             f"[p][g]overlay={GX}:{GY}[pg];"
@@ -172,7 +183,6 @@ def build_segment(seg, D, tl):
             f"drawtext=fontfile={FONT}:text='{sub}':x={GL_X}:y={GY + GH + 24}:fontsize=24:fontcolor=0x8fc792[right]")
         filt.append("[l][right]hstack=inputs=2[s]")
         # the "filmed on real G2" badge only goes on scenes that really are footage
-        g_real = (FOOT / seg["glasses"]["file"]).exists()
         filt.append(badge("s", "v", tl["badge"]) if real and g_real else "[s]null[v]")
         if real and seg["live"].get("audio"):
             audio_src = (real[0], seg["live"]["audio"])
@@ -227,9 +237,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 
 def split_sub(text, limit=52):
-    """Break long narration into subtitle chunks at sentence ends."""
+    """Break long narration into subtitle chunks at sentence ends (a very short sentence joins the next one)."""
     import re
     parts = re.split(r"(?<=[.!?])\s+", text)
+    while len(parts) > 1 and len(parts[0]) < 12:
+        parts[:2] = [parts[0] + " " + parts[1]]
     chunks, cur = [], ""
     for p in parts:
         if cur and len(cur) + 1 + len(p) > limit:
@@ -266,11 +278,12 @@ def main():
             print(f"scene {seg['id']}: {D:.1f}s")
         parts.append(out)
         for i, cue in enumerate(seg.get("vo", [])):
-            if cue.get("speech"):
-                subs.append((t0 + cue["at"], t0 + cue["at"] + cue["dur"], "Speech", cue["text"]))
-                continue
             d = vo[f"{seg['id']}-{i}"]["dur"]
             vo_inputs.append((B / "vo" / f"{seg['id']}-{i}.wav", t0 + cue["at"]))
+            if cue.get("speech"):
+                # the person's line, voiced by speech_voice; the camera's own sound is not used
+                subs.append((t0 + cue["at"], t0 + cue["at"] + max(cue.get("dur", 0), d), "Speech", cue["text"]))
+                continue
             chunks = split_sub(cue["text"])
             total = sum(len(c) for c in chunks)
             a = t0 + cue["at"]

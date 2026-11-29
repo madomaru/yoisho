@@ -31,10 +31,14 @@ def main():
         D = seg_duration(seg, vo)
         if seg["layout"] in ("title", "end"):
             screen = (seg.get("text", "") + (" / " + seg["sub"] if seg.get("sub") else "")).replace("\n", " / ")
-        elif seg["layout"] == "anim":
+        elif seg["layout"] == "anim" and seg["src"] == "intro":
             screen = "Intro animation: よいしょ · Yoisho (yo-ee-sho) = Up we go! + effort cries from 10 languages"
+        elif seg["layout"] == "anim":
+            screen = f"Animated reenactment (assets/anim-{seg['src']}.html), glasses screens recreated from the app"
         elif seg["layout"] == "split":
-            screen = "Left: live action. Right: glasses view (Even app mirror). Badge: " + tl["badge"]
+            fb = seg.get("anim_fallback")
+            screen = ("Filmed: left live action, right glasses view (Even app mirror). Badge: " + tl["badge"]
+                      + (f". Until footage exists: assets/anim-{fb['src']}.html from {fb['from']}s" if fb else ""))
         else:
             screen = "Full-frame live action"
         lines = []
