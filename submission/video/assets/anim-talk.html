@@ -42,7 +42,7 @@ window.render = function (t) {
   else s = D.screen.thinking(TITLE, t);
   hud.set(s);
   bub.el.style.fontSize = '28px'; bub.el.style.filter = 'opacity(.88)'; bub.el.style.setProperty('--tail', (D.sx(r.head.x) - 260) + 'px');
-  bub.at(260, D.sy(r.head.y) - 235, t, T.say, 2.3);   // above the raised phone
+  bub.at(300, D.sy(r.head.y) - 225, t, T.say, 2.3);   // above the raised phone, clear of the wall picture
 };
 
 DOT.loop();

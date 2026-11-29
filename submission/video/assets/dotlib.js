@@ -384,18 +384,21 @@
   </g>
   <!-- curled middle / ring / little fingers, tucked under the index, tips hidden in the palm; knuckle bumps -->
   <g stroke-linecap="round" fill="none">
-    <path d="M700 640 C 760 655 820 668 862 690" stroke="${SK3}" stroke-width="54"/>
-    <path d="M722 590 C 790 600 850 612 898 640" stroke="${SK2}" stroke-width="60"/>
-    <path d="M745 538 C 820 545 885 556 930 586" stroke="#EDB993" stroke-width="66"/>
-    <path d="M860 650 C 880 676 870 700 846 708" stroke="${SK3}" stroke-width="44"/>
-    <path d="M896 600 C 918 630 908 660 882 670" stroke="${SK2}" stroke-width="48"/>
-    <path d="M930 548 C 956 580 946 616 916 628" stroke="#EDB993" stroke-width="52"/>
+    <path d="M700 640 C 760 655 820 668 862 690" stroke="${SK}" stroke-width="54"/>
+    <path d="M722 590 C 790 600 850 612 898 640" stroke="${SK}" stroke-width="60"/>
+    <path d="M745 538 C 820 545 885 556 930 586" stroke="${SK}" stroke-width="66"/>
+    <path d="M860 650 C 880 676 870 700 846 708" stroke="${SK}" stroke-width="44"/>
+    <path d="M896 600 C 918 630 908 660 882 670" stroke="${SK}" stroke-width="48"/>
+    <path d="M930 548 C 956 580 946 616 916 628" stroke="${SK}" stroke-width="52"/>
+    <path d="M 730 568 C 800 576 870 590 925 618 M 712 618 C 780 630 840 646 890 668" stroke="${CR}" stroke-width="2.5"/>
+    <path d="M 800 600 q 6 -12 0 -26" stroke="${CR}" stroke-width="2"/>
     <path d="M905 595 q 10 18 0 34 M 870 646 q 8 14 0 26 M 940 548 q 10 18 2 34" stroke="${CR}" stroke-width="3"/>
   </g>
   <!-- back of the hand -->
   <path d="M465 462 C 560 438 680 428 790 440 C 815 470 820 560 800 600 C 720 640 590 640 465 628 Z" fill="${SK}"/>
   <path d="M465 600 C 590 612 720 612 800 590 L 800 600 C 720 640 590 640 465 628 Z" fill="${SK2}" opacity=".6"/>
   <path d="M560 470 C 640 462 700 462 760 470 M 575 520 C 650 515 710 515 770 522" stroke="${CR}" stroke-width="2.5" fill="none" opacity=".5"/>
+  <path d="M 600 505 C 650 470 700 452 740 446" stroke="${SK2}" stroke-width="10" stroke-linecap="round" fill="none" opacity=".35"/>
   <circle cx="790" cy="486" r="16" fill="${SK2}" opacity=".45"/><circle cx="800" cy="540" r="14" fill="${SK2}" opacity=".35"/>
   <!-- index finger, straight: three segments, crease lines only, nail -->
   <path d="M740 454 C 760 446 776 446 790 452 L 1050 470 L 1205 480 L 1340 490 C 1372 492 1372 538 1340 540 L 1205 542 L 1050 548 L 790 542 C 770 546 750 546 740 540 Z" fill="${SK}"/>
@@ -411,7 +414,7 @@
   <path d="M 880 552 Q 897 560 914 552" stroke="#5E646D" stroke-width="3" fill="none"/>
   <!-- the thumb (only its tip moves) -->
   <g id="cuThumb">
-    <path id="cuThumbPath" fill="#F5CBA8" d=""/>
+    <path id="cuThumbPath" fill="${SK}" d=""/>
     <path id="cuThumbLine" fill="none" stroke="rgba(150,90,60,.45)" stroke-width="2.5" d=""/>
     <path id="cuThumbNail" fill="${NL}" d=""/>
     <path id="cuThumbCrease" stroke="${CR}" stroke-width="3" fill="none" d=""/>
@@ -431,13 +434,13 @@
     C.w.style.display = e ? 'block' : 'none'; C.l.style.display = e ? 'block' : 'none';
     if (!e) return false;
     let d = 0, slide = 0;
-    if (e.kind === 'tap') { const k = (t - (e.at - 0.15)) / 0.5; d = k < 0 ? 0 : k < 0.3 ? D.ease(k / 0.3) : k < 0.56 ? 1 : 1 - D.ease((k - 0.56) / 0.44); }   // press, hold ~4 frames flattened, release
+    if (e.kind === 'tap') { const u = t - e.at; d = u < -0.06 ? 0 : u < 0 ? D.ease((u + 0.06) / 0.06) : u < 0.15 ? 1 : 1 - D.ease((u - 0.15) / 0.1); }   // drop 0.06 s, held 0.15 s (flattened), release 0.1 s
     if (e.kind === 'hold') d = D.ease((t - (e.at - 0.2)) / 0.2) * (1 - D.ease((t - (e.at + (e.dur || 0.8))) / 0.2));
     if (e.kind === 'swipe') { d = 0.6; slide = D.ease((t - (e.at - 0.15)) / 0.45); }
     // thumb: from the side of the hand (by the wrist) arching over the index, its pad landing on the ring's front face.
     // A tap moves the tip 5 px down and back up; a hold keeps it pressed; a swipe slides it along the ring.
     // at rest the pad just touches the ring's top edge; the thumb starts well inside the hand (no wedge at its base)
-    const T0 = { x: 896 + 40 * slide, y: 431 + 6 * d }, B0 = { x: 600, y: 520 }, Q0 = { x: 735, y: 392 };
+    const T0 = { x: 896 + 40 * slide, y: 431 + 7 * d }, B0 = { x: 600, y: 520 }, Q0 = { x: 735, y: 392 };
     const at = (u) => ({ x: (1 - u) * (1 - u) * B0.x + 2 * u * (1 - u) * Q0.x + u * u * T0.x, y: (1 - u) * (1 - u) * B0.y + 2 * u * (1 - u) * Q0.y + u * u * T0.y });
     const L = [], R2 = [];   // the two sides of the thumb (the pad spreads a little when pressed)
     for (let i = 0; i <= 16; i++) { const u = i / 16, a1 = at(Math.max(0, u - 0.01)), a2 = at(Math.min(1, u + 0.01)), dx = a2.x - a1.x, dy = a2.y - a1.y, l = Math.hypot(dx, dy) || 1;
