@@ -1,0 +1,56 @@
+import { Hono } from 'hono'
+import { cors } from 'hono/cors'
+import { BudgetExceeded, spent } from './budget.ts'
+import { config } from './env.ts'
+import { BadRequest, generateFirst, generateRest, parseRequest } from './steps.ts'
+import { handleTranscribe } from './transcribe.ts'
+
+const MAX_AUDIO = 10 * 1024 * 1024 // ~5 min of 16 kHz mono; far more than one utterance
+
+export function createApp() {
+  const app = new Hono()
+  app.use('/api/*', cors())
+
+  app.get('/api/health', (c) =>
+    c.json({ ok: true, mode: config.apiKey ? 'live' : 'mock', spentUsd: Number(spent().toFixed(4)) }),
+  )
+
+  app.post('/api/transcribe', async (c) => {
+    const final = c.req.query('final') === '1'
+    const langQ = c.req.query('lang')
+    const lang = langQ === 'en' || langQ === 'ja' ? langQ : 'auto'
+    const seq = Number(c.req.query('seq') ?? 0) || 0
+    const buf = Buffer.from(await c.req.arrayBuffer())
+    if (buf.length > MAX_AUDIO) return c.json({ error: 'audio too large' }, 413)
+    try {
+      const r = await handleTranscribe(buf, { final, lang, seq })
+      console.log(`[transcribe] seq=${seq} final=${final ? 1 : 0} bytes=${buf.length} ${r.ms}ms chars=${r.text.length}`)
+      return c.json(r)
+    } catch (e) {
+      const status = e instanceof BudgetExceeded ? 503 : 502
+      console.warn(`[transcribe] error: ${(e as Error).message}`)
+      return c.json({ error: (e as Error).message }, status)
+    }
+    // buf goes out of scope here; audio is never stored (N-06).
+  })
+
+  app.post('/api/steps', async (c) => {
+    let req
+    try {
+      req = parseRequest(await c.req.json().catch(() => null))
+    } catch (e) {
+      if (e instanceof BadRequest) return c.json({ error: e.message }, 400)
+      throw e
+    }
+    const r = req.part === 'first' ? await generateFirst(req) : await generateRest(req)
+    console.log(`[steps] part=${req.part} posture=${req.posture} lang=${r.lang} source=${r.source} ${r.ms}ms`)
+    return c.json(r)
+  })
+
+  app.notFound((c) => c.json({ error: 'not found' }, 404))
+  app.onError((e, c) => {
+    console.error('[error]', e)
+    return c.json({ error: 'internal error' }, 500)
+  })
+  return app
+}
