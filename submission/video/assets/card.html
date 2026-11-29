@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Yoisho card</title>
+<!--
+  One page for every still: ?kind=title | end | placeholder | label, plus text= / sub= / w= / h=.
+  tools/render.py screenshots it at the size given by w and h.
+-->
+<style>
+  html,body{margin:0;background:#050805}
+  #c{position:relative;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;
+     font-family:"Helvetica Neue","Hiragino Sans",Arial,sans-serif;color:#eaffea;text-align:center;padding:80px}
+  .t{font-size:84px;font-weight:600;line-height:1.15;max-width:1500px}
+  .t em{font-style:normal;color:#3CFA44}
+  .s{margin-top:36px;font-size:40px;color:#9fd9a2;line-height:1.4;max-width:1500px}
+  .logo{font-size:150px;font-weight:700;color:#3CFA44;letter-spacing:-2px}
+  .url{margin-top:28px;font-size:36px;color:#cfe9d0;font-family:Menlo,monospace}
+  .ph{background:repeating-linear-gradient(45deg,#1b1f1b 0 24px,#161a16 24px 48px);border:4px dashed #5a7a5c}
+  .ph .tag{font-size:54px;font-weight:700;color:#ffd36e;letter-spacing:2px}
+  .ph .d{margin-top:24px;font-size:36px;color:#e6e6e6;line-height:1.35;max-width:90%}
+  .ph .n{margin-top:20px;font-size:24px;color:#a0a0a0}
+</style>
+</head>
+<body>
+<div id="c"></div>
+<script>
+const q = new URLSearchParams(location.search);
+const kind = q.get('kind') || 'title';
+const c = document.getElementById('c');
+c.style.width = (q.get('w') || 1920) + 'px';
+c.style.height = (q.get('h') || 1080) + 'px';
+const esc = (s) => (s || '').replace(/[&<>]/g, (m) => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+// *word* in text becomes green
+const mark = (s) => esc(s).replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\n/g, '<br>');
+if (kind === 'title') {
+  c.innerHTML = `<div class="t">${mark(q.get('text'))}</div>` + (q.get('sub') ? `<div class="s">${mark(q.get('sub'))}</div>` : '');
+} else if (kind === 'end') {
+  c.innerHTML = `<div class="t">${mark(q.get('text'))}</div><div style="height:90px"></div><div class="logo">Yoisho</div>` +
+    `<div class="s">${mark(q.get('sub'))}</div><div class="url">${esc(q.get('url'))}</div>`;
+} else if (kind === 'placeholder') {
+  c.classList.add('ph');
+  c.innerHTML = `<div class="tag">PLACEHOLDER · ${esc(q.get('text'))}</div><div class="d">${mark(q.get('sub'))}</div>` +
+    `<div class="n">replace with footage/${esc(q.get('file'))}</div>`;
+}
+</script>
+</body>
+</html>

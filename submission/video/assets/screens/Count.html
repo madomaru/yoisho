@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Countdown (placeholder of F-21)</title>
+<style>
+body{margin:0}
+.c{position:absolute;box-sizing:border-box;margin:0;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div style="position: relative; width: 576px; height: 288px; background: #000000; color: #3CFA44; font-family: 'Noto Sans', system-ui, sans-serif; font-size: 21px; line-height: 27px; overflow: hidden">
+<p class="c" style="left: 16px; top: 12px; width: 340px; height: 27px; opacity: 0.42">Pack for the trip</p>
+<p class="c" style="left: 392px; top: 12px; width: 168px; height: 27px; opacity: 0.6">□□□□□  1/5</p>
+<p class="c" id="n" style="left: 0; top: 80px; width: 576px; height: 120px; font-size: 96px; line-height: 120px; text-align: center; letter-spacing: 4px">3</p>
+<p class="c" style="left: 16px; top: 249px; width: 544px; height: 27px; opacity: 0.3">(sit up)</p>
+</div>
+<script>
+const n = new URLSearchParams(location.search).get('n') || '3';
+const el = document.getElementById('n');
+el.textContent = n;
+if (n.length > 2) { el.style.fontSize = '48px'; }
+</script>
+</body>
+</html>

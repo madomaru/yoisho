@@ -1,0 +1,5 @@
+.venv/
+.models/
+build/
+footage/*
+!footage/.gitkeep

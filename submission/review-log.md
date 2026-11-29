@@ -1,0 +1,52 @@
+# Review log (提出物のレビュー記録)
+
+Reviewers are sub-agents with three viewpoints: **J** = hackathon judge, **E** = native English editor, **T** = engineer (technical accuracy, reproducibility). Pass mark: all three say "SUBMITTABLE AS IS".
+
+## Cries in the intro (checked before use)
+
+Checked against dictionaries and references (Wiktionary, Larousse, Wikipedia) at 16:20. **Used:** Heave-ho! (English), 영차! (Korean), Hau ruck! (German), Oh hisse ! (French), Oh issa! (Italian), ¡Aúpa! (Spanish), Upa! (Portuguese), Hupsakee! (Dutch), Эй, ухнем! (Russian), 嘿哟！ (Chinese). **Not used:** 嘿咻 (also slang for sex), Эх, ухнем (a variant; Эй is the standard form), Раз-два, взяли (no source found), Hindi (no reliable source), Upsy-daisy (said to children), Hup! (sports cheer).
+
+## Narration voice
+
+Tried Kokoro af_heart, af_bella, am_michael and bf_emma on the same lines and ran each through Whisper. af_heart and af_bella came back as "Yaisho". bf_emma and am_michael came back as "Yoisho". Chose **bf_emma**, the brisker of the two.
+
+## Round 1 (16:55): all three said NOT YET
+
+| # | From | Finding | What we did |
+| --- | --- | --- | --- |
+| 1 | J, T | The repo isn't public yet. `app/` and `server/` are only on branch `impl`; README and `submission/` aren't committed. | **Not C's to do:** the main session merges `impl` and the user pushes. Re-check from a fresh clone after the push. |
+| 2 | J | The video is all placeholders; the organizers asked for a live run. | **Waiting on filming (20:15–21:30)**, see SHOOTING.md. The "Filmed on real G2" badge now shows only on scenes built from real footage. |
+| 3 | J | Scene 10 (keeps working in the background) isn't checked on the device. | Depends on B's device check 2. If it fails, set `10-background` `enabled: false`. |
+| 4 | J, E, T | "First step in about a second" isn't backed by a measurement (1.37–1.8 s measured). | Description now says "right away". The numbers stay hidden until they meet requirements §12. |
+| 5 | J | Track 04 is "& Work", but every example is domestic. | Description adds a work example (the report, the email). Scene 11 is now "the report you never finished" (work and half-finished) plus the dishes. Shot S5 changed to `S5-report.mov`. |
+| 6 | J | "Even AI answers questions…" is easy to argue against. | Kept the punchline and added the reason: "it notices you sitting up and keeps the next step in front of you until you're moving" (README, description, end card). |
+| 7 | J | Nothing on business potential. | Added a "Who would pay for it" section to the README and a Business line to the description. |
+| 8 | J | The glasses view is too small in the split scenes. | Widened the glasses panel from 768 to 976 px (live side 880 px). |
+| 9 | E | Calling a tap "hands-free" is wrong. | Now "Works with your hands full" (ring tap), in both README and description. |
+| 10 | E | Scene 07: "The motion sensor sees **it**" suggests it hears "yoisho". | Now "feels me sit up". |
+| 11 | E, T | README, table and description disagree about when Haiku runs. | Checked the code (impl, in progress): Haiku is always called and decides `needsUp` when you're lying down. All three places now say the same. |
+| 12 | E | Smaller wording edits (sends on silence, them/it, "splits", the Obsidian line, "Even Realities app", api-feedback #3 title, badge, the quoted "yoisho", "Especially", the scene 12 line, the over-long scene 04 line). | All applied. |
+| 13 | T | api-feedback #4 blamed the simulator for an SDK limit (`textEvent` has no `eventSource` in 0.0.16). | Reworded as an SDK request, plus the simulator IMU part, which is correct. |
+| 14 | T | build.py: an `in` past the end of the footage silently dropped the scene's video. | Now checks with ffprobe: an error if `in` is past the end, a warning if the footage is shorter than the scene. |
+| 15 | T | Camera and phone recordings share one `in`, but they never start at the same moment. | Added `sync` (seconds per glasses file) to the timeline. Line it up with the clap. |
+| 16 | T | iPhone HDR footage will look washed out. | SHOOTING.md: turn HDR video off. |
+| 17 | T | README says the IMU tests replay "recorded" logs, but they're simulated. | Now "simulated sensor logs"; real logs go in `fixtures/real/`. |
+| 18 | T | The simulator never shows "Sit up" because there's no IMU. | README explains `window.__yoisho.lieDown()`. |
+| 19 | T | README misses the budget cap, PORT, timeouts and `/api/health`. | Added (checked against `server/src/env.ts` and `app.ts`). |
+| 20 | T | Minor build issues: scene durations not a whole number of frames, subtitle chunks overlapping, screens not rebuilt after an edit, unpinned packages. | All fixed. Paths with `:` or `'` are not escaped; the current path has neither, so left as is. |
+| 21 | E | Listen-check that Kokoro says "Yoisho" correctly. | Already checked with Whisper (see Narration voice). |
+| 22 | T (code review of impl) | tsc fails; F-10/F-21/F-14 missing; `cors()` allows everything; plan merge after a timeout; celebration timing; the renderer stops after one failure, plus 6 minor items. | Sent to A at 16:52 (shared note `C-code-review-impl.md`). The README claims only what is (or will be) in the code; re-check it before submitting. |
+
+## Round 2 (17:20)
+
+- **E: SUBMITTABLE AS IS.** Applied its last small edits: api-feedback #1 now says "simulated logs", "physical" dropped, "It helps at work, too", end-card comma, scene 12 wording, the Whisper "Thank you." line.
+- **J: NOT YET.** The documents pass. The plans for the deferred items had gaps:
+  1. No checkpoint for whether the features the video shows (F-10, F-21) are in the code before filming. → Added a go/no-go table at the top of SHOOTING.md (decided by 20:00, with what to rewrite if a feature is missing). F-14 is not claimed anywhere.
+  2. No Plan B if the sit-up doesn't fire on set. → SHOOTING.md: after 3 failed takes, finish the sit-up with a ring tap. The scene 07 line and the README/description wording to switch to are written in advance.
+  3. "Physical steps" vs the work examples. → "physical" removed from README and description.
+- **T:** pending.
+- **J (round 3): SUBMITTABLE AS IS**, provided the deferred items happen as logged. Its last small gap (two more README lines for Plan B) was added to SHOOTING.md.
+- **T (round 2): NOT YET → fixed.** README step 3 was wrong when you start lying down: Sonnet runs after step one and writes only the remaining steps. Fixed step 3 and the API table. Minor: a negative `sync` now stops the build, the fps lives in one place, and the badge font is smaller so it fits the 880 px live panel.
+- **T (round 3): SUBMITTABLE AS IS.**
+
+**Result (17:35): all three reviewers say SUBMITTABLE AS IS**, provided the deferred items happen: the merge and push, then a fresh-clone check; filming; the go/no-go checks in SHOOTING.md; the demo link in the README.
