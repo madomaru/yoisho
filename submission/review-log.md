@@ -121,3 +121,18 @@ Verdicts: J SUBMITTABLE, M USABLE AS IS, T NEEDS FIXES (English OK).
 ### Round 2 (re-check): J SUBMITTABLE, M USABLE AS IS, T OK (English OK)
 
 Optional leftovers, all done: the clip starts 0.5 s later so the smoothed line no longer opens with a settling dip (`BEFORE` 7.5). The "Yoisho!" bubble moved 30 px right, clear of the "0.75" label. "That line" became "The bold line" (the graph has two lines). Subtitle cues no longer overlap (checked over all 28 cues). The video is 1:36 (`build/out/yoisho-demo.mp4`).
+
+## Real capture in the simulator (2026-11-29, evening)
+
+Scene 05b-sim (6 s) is a real capture, not a reenactment: the app (main) running in the Even Hub simulator with the live OpenRouter key. Frames come from the simulator's glasses framebuffer (`/api/screenshot/glasses`, about 150 polls a second) and play back in real time. The task went in through the app's dev command hook (`?devcmd`: hold, two partials, then say), because the simulator has no microphone. The first step, "Pick up your bag", is Claude Haiku 5.5's live reply (1530 ms in the server log). The capture tool is `tools/sim_clip.py`; the frames are in `assets/sim/`.
+
+Review (J judge, T G2 technician, E English editor): J SUBMITTABLE, T OK (the screens match the animated ones), E NEEDS FIXES. All fixed:
+
+| From | Finding | What we did |
+| --- | --- | --- |
+| E, T | "Sitting up, Claude's first step…" has a dangling modifier, and the capture's posture was "unknown". | "If you're already up, Claude's first step goes straight to the task." |
+| E | "the spoken task was entered with a dev command": nothing was spoken. | "…so speech input was simulated with a dev command." |
+| J | Weak bridge back to the lying-down scene. | Scene 06 opens with "Back on the couch, it knows you're lying down…". |
+| T | The reenactment's why line was lower case; the real app shows a capital. | "why: So tomorrow morning is calm". |
+| E | Optional rewording of the second caption line. | "Recorded from the simulator's glasses display in real time." |
+| T | No tap in the capture (`say` sends the final transcript). | Left as is; the caption says input was simulated. |

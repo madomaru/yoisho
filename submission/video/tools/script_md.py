@@ -33,6 +33,8 @@ def main():
             screen = (seg.get("text", "") + (" / " + seg["sub"] if seg.get("sub") else "")).replace("\n", " / ")
         elif seg["layout"] == "anim" and seg["src"] == "intro":
             screen = "Intro animation: よいしょ · Yoisho (yo-ee-sho) = Up we go! + effort cries from 10 languages"
+        elif seg["layout"] == "anim" and seg["src"] == "sim":
+            screen = "REAL CAPTURE (assets/anim-sim.html): the app running in the Even Hub simulator, glasses framebuffer in real time, live Claude reply (tools/sim_clip.py)"
         elif seg["layout"] == "anim" and seg["src"] == "s3":
             screen = "Animated reenactment (assets/anim-s3.html) + graph of a real G2 motion-sensor log (assets/imu-real.js); detection lands on NICE YOISHO!"
         elif seg["layout"] == "anim":

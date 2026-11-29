@@ -95,9 +95,10 @@ def main():
             pg.screenshot(path=str(out), clip={"x": 0, "y": 0, "width": p["w"], "height": p["h"]})
             pg.close()
             print("card", p["kind"], p.get("text", "")[:30].replace("\n", " "))
-        # animations (every scene but the end card); they share dotlib.js, and anim-s3 also reads imu-real.js
+        # animations (every scene but the end card); they share dotlib.js; anim-s3 also reads imu-real.js, anim-sim the simulator capture
         anims = {s["src"] for s in tl["segments"] if s["layout"] == "anim"} | {s["anim_fallback"]["src"] for s in tl["segments"] if "anim_fallback" in s}
         lib = (ROOT / "assets" / "dotlib.js").read_bytes() + (ROOT / "assets" / "imu-real.js").read_bytes()
+        lib += (ROOT / "assets" / "sim-clip.js").read_bytes() + b"".join(f.read_bytes() for f in sorted((ROOT / "assets" / "sim").glob("*.png")))
         for name in sorted(anims):
             render_anim(b, tl, name, force, lib)
         b.close()

@@ -85,6 +85,19 @@
       ]
     },
     {
+      "id": "05b-sim",
+      "layout": "anim",
+      "src": "sim",
+      "min": 6.0,
+      "_note": "Real capture, not a reenactment: the app (main) running in the Even Hub simulator with a live OpenRouter key. tools/sim_clip.py.",
+      "vo": [
+        {
+          "at": 0.25,
+          "text": "Here's the real app in the simulator. If you're already up, Claude's first step goes straight to the task."
+        }
+      ]
+    },
+    {
       "id": "06-situp",
       "layout": "anim",
       "src": "s3",
@@ -92,7 +105,7 @@
       "vo": [
         {
           "at": 0.3,
-          "text": "It knows you're lying down, and packing means getting up. So step one is simple. Sit up."
+          "text": "Back on the couch, it knows you're lying down, and packing means getting up. So step one is simple. Sit up."
         },
         {
           "at": 7.25,
