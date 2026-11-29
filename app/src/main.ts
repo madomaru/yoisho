@@ -85,6 +85,8 @@ const transcriber = createTranscriber({
   onPartial: text => dispatch({ type: 'TRANSCRIPT_PARTIAL', text }),
 })
 let micOn = false
+/** Bumped on every start/cancel so a late final transcript from an older listen is dropped. */
+let listenGen = 0
 
 function mic(on: boolean) {
   if (micOn === on) return
@@ -101,17 +103,24 @@ const devDelay = (mult = 1) => new Promise(r => setTimeout(r, devApiDelayMs * mu
 function runEffect(e: Effect) {
   switch (e.type) {
     case 'startMic':
+      listenGen++
       transcriber.start()
       mic(true)
       return
-    case 'finishMic':
+    case 'finishMic': {
       mic(false)
+      const gen = listenGen
       void transcriber.finish().then(r => {
+        // A newer listen started (or this one was cancelled) while the final
+        // upload was in flight: this answer belongs to nobody.
+        if (gen !== listenGen) return
         if (!r) phone.log('transcribe: server unreachable')
         dispatch({ type: 'TRANSCRIPT_FINAL', text: r?.text ?? '', lang: r?.lang ?? null })
       })
       return
+    }
     case 'cancelMic':
+      listenGen++
       mic(false)
       transcriber.cancel()
       return

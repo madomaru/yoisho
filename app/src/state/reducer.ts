@@ -146,6 +146,7 @@ function submitText(c: Ctx, text: string, spoken: Lang | null, purpose: ListenPu
     // F-07: rebuild the not-yet-done steps with the correction.
     s.req += 1
     s.restPending = true
+    s.extraFrom = s.index
     c.fx.push({
       type: 'callRest',
       req: s.req,
@@ -285,6 +286,9 @@ function onSwipeDown(c: Ctx) {
     return
   }
   if (s.screen !== 'step') return
+  // N-04: if the IMU never reports the sit-up (untuned axis, bad data), a
+  // deliberate swipe down completes "Sit up" so the user is never stuck.
+  if (onSitUpStep(s)) return completeStep(c)
   const step = s.plan?.steps[s.index]
   if (!step || step.smaller.length === 0) return
   if (s.mode !== 'smaller') {
@@ -359,6 +363,8 @@ function onTick(c: Ctx, key: string, token: number) {
         if (back === 'celebrate' || back === 'niceYoisho' || back === 'rolling' || back === 'bye') goNext(c)
         else if (back === 'step' && s.plan?.steps[s.index]) toStep(c, s.index)
         else if (back === 'listening') s.screen = 'idle'
+        else if (back === 'thinking') goNext(c) // replies may have landed during bye
+        else if (back === 'oneMore') toOneMore(c) // re-arm the blank timer
         else s.screen = back
       }
       return
@@ -378,8 +384,13 @@ function mergePlan(c: Ctx, purpose: 'plan' | 'extra' | 'oneMore', res: Plan) {
     return
   }
   if (purpose === 'extra' && old) {
-    const kept = old.steps.slice(0, s.index)
+    // Keep exactly the steps that were "done" when the request was sent; the
+    // user may have tapped further meanwhile, so the index is clamped below.
+    const from = Math.min(s.extraFrom ?? s.index, old.steps.length)
+    const kept = old.steps.slice(0, from)
     s.plan = { ...old, steps: [...kept, ...res.steps].slice(0, Math.max(TOTAL_STEPS, kept.length + 1)) }
+    s.extraFrom = undefined
+    if (s.screen === 'step' && s.index > from) toStep(c, Math.min(from, s.plan.steps.length - 1))
     if (s.screen === 'step') s.mode = 'normal'
     else if (s.screen === 'thinking') goNext(c)
     return

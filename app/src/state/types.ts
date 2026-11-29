@@ -80,6 +80,8 @@ export interface State {
   frame: number
   /** Id of the current /api/steps request family; stale responses are dropped. */
   req: number
+  /** Step index when the current F-07 'extra' request was sent (its doneSteps boundary). */
+  extraFrom?: number
   /** Active timer tokens. A TICK whose token doesn't match is stale. */
   timers: Record<string, number>
   tick: number

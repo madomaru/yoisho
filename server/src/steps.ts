@@ -109,6 +109,17 @@ function promptInput(req: StepsRequest, lang: Lang, ff?: string): PromptInput {
   }
 }
 
+const ONE_MORE: Record<Lang, Step[]> = {
+  en: [
+    { text: 'Do 2 more minutes of it', smaller: ['Pick the next easy bit', 'Do it for 2 minutes'] },
+    { text: 'Do one more small piece', smaller: ['Pick the next easy bit', 'Finish just that one'] },
+  ],
+  ja: [
+    { text: 'あと2分だけ続ける', smaller: ['次の簡単な所を選ぶ', '2分だけやる'] },
+    { text: 'もう1つだけやる', smaller: ['次の簡単な所を選ぶ', 'それだけ終える'] },
+  ],
+}
+
 /** Fallback / mock plan cut to the doneSteps rule and firstFixed. */
 function cannedRest(req: StepsRequest, lang: Lang, source: 'mock' | 'fallback'): RestResponse {
   const plan = source === 'mock' ? mockPlan(req.task, req.posture, lang) : fallbackPlan(req.task, req.posture, lang)
@@ -117,7 +128,11 @@ function cannedRest(req: StepsRequest, lang: Lang, source: 'mock' | 'fallback'):
   if (req.doneSteps?.length) {
     const done = new Set(req.doneSteps.map(norm))
     steps = steps.filter((s) => !done.has(norm(s.text))).slice(-stepCount(req))
-    if (!steps.length) steps = [plan.steps[plan.steps.length - 1]]
+    if (!steps.length) {
+      // Every canned step is already done: offer a generic next step, never a repeat.
+      const more = ONE_MORE[lang].find((m) => !done.has(norm(m.text)))
+      steps = [more ?? ONE_MORE[lang][0]]
+    }
   } else if (ff) {
     steps = [{ text: ff, smaller: [] }, ...steps.slice(1)]
   }
