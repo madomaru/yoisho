@@ -136,3 +136,24 @@ Review (J judge, T G2 technician, E English editor): J SUBMITTABLE, T OK (the sc
 | T | The reenactment's why line was lower case; the real app shows a capital. | "why: So tomorrow morning is calm". |
 | E | Optional rewording of the second caption line. | "Recorded from the simulator's glasses display in real time." |
 | T | No tap in the capture (`say` sends the final transcript). | Left as is; the caption says input was simulated. |
+
+## User video reviews #1-#8 and the new ending (2026-11-29, 19:00-19:45)
+
+Built by a fork of C. That fork could not start sub-agents, so the reviewer rounds below were done by the same model, reading contact sheets (one frame every 1.1-2.5 s, plus `build/out/scenes.jpg`). They were not independent reviewers. Independent reviews (motion designer, first-time viewer, illustrator/animator) are still to do.
+
+| # | User review item | Where now | What changed |
+| --- | --- | --- | --- |
+| 1 | Rooms in G2 green dots look like the glasses screen | All scenes | The room is a flat full-colour illustration on a light palette (`dotlib.js`). G2 green appears only inside the glasses panel, which is drawn as a lens (dark rim, bridge, "What the glasses show"). The intro has the same palette. The real-data graph is a white data card. |
+| 2 | Setup scene makes it look tedious | 04-setup off | Its line "Yoisho handles the moving part." opens 05-talk. |
+| 3 | The person's line should sound reluctant | 05-talk | "Ugh… I really have to pack for tomorrow." (am_michael). Tried 4 spellings; Whisper heard "Ugh..." correctly with a 0.24 s pause, so that one was kept. The transcript on the glasses follows it; the task title stays "Pack for tomorrow's trip". |
+| 4 | "Still too big?" is unclear | 08-steps | "Still feels like too much? Swipe down, and it breaks into an even smaller step." The swipe lands on "Swipe down". |
+| 5 | Background scene is Even's platform behaviour | 10-background off | 08 ends on step 4, 09 opens on step 5. |
+| 6 | Cause and effect too fast | 05, 06, 08, 09, 11, 12 | Each tap is one beat: the action finishes, a cut to the ring close-up for the tap, then the glasses view grows over a dimmed room to show DONE / NICE YOISHO! / ROLLING!, then back. Narration lands with or before the action. |
+| 7 | Rolling needs a break; one-more screen as a side note; no blank | 09-rolling | Headline "Once you've started, the rest just follows." (narrated). Then the one-more screen, small, with "Want more help? Tap for one more step. Leave it, and the glasses clear after a minute." This matches reducer.ts: oneMore appears after ROLLING_MS 3 s and goes blank after BLANK_MS 60 s. No blank tail. |
+| 8 | Anatomy, ring, glasses, overlaps, quality | All scenes | Arms start at the shoulder: upper arm 15, forearm 13.5, tapered limbs, hands with thumbs, shoes, a shaded torso. The head has a nose, ear, eye and hair. The G2 is drawn in profile (front rim plus temple arm). The lying pose has the head on the armrest, a raised knee, and the phone held above the face. Hold, tap and swipe on the R1 are full-screen close-ups of a hand with the ring on the index finger and the thumb working it. The speech bubble moved clear of the phone and the panel. |
+| E1 | Three other uses, about 6 s each | 11-uses | App ("Okay. Back to my app." → Open your laptop), dishes ("Ugh, the dishes." → Turn on the tap), report ("That report…" → Open the doc). Each one goes: say it → step 1 → do it → ring close-up → DONE. |
+| E2 | Why glasses | 12-why | Notifications pile up on a phone. Then hands full with a laundry basket while the step stays in view. Then a ring tap → DONE. |
+| E3 | Speed and how it works | 12b-how | "Claude writes your steps", "G2's motion sensor knows when you sit up" and `lines.speed_line` "First step in seconds". The median of 2.17 s is above 1.5 s, so no number is shown. |
+| E4 | Close and final line | 14-close | `lines.closing_line`, then "Even AI answers your questions. Yoisho gets you moving." with "Built for Even G2", then the logo, `lines.final_line` "Yoisho. Up we go.", the repo URL, and a small reprise of the cries. |
+
+Build: output is written atomically (temp name, then `os.replace`). After every full build, each scene's midpoint frame in the final mp4 is compared with `build/seg/<id>.mp4`, and `build/out/scenes.jpg` is written. All 11 scenes passed (diff ≤ 3.5 / 255). Length 2:13.5.
