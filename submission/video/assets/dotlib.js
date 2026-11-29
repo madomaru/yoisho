@@ -189,7 +189,7 @@
     listening: (txt, t, sending = false) => C(16, 12, 'YOISHO', 'opacity:.42') + svg(16, 86, 64, 64, '0 0 16 16', MIC + WAVES(!sending && blink(t))) +
       C(100, 104, txt || ' ', 'width:460px;white-space:pre-wrap') + hint(sending ? 'sending...' : 'tap: send     ↓ cancel'),
     thinking: (title, t) => head(title) + svg(256, 84, 64, 64, '0 0 16 16', GLASS(blink(t))) + C(266, 158, '·  ·  ·', 'opacity:.6') + hint('double-tap: exit'),
-    sitUp: (title, t, sub = 'Just sit up. It counts by itself.\nwhy: so tomorrow morning is calm') => head(title, 0, 1) + svg(16, 66, 136, 64, '0 0 34 16', SITUP(blink(t))) +
+    sitUp: (title, t, sub = 'Just sit up. It counts by itself.\nwhy: So tomorrow morning is calm') => head(title, 0, 1) + svg(16, 66, 136, 64, '0 0 34 16', SITUP(blink(t))) +
       C(168, 58, 'Sit up', 'width:392px;height:79px;padding:24px 14px 0;border:2px solid #3CFA44;border-radius:6px') + C(16, 148, sub, 'opacity:.6') +
       hint('(in 2s)     ↓ skip     double-tap: exit'),
     count: (title, n) => head(title, 0, 1) + svg(243, 50, 90, 120, '0 0 6 8', digit(n)) + C(238, 186, 'get ready', 'opacity:.6') + hint('↓ skip     double-tap: exit'),

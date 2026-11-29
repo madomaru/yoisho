@@ -96,3 +96,43 @@ The user cut filming to the S3 key moment: two files, under 20 minutes. Every ot
 - **J (judge): USABLE AS IS.** Recommended: the background scene ticked "Unzip it" off with no suitcase in frame, which reads as "tap to skip". Fixed: the case lies on the sofa and you unzip it with your free hand while the video plays, then tap the ring. Optional: a heavier sit-up. Done: a slower first third of the rise.
 - **M (motion designer): USABLE AS IS.** Optional: the tipped case landed inside the closet outline (the action now ends 40 dots further left), and the lid was a stick (now a thin filled shell that opens upward). Both done.
 - Result: all three reviewers say the animations can be used as they are. The video is 1:35 (`build/out/yoisho-demo.mp4`).
+
+## No filming: real G2 sensor data instead (2026-11-29, evening)
+
+User decision: no filming, no footage or recorded voice of any person. Every scene is an animation. Scene 06 (the old 06 and 07 merged) overlays a real G2 IMU log: `tools/imu_clip.mjs` replays `app/src/imu/fixtures/real/imu1.jsonl` through the app's own detector (`replay.ts`, `DEFAULT_CONFIG`), takes the 2nd of its 7 satUps (held 2099 ms), and writes `assets/imu-real.js`. The graph plays it in real time with satUp on the frame the glasses switch to NICE YOISHO!, and the figure's rise is timed to the line. `SHOOTING.md` now only records that there is no filming.
+
+### Round 1 (J judge, M motion designer, T G2 technician + English editor)
+
+Verdicts: J SUBMITTABLE, M USABLE AS IS, T NEEDS FIXES (English OK).
+
+| From | Finding | What we did |
+| --- | --- | --- |
+| T, J | The graph plotted raw z, but the detector decides on the low-pass-filtered tilt. At detection, raw z dipped to 0.66, under the upright line, so it looked as if detection fired as the person slumped. Raw spikes reached 1.24. | `imu_clip.mjs` also exports the smoothed z (the same filter as `detector.ts`, run over the whole log). It is drawn as the bold line ("head tilt the app uses"), with raw z faint behind it. The smoothed line crosses 0.75 at −2.10 s, exactly where the 2.1 s hold starts, and stays near 0.95 through detection. |
+| M, J, T | "up/flat" repeated "UPRIGHT/LYING"; the thresholds had no values; there was no legend. | Dropped up/flat. 0.75 and 0.5 are labelled at the right end of each line, and a legend sits above the plot. |
+| M | The DETECTED label covered the plateau. | Moved it to the LYING band as "SIT-UP DETECTED", with a 0.2 s pop. |
+| J | Narration lagged the event ("That line is real sensor data" played over the detection). | Now "Stay up for two seconds, and the step completes by itself. No tap needed." at 8.5 s (during the hold), then "That line is real sensor data from the G2." at 13.1 s. |
+| J | The caption could imply this exact moment was recorded. | Caption: "A sit-up logged on a real G2, replayed through Yoisho's detector". |
+| M | Type too small; the graph appeared during the countdown; three hold indicators competed; particles fell inside the graph. | Larger type (32/23/24/26 px). The graph fades in at 4.3 s, after "1". The figure's dot ring is dimmed to 0.35. The panel has a dark backing. |
+| T (English) | "from G2" → "from the G2"; "Motion sensor on G2" → "G2 motion sensor". | Done. |
+| T | Optional README sentence saying that the video graph is one of the real logs. | Added to README §Sit-up detection. |
+| J | `README.md` "[N]/20" is unfilled. | Not changed: it is inside the hidden `<!-- NUMBERS -->` comment and is not rendered. |
+| J | Optional: a 2–3 s real capture of the app (simulator or Even app mirror). | Not done this round (see the report to the parent). |
+
+### Round 2 (re-check): J SUBMITTABLE, M USABLE AS IS, T OK (English OK)
+
+Optional leftovers, all done: the clip starts 0.5 s later so the smoothed line no longer opens with a settling dip (`BEFORE` 7.5). The "Yoisho!" bubble moved 30 px right, clear of the "0.75" label. "That line" became "The bold line" (the graph has two lines). Subtitle cues no longer overlap (checked over all 28 cues). The video is 1:36 (`build/out/yoisho-demo.mp4`).
+
+## Real capture in the simulator (2026-11-29, evening)
+
+Scene 05b-sim (6 s) is a real capture, not a reenactment: the app (main) running in the Even Hub simulator with the live OpenRouter key. Frames come from the simulator's glasses framebuffer (`/api/screenshot/glasses`, about 150 polls a second) and play back in real time. The task went in through the app's dev command hook (`?devcmd`: hold, two partials, then say), because the simulator has no microphone. The first step, "Pick up your bag", is Claude Haiku 5.5's live reply (1530 ms in the server log). The capture tool is `tools/sim_clip.py`; the frames are in `assets/sim/`.
+
+Review (J judge, T G2 technician, E English editor): J SUBMITTABLE, T OK (the screens match the animated ones), E NEEDS FIXES. All fixed:
+
+| From | Finding | What we did |
+| --- | --- | --- |
+| E, T | "Sitting up, Claude's first step…" has a dangling modifier, and the capture's posture was "unknown". | "If you're already up, Claude's first step goes straight to the task." |
+| E | "the spoken task was entered with a dev command": nothing was spoken. | "…so speech input was simulated with a dev command." |
+| J | Weak bridge back to the lying-down scene. | Scene 06 opens with "Back on the couch, it knows you're lying down…". |
+| T | The reenactment's why line was lower case; the real app shows a capital. | "why: So tomorrow morning is calm". |
+| E | Optional rewording of the second caption line. | "Recorded from the simulator's glasses display in real time." |
+| T | No tap in the capture (`say` sends the final transcript). | Left as is; the caption says input was simulated. |
