@@ -10,12 +10,32 @@ Built for the **Heads Up: Even Realities Hackathon**, Track 04: AI Assistants & 
 
 <!-- DEMO VIDEO LINK: add after upload -->
 
+## Try it yourself (about 2 minutes, no key needed)
+
+You need Node.js 24+. No API key, no glasses and no account. Run each block in its own terminal:
+
+```bash
+git clone https://github.com/madomaru/yoisho && cd yoisho/server && npm ci && npm run dev
+```
+
+```bash
+cd yoisho/app && npm ci && npm run dev
+```
+
+```bash
+cd yoisho/app && npm run simulate
+```
+
+The Even Hub simulator opens. On its phone screen, type a task into the text box (for example "pack for tomorrow's trip") and press **Start**. The glasses show step 1 of 5. Click to tap the step done: you get DONE! and the next step. Down asks for a smaller step, and Up undoes.
+
+Without a key, the steps are built-in samples. To get Claude's real steps, run `cp .env.example .env` in `yoisho/`, put your OpenRouter key after `OPENROUTER_API_KEY=`, and restart the server.
+
 ## The problem
 
 The reminder goes off: "Pack for tomorrow's trip". You swipe it away and keep scrolling. Reminders tell you *what* to do, but the hard part is getting your body to start. Yoisho deals with the first few minutes, the part where you get up and start moving.
 
 - **One sentence in, one step at a time out.** Each step fits on one line of the 576 × 288 display, like "Walk to the closet" or "Pull out the suitcase".
-- **Works with your hands full.** A tap on the R1 ring finishes a step, even while you're carrying something. The temple works too.
+- **Works with your hands full.** A tap on the R1 ring finishes a step, even while you're carrying something. The touchpad on the glasses works too.
 - **The sit-up counts by itself.** The glasses' IMU notices you going from lying down to sitting up and completes step one. You'll see "NICE YOISHO!".
 - **It stays on your face, not your phone.** Your phone is where the scrolling happens. Yoisho keeps the next step in front of your eyes, so you don't have to pick up the phone to see it.
 
