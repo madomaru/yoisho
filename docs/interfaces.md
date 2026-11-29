@@ -34,7 +34,7 @@ interface Step {
 
 interface StepPlan {
   title: string       // 見出しに出すタスク名。英語 24 文字・日本語 12 文字以内（例 "Pack for the trip"）
-  why: string         // 目的の1行（F-14）。"why: " は付けない。英語 34 文字以内
+  why: string         // 目的の1行（F-14）。"why: " は付けない。英語 34 文字・日本語 17 文字以内
   lang: Lang          // 歩の言語（話した言語）
   steps: Step[]       // 常に 5 個
   source: 'ai' | 'mock' | 'fallback'   // mock = キーがない時の仮応答、fallback = AI 失敗時の決まった5歩
