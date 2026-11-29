@@ -140,7 +140,8 @@ def build_segment(seg, D, tl):
     args, filt, audio_src = [], [], None
     lay = seg["layout"]
     if lay == "anim":
-        args += ["-framerate", str(fps), "-i", str(B / "render" / "intro" / "%04d.png")]
+        args += ["-framerate", str(fps), "-start_number", str(int(round(seg.get("from", 0) * fps))),
+                 "-i", str(B / "render" / seg["src"] / "%04d.png")]
         filt.append(f"[0:v]scale={W}:{H},setsar=1,tpad=stop_mode=clone:stop_duration={D},trim=duration={D}[v]")
     elif lay in ("title", "end"):
         p = {"kind": lay, "text": seg.get("text", ""), "sub": seg.get("sub", ""), "url": seg.get("url", ""), "w": W, "h": H}

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Yoisho anim · S2 setup</title>
+<style>html,body{margin:0;background:#040704}#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#040704}</style>
+</head><body><div id="stage"></div>
+<script src="dotlib.js"></script>
+<script>
+
+// Scene 04. Mac: start the server and app, show the QR code. Phone: the Even app scans it. Glasses: Yoisho opens.
+const D = DOT, stage = D.boot(); D.tag.textContent = 'Animation · glasses view right';
+window.DURATION = 11;
+const hud = D.hudPanel(stage, 1150, 330);
+const term = document.createElement('div'); term.className = 'note';
+term.style.cssText += 'left:150px;top:205px;width:560px;font-family:Menlo,monospace;font-size:22px;line-height:1.5;color:#9fe8a6';
+stage.appendChild(term);
+const phoneTxt = document.createElement('div'); phoneTxt.className = 'note';
+phoneTxt.style.cssText += 'left:822px;top:236px;width:250px;text-align:center;font-size:22px;color:#eaffea';
+stage.appendChild(phoneTxt);
+const LINES = [[0.4, '$ cd server && npm run dev'], [1.0, '[yoisho] key: present · :8787'], [1.6, '$ cd app && npm run dev'], [2.1, '  ready on http://192.168.1.20:5173'], [2.6, '$ npx evenhub qr --ip 192.168.1.20 --port 5173']];
+// a fixed QR-like pattern with three finder squares
+const QR = []; { let s = 7; for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) { s = (s * 9301 + 49297) % 233280; QR.push(s / 233280 > 0.52); } }
+const finder = (x, y) => (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13);
+const fOn = (x, y) => { const a = x % 14 < 7 ? x % 14 : x - 14, b = y % 14 < 7 ? y % 14 : y - 14; const u = Math.max(Math.abs(a - 3), Math.abs(b - 3)); return u !== 2; };
+function qr(cx, cy, cell, v) { for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) { const on = finder(x, y) ? fOn(x, y) : QR[y * 21 + x]; if (on) D.rect(cx + x * cell, cy + y * cell, cell, cell, v, 0); } }
+window.render = function (t) {
+  D.clear();
+  // laptop
+  D.frame(20, 26, 112, 74, 0.5, 2, 3); D.rect(10, 102, 132, 5, 0.4, 2); D.line(60, 107, 92, 107, 2, 0.3);
+  if (t > 2.8) qr(90, 64, 1, D.clamp((t - 2.8) / 0.4) * 0.95);
+  // phone with the Even app camera view
+  const X = 138, Y = 30, W = 48, H = 96; D.frame(X, Y, W, H, 0.55, 2, 6);
+  if (t > 3.2 && t < 5.6) {               // camera: the QR grows in the viewfinder
+    const k = D.seg(t, 3.2, 4.6); qr(X + 24 - 10.5 * (0.6 + 0.4 * k) * 1, Y + 38 - 10.5 * (0.6 + 0.4 * k), 0.6 + 0.4 * k, 0.8);
+    const c = 0.9, s = 20; [[X + 6, Y + 18], [X + W - 6, Y + 18], [X + 6, Y + 58], [X + W - 6, Y + 58]].forEach(([x, y], i) => {
+      D.line(x, y, x + (i % 2 ? -5 : 5), y, 1.2, c); D.line(x, y, x, y + (i < 2 ? 5 : -5), 1.2, c); });
+    if (t > 4.7 && t < 5.0) D.rect(X + 2, Y + 2, W - 4, H - 4, 0.9 * (1 - (t - 4.7) / 0.3), 4);
+  }
+  if (t >= 5.6) { D.rect(X + 6, Y + 12, W - 12, 8, 0.5, 2); D.rect(X + 6, Y + 26, W - 12, 34, 0.18, 3); }
+  // a signal travelling from the phone to the glasses view
+  if (t > 6.0 && t < 7.0) { const k = (t - 6.0); for (let i = 0; i < 4; i++) D.disc(186 + (k * 60 + i * 6) % 50, 78 - 2 * i, 1, 0.8); }
+  D.present();
+  term.innerHTML = LINES.filter(([a]) => t >= a).map(([, s]) => s).join('<br>') + (Math.floor(t * 2) % 2 ? '▍' : '');
+  phoneTxt.innerHTML = t < 3.2 ? 'Even app<br><span style="font-size:18px;opacity:.7">Developer · Scan QR</span>' : t < 5.6 ? '' : 'Opening<br><b>Yoisho</b>';
+  hud.wrap.style.opacity = D.clamp((t - 6.6) / 0.4);
+  hud.set(D.screen.idle());
+};
+
+DOT.loop();
+</script></body></html>

@@ -96,19 +96,20 @@ def main():
             pg.close()
             print("card", p["kind"], p.get("text", "")[:30].replace("\n", " "))
         # animations: the intro, and stand-ins for shots that have no footage yet
-        anims = {"intro"} | {s["anim_fallback"]["src"] for s in tl["segments"] if "anim_fallback" in s}
+        anims = {s["src"] for s in tl["segments"] if s["layout"] == "anim"} | {s["anim_fallback"]["src"] for s in tl["segments"] if "anim_fallback" in s}
+        lib = (ROOT / "assets" / "dotlib.js").read_bytes()
         for name in sorted(anims):
-            render_anim(b, tl, name, force)
+            render_anim(b, tl, name, force, lib)
         b.close()
 
 
-def render_anim(b, tl, name, force):
+def render_anim(b, tl, name, force, lib=b""):
     """assets/intro.html or assets/anim-<name>.html -> build/render/<name>/%04d.png (window.render(t) per frame)."""
     if True:
         intro_dir = OUT / name
         src = ROOT / "assets" / ("intro.html" if name == "intro" else f"anim-{name}.html")
         stamp = intro_dir / ".stamp"
-        h = hashlib.sha1(src.read_bytes()).hexdigest()
+        h = hashlib.sha1(src.read_bytes() + lib).hexdigest()
         if force or not stamp.exists() or stamp.read_text() != h:
             intro_dir.mkdir(parents=True, exist_ok=True)
             for f in intro_dir.glob("*.png"):

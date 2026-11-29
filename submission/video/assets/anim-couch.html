@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Yoisho anim · S1 couch</title>
+<style>html,body{margin:0;background:#040704}#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#040704}</style>
+</head><body><div id="stage"></div>
+<script src="dotlib.js"></script>
+<script>
+
+// Scene 02. Reclining on the sofa, scrolling short videos. A reminder drops in at 2.2 s, is swiped away at 4.6 s.
+const D = DOT, stage = D.boot(); D.tag.textContent = 'Animation';
+window.DURATION = 8.5;
+const note = document.createElement('div'); note.className = 'note'; stage.appendChild(note);
+note.style.cssText += 'left:1290px;top:300px;width:380px;padding:16px 20px;border-radius:18px;background:#e9f3ea;color:#0b140b;font-size:26px;line-height:1.3;box-shadow:0 6px 30px rgba(0,0,0,.5)';
+note.innerHTML = '<div style="font-size:18px;opacity:.6;margin-bottom:4px">REMINDERS · now</div><b>Pack for tomorrow\'s trip</b><div style="font-size:20px;opacity:.7">Flight 7:00 · suitcase still empty</div>';
+const thumb = document.createElement('div'); thumb.className = 'note'; thumb.textContent = '☝'; thumb.style.fontSize = '0px'; stage.appendChild(thumb);
+window.render = function (t) {
+  D.clear(); D.floor(); D.sofa(30, 160);
+  // reclining person, phone held up in front of the face
+  const p = D.sitting(95, 114); p.torso = Math.PI / 2 + 0.45; p.hand = { x: 104, y: 76 + Math.sin(t * 1.3) * 0.6 }; p.phone = 1; p.face = 0;
+  D.person(p, t);
+  D.suitcase(250, 147, 0, 0.28);
+  // the big phone screen (dot art): short videos scrolling up
+  const X = 205, Y = 22, W = 74, H = 130;
+  D.frame(X - 3, Y - 3, W + 6, H + 6, 0.55, 2, 8);
+  D.g.save(); D.g.beginPath(); D.g.rect(X, Y, W, H); D.g.clip();
+  const off = (t * 26) % 70;
+  for (let i = -1; i < 3; i++) {
+    const y = Y + i * 70 - off + 70;
+    D.rect(X + 3, y, W - 6, 62, 0.3, 4);
+    D.disc(X + W / 2, y + 26, 10, 0.6 + 0.3 * Math.sin(t * 6 + i)); D.rect(X + 8, y + 48, 40, 3, 0.7, 1); D.rect(X + 8, y + 54, 26, 3, 0.5, 1);
+  }
+  D.g.restore();
+  D.present();
+  // the reminder banner: slides in, then is swiped away to the right
+  const inK = D.seg(t, 2.2, 2.6), outK = D.seg(t, 4.6, 5.0);
+  note.style.opacity = t < 2.2 || t > 5.0 ? 0 : 1;
+  note.style.transform = `translate(${outK * 520}px, ${(1 - inK) * -160}px)`;
+};
+
+DOT.loop();
+</script></body></html>
