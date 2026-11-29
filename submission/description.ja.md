@@ -43,4 +43,4 @@ G2 に入っている Even AI は質問に答えてくれる。Yoisho は、答�
 
 ### 現状（Status）
 
-コードは github.com/madomaru/yoisho で公開している。デモ動画の起き上がりのグラフは、G2 実機で記録した本物の動きのデータ。
+Yoisho は今日、G2 で動いている。コードは github.com/madomaru/yoisho で公開している。デモ動画の起き上がりのグラフは、G2 実機で記録した本物の動きのデータ。

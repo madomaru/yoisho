@@ -2,9 +2,7 @@
 
 Paste each block into the matching field.
 
-Status, first sentence (waiting for B's run of the full app on a real G2):
-- If it runs: add "Yoisho runs on G2 today." at the start of the Status paragraph.
-- If it doesn't: add "The full app runs in the Even Hub simulator, and input and the motion sensor are tested on a real G2." instead.
+Status: "Yoisho runs on G2 today." was added after the full app was run on a real G2 (2026-11-29, reported by the user).
 
 ## One-liner
 
@@ -47,4 +45,4 @@ People already pay for focus apps and coaching. Yoisho does the part a phone can
 
 ### Status
 
-The code is open source at github.com/madomaru/yoisho. In the demo video, the sit-up graph is real motion data recorded on a G2.
+Yoisho runs on G2 today. The code is open source at github.com/madomaru/yoisho. In the demo video, the sit-up graph is real motion data recorded on a G2.
