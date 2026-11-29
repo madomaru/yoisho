@@ -18,7 +18,7 @@ stage.appendChild(box);
 const ph = D.phoneDOM(box, 50, 24, 344, '11:42');
 ph.el.style.boxShadow = 'none';
 const zoom = document.createElement('div'); zoom.style.cssText = 'position:absolute;inset:0;transform-origin:50% 3%'; box.appendChild(zoom); zoom.appendChild(ph.el);
-ph.banner('Reminders', TITLE, 'Flight 7:00 · suitcase still empty');
+ph.banner('Reminders', TITLE, 'Flight 7:00 · suitcase still empty', null, '1h ago');   // it went off an hour ago (narration)
 ph.ban.querySelector('.ic').style.background = '#fff';
 ph.ban.querySelector('.ic').innerHTML = '<svg viewBox="0 0 38 38" width="100%" height="100%"><g><circle cx="10" cy="11" r="3.4" fill="#FF9F0A"/><circle cx="10" cy="19" r="3.4" fill="#0A84FF"/><circle cx="10" cy="27" r="3.4" fill="#FF3B30"/></g><g fill="#C7C7CC"><rect x="16" y="10" width="15" height="2.2" rx="1"/><rect x="16" y="18" width="15" height="2.2" rx="1"/><rect x="16" y="26" width="15" height="2.2" rx="1"/></g></svg>';
 ph.ban.querySelector('.ic').style.boxShadow = 'inset 0 0 0 1px rgba(0,0,0,.08)';
@@ -46,7 +46,7 @@ ptr.innerHTML = '<path id="pl" fill="rgba(255,255,255,.55)" stroke="rgba(36,50,7
 stage.appendChild(ptr);
 window.render = function (t) {
   D.clear(); D.floor(); D.livingRoom(40); const S = D.sofa3(40);
-  D.pillow(S.x + 9, S.arm - 2); D.cushion(S.x + S.L - 20, S.seat - 12);
+  D.pillow(S.x + 9, S.arm - 2); D.cushion(S.x + S.L - 20, S.seat - 12); D.suitcase(190, 147, 0);   // the empty suitcase, from the start
   const p = D.lyingSofa(40);
   D.g.fillStyle = 'rgba(30,40,62,.13)'; D.g.beginPath(); D.g.ellipse(p.hip.x - 14, S.seat - 2, 30, 2.6, 0, 0, 7); D.g.fill();   // body shadow and the dent in the cushion
   const flick = D.ease((t % 2.0) / 0.45);               // a slow thumb flick every 2 s

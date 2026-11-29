@@ -299,14 +299,16 @@
     const phH = p.phoneHand === 2 ? hand2 : hand;
     if (p.phone && phH) {                       // phone in 3/4 view, screen tilted 20 deg towards the face
       const hand = phH, toFace = Math.atan2(head.y - hand.y, head.x - hand.x);
+      D.disc(hand.x, hand.y + 0.4, 2.6, p.phoneHand === 2 ? '#D9A988' : K.skin);   // the palm behind the phone
       g.save(); g.translate(hand.x, hand.y); g.rotate(toFace + Math.PI / 2); g.transform(1, 0, Math.tan(0.35), 1, 0, 0);
       D.rect(-2.5, -4.5, 5, 9, K.phone, 1); D.rect(-1.9, -3.9, 3.8, 7.6, p.phone > 0.05 ? K.glow : '#3a404c', 0.6);
       if (p.phone > 0.05) { D.rect(-1.4, -3.2, 2.8, 1.4, 'rgba(255,255,255,.7)', 0.3); D.rect(-1.4, -1.2, 2.2, 0.6, 'rgba(255,255,255,.5)', 0.2); }
       g.restore();
       // fingers wrap the far edge, the thumb the near edge
       const sk = p.phoneHand === 2 ? '#D9A988' : K.skin, ax = Math.cos(toFace), ay = Math.sin(toFace);
-      for (let i = 0; i < 3; i++) D.disc(hand.x + ax * 2.6 - ay * (i - 1) * 1.6, hand.y + ay * 2.6 + ax * (i - 1) * 1.6, 0.6, sk);
-      D.disc(hand.x - ax * 2.4, hand.y - ay * 2.4, 0.7, sk);
+      // fingers wrap round the phone's back and over its far edge; the thumb lies along the near edge
+      for (let i = 0; i < 3; i++) D.line(hand.x + ax * 1.6 - ay * (i - 0.6) * 1.5, hand.y + ay * 1.6 + ax * (i - 0.6) * 1.5, hand.x + ax * 3.2 - ay * (i - 0.6) * 1.5, hand.y + ay * 3.2 + ax * (i - 0.6) * 1.5, 1.0, sk);
+      D.line(hand.x - ax * 2.6 - ay * 0.6, hand.y - ay * 2.6 + ax * 0.6, hand.x - ax * 2.6 + ay * 2.2, hand.y - ay * 2.6 - ax * 2.2, 1.1, sk);
     }
     if (p.phone && phH && (p.phoneHand === 2) !== rightNear) D.violations.push({ t: D.now, rule: 'phone must be in the LEFT hand' });
     return { head, sh, hand, hand2, foot, knee, ring };
@@ -401,8 +403,10 @@
   <path d="M1050 474 q -6 12 0 24 M 1205 484 q -6 11 0 22" stroke="${CR}" stroke-width="3" fill="none"/>
   <path d="M1300 492 C 1326 492 1344 498 1350 510 L 1300 508 Z" fill="${NL}"/>
   <!-- the R1: a slim grey zirconia band on the base segment, seen side-on -->
-  <rect x="880" y="448" width="34" height="112" rx="12" fill="url(#cuRing)"/>
-  <rect x="884" y="452" width="8" height="104" rx="4" fill="#fff" opacity=".35"/>
+  <ellipse cx="897" cy="452" rx="17" ry="5" fill="#5E646D"/>
+  <path d="M 880 452 Q 868 500 880 552 L 914 552 Q 902 500 914 452 Z" fill="url(#cuRing)"/>
+  <path d="M 885 456 Q 874 500 885 548" stroke="#fff" stroke-opacity=".45" stroke-width="5" fill="none"/>
+  <path d="M 880 552 Q 897 560 914 552" stroke="#5E646D" stroke-width="3" fill="none"/>
   <!-- the thumb (only its tip moves) -->
   <g id="cuThumb">
     <path id="cuThumbPath" fill="#F5CBA8" stroke="rgba(150,90,60,.45)" stroke-width="2.5" d=""/>
@@ -427,14 +431,21 @@
     if (e.kind === 'tap') { const k = (t - (e.at - 0.15)) / 0.4; d = k < 0 ? 0 : k < 0.4 ? D.ease(k / 0.4) : 1 - D.ease((k - 0.4) / 0.6); }
     if (e.kind === 'hold') d = D.ease((t - (e.at - 0.2)) / 0.2) * (1 - D.ease((t - (e.at + (e.dur || 0.8))) / 0.2));
     if (e.kind === 'swipe') { d = 0.6; slide = D.ease((t - (e.at - 0.15)) / 0.45); }
-    // thumb: from the base of the hand along the top of the index, its pad on the ring (tip at the ring's upper side)
-    const tipX = 893 + 70 * slide, tipY = 432 + 5 * d, sq = 1 - 0.08 * d;   // 5 px press, slight squash
-    const p = `M 470 470 C 560 410 700 392 ${tipX - 60} ${tipY - 42} C ${tipX + 10} ${tipY - 40 * sq} ${tipX + 36} ${tipY - 18 * sq} ${tipX + 30} ${tipY + 6}
-      C ${tipX + 22} ${tipY + 22 * sq} ${tipX - 20} ${tipY + 26 * sq} ${tipX - 70} ${tipY + 20} C 700 470 600 490 520 500 Z`;
-    C.path.setAttribute('d', p);
-    C.nail.setAttribute('d', `M ${tipX - 26} ${tipY - 38 * sq} C ${tipX + 4} ${tipY - 40 * sq} ${tipX + 24} ${tipY - 28 * sq} ${tipX + 26} ${tipY - 12} C ${tipX + 6} ${tipY - 20} ${tipX - 14} ${tipY - 24} ${tipX - 26} ${tipY - 22} Z`);
-    C.crease.setAttribute('d', `M ${tipX - 96} ${tipY - 36} q 8 18 2 44`);
-    const cx = tipX + 6, cy = tipY + 18;
+    // thumb: from the side of the hand (by the wrist) arching over the index, its pad landing on the ring's front face.
+    // A tap moves the tip 5 px down and back up; a hold keeps it pressed; a swipe slides it along the ring.
+    const T0 = { x: 908 + 40 * slide, y: 468 + 5 * d }, B0 = { x: 560, y: 505 }, Q0 = { x: 720, y: 395 };
+    const at = (u) => ({ x: (1 - u) * (1 - u) * B0.x + 2 * u * (1 - u) * Q0.x + u * u * T0.x, y: (1 - u) * (1 - u) * B0.y + 2 * u * (1 - u) * Q0.y + u * u * T0.y });
+    const L = [], R2 = [];
+    for (let i = 0; i <= 16; i++) { const u = i / 16, a1 = at(Math.max(0, u - 0.01)), a2 = at(Math.min(1, u + 0.01)), dx = a2.x - a1.x, dy = a2.y - a1.y, l = Math.hypot(dx, dy) || 1;
+      const w = (64 - 18 * u) / 2 * (u > 0.85 ? 1 - 0.06 * d : 1), m = at(u); L.push([m.x - dy / l * w, m.y + dx / l * w]); R2.push([m.x + dy / l * w, m.y - dx / l * w]); }
+    const tipA = Math.atan2(T0.y - at(0.9).y, T0.x - at(0.9).x), rr = 23 * (1 - 0.06 * d);
+    let dd = `M ${L[0][0]} ${L[0][1]} ` + L.map(q => `L ${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ');
+    dd += ` A ${rr} ${rr} 0 0 0 ${R2[16][0].toFixed(1)} ${R2[16][1].toFixed(1)} ` + R2.slice().reverse().map(q => `L ${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ') + ' Z';
+    C.path.setAttribute('d', dd);
+    const nx = T0.x - Math.cos(tipA) * 14, ny = T0.y - Math.sin(tipA) * 14;
+    C.nail.setAttribute('d', `M ${nx - 14} ${ny - 16} q 18 -8 30 2 q -4 12 -24 12 z`);   // nail on the top of the tip
+    const k = at(0.58); C.crease.setAttribute('d', `M ${k.x - 10} ${k.y - 24} q 8 22 2 46`);
+    const cx = T0.x + 4, cy = T0.y + rr - 2;   // the contact point: the pad on the ring's front face
     let fx = '';
     if (e.kind === 'tap') { const k = (t - e.at) / 0.45; if (k > 0 && k < 1) [0, 0.3].forEach(o => { const q = k - o; if (q > 0) fx += `<circle cx="${cx}" cy="${cy}" r="${24 + 110 * q}" stroke-width="7" opacity="${(1 - q).toFixed(2)}"/>`; }); }
     if (e.kind === 'hold') { const k = D.clamp((t - e.at) / (e.dur || 0.8)); if (k > 0.03) { const a = -Math.PI / 2 + 6.283 * k, r = 92;
@@ -555,12 +566,12 @@
       <div style="position:absolute;left:50%;top:${11 * pt}px;width:${126 * pt}px;height:${37 * pt}px;margin-left:${-63 * pt}px;border-radius:${19 * pt}px;background:#000;z-index:4"></div>
       <div class="ban" style="position:absolute;left:${8 * pt}px;right:${8 * pt}px;top:${56 * pt}px;padding:${12 * pt}px ${14 * pt}px;border-radius:${24 * pt}px;background:rgba(245,245,247,.96);box-shadow:0 ${4 * pt}px ${18 * pt}px rgba(0,0,0,.25);display:flex;gap:${10 * pt}px;align-items:flex-start;opacity:0;z-index:5">
         <div class="ic" style="flex:none;width:${38 * pt}px;height:${38 * pt}px;border-radius:${9 * pt}px;background:#FF9F0A"></div>
-        <div style="flex:1;min-width:0;color:#1c1c1e"><div style="display:flex;justify-content:space-between;font-size:${13 * pt}px;color:#6e6e73"><span class="app"></span><span>now</span></div>
+        <div style="flex:1;min-width:0;color:#1c1c1e"><div style="display:flex;justify-content:space-between;font-size:${13 * pt}px;color:#6e6e73"><span class="app"></span><span class="when">now</span></div>
         <div class="tt" style="font-size:${15 * pt}px;font-weight:600;margin-top:${2 * pt}px"></div><div class="bd" style="font-size:${15 * pt}px;line-height:1.25"></div></div></div>
     </div>`;
     stage.appendChild(ph);
     const q = (c) => ph.querySelector('.' + c);
     return { el: ph, pt, w, h, feed: q('feed'), ban: q('ban'),
-      banner(app, title, body, color) { q('app').textContent = app; q('tt').textContent = title; q('bd').textContent = body; if (color) q('ic').style.background = color; } };
+      banner(app, title, body, color, when) { q('app').textContent = app; if (when) q('when').textContent = when; q('tt').textContent = title; q('bd').textContent = body; if (color) q('ic').style.background = color; } };
   };
 })();
