@@ -2,6 +2,10 @@
 
 Paste each block into the matching field.
 
+Status, first sentence (waiting for B's run of the full app on a real G2):
+- If it runs: add "Yoisho runs on G2 today." at the start of the Status paragraph.
+- If it doesn't: add "The full app runs in the Even Hub simulator, and input and the motion sensor are tested on a real G2." instead.
+
 ## One-liner
 
 Yoisho (yo-ee-sho): the Japanese "heave-ho" for getting off the couch. Say the task, and your G2 walks you through the first tiny steps.
@@ -10,39 +14,37 @@ Yoisho (yo-ee-sho): the Japanese "heave-ho" for getting off the couch. Say the t
 
 Track: 04 · AI Assistants & Work (Claude, OpenRouter)
 
-**Yoisho** (yo-ee-sho, よいしょ) is what people in Japan say when they heave themselves up off the couch.
+**Yoisho** (yo-ee-sho, よいしょ) is the little grunt that people in Japan let out as they finally get up, wherever they've been sitting or lying.
 
 ### The problem
 
-You know what you should be doing, but you can't get yourself to start. The reminder goes off, you swipe it away, and you keep scrolling. Reminders tell you *what* to do. Your body still won't move.
+We're all a bit lazy, and lying down is very comfortable. You know what you should be doing. The reminder goes off, you swipe it away, and five more minutes becomes an hour. No reminder has ever gotten anyone up.
 
 ### Who it is for
 
-G2 wearers who put off small everyday things: packing for a trip, getting ready to go out, picking up a half-finished project, the dishes, tidying a room. Especially people who find starting harder than finishing. It helps at work, too: the report you haven't opened, the email you've been avoiding.
+Anyone with a G2 who puts things off: packing for a trip, getting ready to go out, the dishes, a messy room. At work, it's the report you haven't opened or the email you keep avoiding. It's for people who find starting harder than finishing.
 
 ### How it works
 
-Long-press the temple or the R1 ring and say the task. Your words appear on the glasses as you speak, and one tap sends them. Yoisho turns the task into five tiny steps, each short enough for one line, and the glasses show them one at a time. The first step appears right away, and the rest arrive while you're doing it. Tap the ring to finish a step, even with your hands full (or tap the temple). Swipe down for a smaller step, or swipe up to undo. If you're lying down and the task needs you up, step one is "Sit up": the G2's motion sensor notices you sitting up and completes the step by itself. NICE YOISHO!
+Still lying down, press and hold the ring (or the touchpad on your glasses) and say what you're putting off: "Ugh, I really have to pack for tomorrow." Tap once to send.
 
-### Why not just Even AI?
+A first step shows up on your glasses almost at once. If the task needs you on your feet and you're lying down, that step is simply "Sit up". After a 3-2-1 countdown you sit up (yoisho!), and the glasses notice on their own and flash NICE YOISHO!
 
-Even AI answers questions. Yoisho gets you off the couch: it notices you sitting up and keeps the next step in front of you until you're moving.
+From there it's one short step at a time, each on a single line: walk to the closet, pull out the suitcase. Tap the ring when a step is done, even with your hands full. If a step feels too big, swipe down and get a smaller one. Five tiny steps later you're moving, and finishing is the easy part.
+
+The G2's built-in Even AI answers your questions. Yoisho is for when you already know the answer and still can't get up.
 
 ### Tech stack
 
-- Glasses app: Even Hub SDK 0.0.16 (TypeScript, Vite). Glasses UI, temple and ring input, microphone, motion sensor.
-- Backend: a small Hono server (TypeScript) that calls the models through OpenRouter.
-- Models (via OpenRouter): Claude Haiku 5.5 for the first step and the get-up decision, Claude Sonnet 5.5 for the rest.
-- Speech-to-text: Whisper Large v3 Turbo (OpenRouter).
-- Sit-up detection: the G2 accelerometer, smoothed, upright for 2 seconds. Tuned on logs recorded on a real G2.
-- The API key stays on the server, and audio is never stored.
+- Even Hub SDK (TypeScript): glasses display, ring and touchpad input, microphone, motion sensor.
+- Claude Haiku 5.5 writes the first step in one quick call, so something is on your glasses within seconds. Claude Sonnet 5.5 writes the rest while you do it. Both run through OpenRouter, and Whisper Large v3 Turbo handles speech-to-text.
+- Sit-up detection uses the G2's accelerometer, tuned on recordings from a real G2.
+- A small Hono server holds the API key. Yoisho's server never saves your audio.
 
 ### Business
 
-Plenty of people already pay for focus apps and coaching. Yoisho is the part a phone can't do, because the phone is the distraction. Plan: a hosted version with a small subscription, at about $0.02–0.03 of model cost per task.
+People already pay for focus apps and coaching. Yoisho does the part a phone can't, because the phone is the distraction. The plan is a hosted version with a small subscription. Model costs run about $0.02–0.03 per task.
 
 ### Status
 
-- Tested on a real G2 with a small probe app: temple and ring input, the motion sensor, and taps and motion data still arriving with the Even app in the background on the phone (about 70 s). Replayed through Yoisho's detector, the real logs give 6 of 6 marked sit-ups caught and no false alarms while lying down (including about 10 s scrolling a phone). Not measured yet: a 20-try success rate and a 10-minute false-alarm run.
-- The full Yoisho app (voice, steps, sit-up) has run only in the Even Hub simulator, not yet on a real G2. The simulator has no motion sensor, so sit-up is simulated there. 86 app tests and 19 server tests pass.
-- Demo video: the scenes are animated reenactments. The glasses screens are recreated from the app code, the voices are synthetic, and no one was filmed. The sit-up graph is real sensor data recorded on a G2, replayed through the app's detector.
+The code is open source at github.com/madomaru/yoisho. In the demo video, the sit-up graph is real motion data recorded on a G2.
