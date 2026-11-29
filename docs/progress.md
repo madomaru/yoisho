@@ -3,3 +3,47 @@
 書き方：末尾に1行追記。`HH:MM [担当] やったこと／次にやること／詰まっていること`。上書きしない。
 
 - 15:00 [メイン] 要件定義書と進め方の正式版を作成。リポジトリの雛形（.gitignore、.env.example、docs/）を作成／次：ユーザーの準備（plan.md 4章）と、子セッション A・B の立ち上げ
+- 15:08 [B] probe（実機確認用プラグイン、port 5174）を main に追加しシミュレータで記録を確認。SDK 0.0.16 に setBackgroundState が無い（共有メモに申し送り）／次：OpenRouter キー発行の案内、実機で15章の6項目／ユーザーのサインイン待ち
+- 15:06 [A] worktree impl 作成、app/ を公式テンプレート asr から作成（SDK 0.0.16、/api は 8787 へ proxy）、docs/interfaces.md を作成／次：サーバー・画面・IMU をサブエージェント3本で並列実装／0.0.16 に setBackgroundState が無い（window.__getStateSnapshot を自前で置く、要実機確認）
+- 15:08 [A] サブエージェント3本（server／画面・状態・音声・api／imu）を並列で開始／次：統合とレビュー
+- 15:08 [A] F-01 変更（長押しで開始・タップで送信・下スワイプで取り消し）を interfaces と画面担当に反映
+- 15:13 [A] IMU 判定（app/src/imu）完了、テスト29本通過。実機ログはまだ無し（probe/logs が空）→ ログが来たら fixtures/real に入れて調整／軸・しきい値は要実機確認
+- 15:13 [A] 利用上限に到達。server は途中（eval 作成中）で WIP コミット、画面担当は実行中のまま。IMU は完了／次：上限が戻ったら server と画面を再開→統合・レビュー・シミュレータ／詰まり：Claude の月の利用上限
+- 15:32 [A] 上限回復、server と画面のサブエージェントを再開。お祝い→次の歩のクロスフェード（textColor 0〜4、時間は設定値1つ）を画面担当に追加
+- 15:33 [A] server 完了（テスト18本通過、キー無しは mock で動く）。文字起こしは OpenRouter の /audio/transcriptions（openai/whisper-large-v3-turbo）。OpenRouter は文字起こしの提供元を指定できず Groq 固定にはならない（同じモデルなので受け入れ）／次：画面の完了待ち→統合／キーが入ったら eval（約$0.5）と遅延測定
+- 15:50 [B] OpenRouter キー（yoisho-hackathon）を .env に設定済み、クレジット $10。Haiku 5.5 の呼び出しを確認。モデル ID：anthropic/claude-haiku-5.5、anthropic/claude-sonnet-5.5、openai/whisper-large-v3-turbo／次：実機の準備（Even アプリ 2.2.10+、開発者モード、同じ Wi-Fi）
+- 15:56 [A] 画面・状態・音声・api 完了（テスト38本、シミュレータで 01・02・04〜15 を通過、クロスフェードは UI_CONFIG.CROSSFADE_MS 1つで変更）。プロンプト評価1回目：通常10件 4.42 合格、最優先5件 不合格（$0.25）→ 調整中
+- 16:12 [A] プロンプト評価 合格（英語：最優先5件すべて4点以上・平均4.5以上、通常10件 平均4.60）。日本語の最優先5件は4件合格・プラモデルが4.2。1歩目までの秒数（サーバー側、10回の中央値）1.54秒、全体2.94秒。直したこと：temperature 不可、Haiku の思考で空応答→思考オフ、出力上限。費用 計約$1.8／次：統合レビュー
+- 16:15 [A] コードレビュー1回（重要4件・軽微3件）→6件修正、テスト app 67本・server 18本 通過。実キーで proxy 経由の通し確認：文字起こし 0.8秒、1歩目 1.8秒。統合の準備完了（ブランチ impl、main にマージ可）／次：実機で通し（B）、IMU ログで判定の調整
+- 16:25 [C] 提出物に着手：submission/ に動画の仕組み（timeline.json → Kokoro 読み上げ bf_emma・冒頭アニメ・ffmpeg 結合）を作り、仮の画で全体 1:39 を一度書き出し／次：README・短い説明・撮影指示書・API の不足
+- 16:45 [C] README.md（ルート）、submission/description.md・api-feedback.md・video/SHOOTING.md（撮影の指示書）・script/script.md を作成。仮の画で動画 1:39 を書き出し済み／次：3人のレビュー、impl のコードレビュー
+- 16:52 [C] impl（afa20c4）のコードレビューを A に送付（止まる1・重要6・軽微6。tsc が通らない、F-10/F-21 未実装、cors 全許可など）。詳細は共有メモ C-code-review-impl.md／次：3人レビューの結果で提出物を直す
+- 16:28 [A] サーバーに推定秒数（estSec）と起き上がりの要否（needsUp、Haiku が判断）を追加。1歩目の中央値 起きている時 1.30秒・寝ている時 1.16秒（短いプロンプトと低遅延の提供元を選ぶ設定で 1.54秒から短縮）。needsUp は5件すべて正しい（荷造り・皿洗い・ジム=起きる、返信・予定=寝たまま）。英語の評価は再度合格（通常10件 4.66）。費用 計約$2.6／次：画面担当がカウントダウン・アイコン・お祝いの変更を実装中
+- 17:10 [C] 3人レビュー1回目（全員 NOT YET）の指摘を反映（README に技術メモ・事業の節、Track 04 の仕事の例、build.py の安全策など）。記録は submission/review-log.md。2回目のレビュー中／ユーザー待ち：リポジトリの public 化（main へのマージ後）と撮影
+- 16:33 [B] 実機確認（15章）5/6項目済み。IMU は g 単位・約10Hz、起き上がりは z>0.75 が2秒で判定の案。背面約70秒でもタップと IMU は届く。結果は docs/device-findings.md、生ログは probe/logs/imu1.json(l)／次：画面収録の可否（18:30以降）、テンプル入力の出どころ
+- 16:33 [A] B の実機ログ（imu1）を app/src/imu/fixtures/real に入れ、IMU 判定の調整を開始。画面担当は本物の点描の絵と C のレビュー指摘を反映中。サーバー側の C の指摘（待ち受け・CORS・エラー本文）は修正済み
+- 17:37 [C] 3人レビュー（審査員・英語編集者・技術者）が3回目で全員「このまま提出できる」。README・submission/ を main にコミット（42ef876）。仮の画の動画 1:37 は submission/video/build/out/。残り：main へのマージと public 化（メイン＋ユーザー）、撮影前の可否確認（20:00、SHOOTING.md）、撮影素材の差し替えと書き出し
+- 16:36 [A] IMU 判定を実機ログ（imu1）で調整：z 軸のみ・単位 g・P100、寝ている z<0.5／起きた z>0.75 が2秒。印のある起き上がり 6/6 検出（印のない1回も検出）、寝ている・寝てスマホの間の誤検知 0。20回の成功数と10分の誤検知（N-03）は実機で未測定
+- 17:50 [C] GitHub（非公開）の impl を新しく clone して README の手順を確認：キーなしで mock 起動・/api/health・/api/steps OK、server テスト 18/18、app テスト 68/68。ただし app の tsc が2件失敗（reducer.ts:406・ui.test.ts:18 の estSec）→ A の対応待ち。main には app/ がまだないので、README の clone 手順はマージ後に再確認
+- 16:38 [A] 画面の3回目をコミットして impl を push（e63df43）：起き上がりのカウントダウン 3→2→1→SIT UP!・Not yet?（F-10/F-21）、声かけ＝推定秒数の2倍（F-14）、DONE だけ1.2秒＋O0 クロスフェード（F-05/F-11）、本物の点描アイコン（F-20）、C のレビュー指摘（tsc、フォールバックの混ざり、描画の再試行、準備前の入力、__yoisho を開発時だけ、二度押し）を修正。テスト app 86本（tsc 込み）・server 18本 通過、build 成功、シミュレータで全画面（01・02・04〜04e・05〜15）を通過。C へ：2 と 5（F-10/F-21 と F-14）は実装済み
+- 17:58 [C] 動画：本人のセリフ（Pack for tomorrow's trip./Yoisho!）を別の声 am_michael の読み上げに替え、撮影素材の音は使わない形に（timeline.json・tts.py・build.py・SHOOTING.md）。仮の画で 1:37 を書き出し、Whisper で両セリフを確認（593841d）
+- 18:06 [C] S3 の山場（寝転び→Sit up・3-2-1→起き上がり→NICE YOISHO!）の点描アニメの試作 assets/anim-s3.html を作り、素材が無い時は場面 06・07 に使う形に。プレビュー submission/video/build/out/s3-anim-preview.mp4（15秒）。README を A の修正（e63df43）に合わせて更新／ユーザーの確認待ち：アニメの方向性（OK なら残りの S1・S2・S4〜S6 も作る）
+- 18:20 [C] 撮影を S3 の山場（S3-main.mov と M3-main.mov の2本、20分以内）に絞り、ほかの場面はすべて点描アニメに（anim-couch/setup/talk/s3/steps/rolling/background/other、共通 dotlib.js）。SHOOTING.md を書き直し、仮の動画 1:37 を書き出し。アニメ3人と動画全体3人のレビュー中
+- 18:58 [C] 代替アニメを全場面ぶん作成（S1・S2・S3 全体・S4・S5/S6）。動画全体は3人で1回レビューして修正（ナレーションを二人称に、03 を外す、場面順、ラベル）。アニメは3人（審査員・モーションデザイナー・G2 技術者）が2回目で全員「このまま使える」。撮影は S3-main.mov と M3-main.mov の2本だけ（SHOOTING.md、20分以内）。仮の動画 1:35 は submission/video/build/out/yoisho-demo.mp4（6bac7ca）
+- 18:21 [B] 実機確認の残り（表示の写しの画面収録、N-03 の10分の誤検知）はユーザー判断でやらないことに。device-findings.md に反映。OpenRouter の未使用キーの削除はユーザーの確認待ち
+- 2026-11-29 18:23 A：ユーザー承認のもと impl を main に早送りで統合し push（e63df43）。テスト app 86・server 18 合格、鍵の混入なし
+- 2026-11-29 18:25 A：共有フォルダの main（B d1c73f7・C の動画 6 件）を origin/main（e63df43）と merge して push（fd49a95）。rebase・reset なし。テスト app 86・server 18 合格、鍵の混入なし。共有フォルダは git merge --ff-only origin/main で追いつける（progress.md・imu1.jsonl は差分なし）
+- 18:34 [B] OpenRouter の未使用キー「Default key (dca)」をユーザーの承認で削除。残りは yoisho-hackathon の1本だけ
+- 2026-11-29 18:36 A：日本語の why・手順が途中で切れる件を修正（88e18ba、main に push）。原因はトークン上限ではなくサーバーの文字数の切り詰め（why 17字）。切り詰めを画面1行に入る長さ（手順21・見出し17・why24字）に広げ、切った時は…を付ける。英語は変更なし。日本語の最優先5件を測り直して全件合格・切れ0（プラモデル 4.6）、費用 $0.13。テスト app 86・server 19 合格
+- 18:49 [C] 撮影なしの動画に作り直し：場面06に G2 実機の IMU ログ（imu1、2回目の起き上がり）をアプリと同じ検知器で再生したグラフを重ね、検知と NICE YOISHO! を同じフレームに。05〜07 はアニメ、SHOOTING.md は撮影なしの記録に。3人レビュー2回で全員合格。動画 1:36、4511eb5 を push／次：description.md の体裁合わせ
+- 18:50 [C] description.md を他の Track 04 作品の体裁に（Track 行を先頭、見出し、Tech stack と Status の節）。Status は記録で裏が取れる範囲だけ（実機は probe のみ、アプリ全体はシミュレーター、6/6・誤検知0、テスト86・19）。審査員レビューで5点直し、訳 description.ja.md を追加して push
+- 19:08 [C] 動画にシミュレーターの実収録 6秒（05b、REAL CAPTURE 表記）を追加：main を live キーで動かし、1歩目は Haiku の実際の返答。3役レビューで修正。動画 1:42。:5173・:8787 は触らず、シミュレーターと一時ファイルは片付け
+- 2026-11-29 19:20 A：公開前のセキュリティレビュー。修正を main に push（5fc4840）：API の悪用対策（LAN 内だけに転送・サイズと回数の上限）、vite 6.4.6／vitest 5.1.2 で npm audit 0、ログにモデル出力を出さない、OpenRouter data_collection deny、README のプライバシー記述を訂正。全履歴にキー・.env なし。作者欄の個人 Gmail はユーザー判断待ち。テスト app 90・server 24 合格
+- 19:11 [C] description.md を審査員向けに書き直し（共感から入る冒頭、使う人の流れだけの How it works、短い Tech stack、最小の Status、443語）。審査員・ネイティブのレビューを反映して push。Status 冒頭は B の実機確認待ち（差し替え文2案をファイル先頭に）
+- 2026-11-29 19:32 A：要件 §12「話し終えてから1歩目まで」を10回測定（本番モード、英語 2.2 秒の音声、文字起こし→first・rest 同時）。中央値 2.17 秒（最小 1.97・最大 2.80）、内訳は文字起こし 0.86＋1歩目 1.29。1.5 秒を超えたので動画に数字は出さない（C に送付）。費用 $0.11。server/eval/e2e-latency.ts
+- 19:42 [C-fork] 動画をユーザーレビュー #1〜#8 と新しい締めに合わせて作り直し（部屋はフラットなカラーのイラスト、緑はメガネの中だけ、リングは手元のアップ、人体の比率、04・10 は外す、3つの使い道・なぜメガネ・仕組みのカード・締め）。2:13.5、cdf8047 を push。各場面のチェックはすべて OK。独立したレビュアーによる確認はまだ
+- 19:57 [C-fork] 3人のレビュー（cdf8047 に対するもの）の A1〜A7・B1〜B10 を反映。2:17.9。各場面のチェック 11/11 OK、字幕の重なり 0
+- 20:12 [C-fork] 2回目のレビュー（e606f52 に対するもの）の 16 件を反映。2:19.7。各場面のチェック 11/11 OK、字幕の重なり 0
+- 20:23 [C-fork] 3回目のレビューで全員合格。最後の仕上げ（使い道を短く、rolling の順番、メガネ、4回目のタップ）を入れて 2:15.0、push 済み
+- 21:38 [C] description の Status に「Yoisho runs on G2 today.」（514e679）。README に「Try it yourself」（キーなし・シミュレーターで2分、新しい clone で試して確認）を追加して push
+- 21:39 [B] アプリ全体の実機通し確認を device-findings.md §4 に記録。ユーザー報告「実機で動いた」、実機から live の API が呼ばれたことを確認（使用額 $0.0179）。項目ごとの OK/NG は未記録
