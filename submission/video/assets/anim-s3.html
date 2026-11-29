@@ -25,7 +25,7 @@ const hud = D.hudPanel(stage);
 const bub = D.bubble(stage, 'Yoisho!');
 const T = { countAt: 2.0, sitUpAt: 5.0, niceAt: 10.35 };
 // the smoothed real line leaves "lying" about 2.9 s before detection and is above 0.75 from 2.1 s before it
-T.riseFrom = T.niceAt - 3.15; T.riseTo = T.niceAt - 2.15; T.sayAt = T.riseFrom - 0.1;
+T.riseFrom = T.niceAt - 3.55; T.riseTo = T.niceAt - 2.15; T.sayAt = T.riseFrom - 0.1;   // about 1.4 s, upright when the real hold starts
 T.graph = [13.1, 18.6];   // the graph is shown after the event, alone and large, over the dimmed room
 T.holdFrom = T.niceAt + R.holdFrom;
 
@@ -106,31 +106,36 @@ function drawGraph(t) {
 const L0 = Math.PI - 0.22;   // as D.lyingSofa
 function torsoAt(t) {
   const kk = D.clamp((t - T.riseFrom) / (T.riseTo - T.riseFrom));
-  const main = D.ease(D.clamp((kk - 0.1) / 0.75)), settle = D.ease(D.clamp((kk - 0.85) / 0.15));
+  const sm = (x) => { x = D.clamp(x); return x * x * (3 - 2 * x); };   // smoothstep: no snap in the middle
+  const main = sm((kk - 0.08) / 0.8), settle = D.ease(D.clamp((kk - 0.85) / 0.15));
   return D.lerp(L0, Math.PI / 2 - 0.07 * (1 - settle), main) + 0.05 * Math.sin(Math.PI * D.clamp(kk / 0.15));
 }
 window.render = function (t) {
   const kk = D.clamp((t - T.riseFrom) / (T.riseTo - T.riseFrom));
   D.fx(t, { big: [[T.niceAt + 0.25, T.niceAt + 2.6]], bigTo: { x: 1300, y: 600, s: 1.3 } });
-  D.clear(); D.floor(); D.livingRoom(40); const S = D.sofa3(40); D.pillow(S.x + 9, S.arm - 2); D.cushion(S.x + S.L - 20, S.seat - 12); D.suitcase(190, 147, 0);
+  D.clear(); D.floor(); D.livingRoom(40); const S = D.sofa3(40); D.pillow(S.x + 9, S.arm - 2); D.cushion(S.x + S.L - 20, S.seat - 12);
   const p = D.lyingSofa(40);   // the same room, sofa and pose as scenes 02 and 05 (phone in the far, left hand)
   D.g.fillStyle = 'rgba(30,40,62,.13)'; D.g.beginPath(); D.g.ellipse(p.hip.x - 14 * (1 - D.clamp((t - T.riseFrom) / 1)), S.seat - 2, 30 - 14 * D.clamp((t - T.riseFrom) / 1), 2.6, 0, 0, 7); D.g.fill();
   p.torso = torsoAt(t) + (kk <= 0 ? Math.sin(t * 2.4) * 0.008 : 0);
   p.headLead = torsoAt(t + 0.1) - torsoAt(t);
-  const legs = D.ease(D.clamp((kk - 0.4) / 0.6));
-  p.thigh = D.lerp(0.45, 0, legs); p.shin = D.lerp(-0.4, -Math.PI / 2 + 0.12, legs);
+  // the feet stay on the seat (knees come up as the hips pivot), so no leg passes through the cushion
+  const legs = D.ease(D.clamp((kk - 0.3) / 0.7));
+  p.thigh = D.lerp(0.45, 0.75, legs); p.shin = D.lerp(-0.4, -0.81, legs);
   // the near (right) hand plants on the cushion by the hip and pushes, then rests on the thigh; the far (left) hand
   // puts the phone down on the cushion
   const plant = D.ease(D.clamp((kk - 0.02) / 0.18)), off = D.ease(D.clamp((kk - 0.75) / 0.25));
   const cushion = { x: p.hip.x - 3, y: 118 }, thigh = { x: p.hip.x + 9, y: p.hip.y - 3 };
   const held = p.hand;
-  const held2 = p.hand2, down = { x: p.hip.x - 4, y: p.hip.y - 5 }, rest2 = { x: p.hip.x + 7, y: p.hip.y - 4 };   // lowers the phone to the seat by the hip
-  p.hand2 = { x: D.lerp(D.lerp(held2.x, down.x, plant), rest2.x, off), y: D.lerp(D.lerp(held2.y, down.y, plant), rest2.y, off) };
+  // the phone already lies on the cushion (he put it down in scene 05); the far (left) hand rests on the belly, then the thigh
+  const lie2 = { x: p.hip.x - 4, y: p.hip.y - 7 }, rest2 = { x: p.hip.x + 7, y: p.hip.y - 4 };
+  const off2 = D.ease(D.clamp((kk - 0.25) / 0.4));   // the left hand moves to the thigh as the torso comes up (keeps the shoulder in range)
+  p.hand2 = { x: D.lerp(lie2.x, rest2.x, off2), y: D.lerp(lie2.y, rest2.y, off2) };
+
   p.hand = { x: D.lerp(D.lerp(held.x, cushion.x, plant), thigh.x, off), y: D.lerp(D.lerp(held.y, cushion.y, plant), thigh.y, off) };
-  p.phone = plant > 0 ? 0 : 1;
-  if (plant > 0) { D.g.save(); D.g.translate(p.hip.x - 6, 117.4); D.g.transform(1, 0, -0.9, 0.45, 0, 0);   // the phone lying face-up on the cushion, 3/4 view
-    D.rect(-4.5, -9, 9, 9, D.COL.phone, 1.2); D.rect(-3.8, -8.3, 7.6, 7.6, '#3a404c', 0.8); D.g.restore(); }
+  p.phone = 0;
   const r = D.person(p, t);
+  { const sl = D.ease(D.clamp((t - T.riseFrom - 0.2) / 0.5)), sx0 = p.hip.x - 15, sy0 = 116 - 12.5;   // the phone slides off his chest onto the seat as he sits up
+    D.phoneDown(D.lerp(sx0, p.hip.x - 15, sl), D.lerp(sy0, 118.6, sl)); }
   if (t > T.holdFrom && t < T.niceAt) {   // the detector's 2 s hold, as a ring of dots filling around the head
     const h = (t - T.holdFrom) / (T.niceAt - T.holdFrom);
     for (let i = 0; i < 12; i++) if (i / 12 < h) D.star(r.head.x + 15 * Math.cos(i / 12 * 6.283 - 1.57), r.head.y + 15 * Math.sin(i / 12 * 6.283 - 1.57), '·', 0.85);

@@ -30,9 +30,10 @@ window.render = function (t) {
   D.rect(193, 33, 62, 114, '#9C7656', 3); D.rect(196, 36, 56, 111, '#5E4636', 2); D.line(200, 50, 248, 50, 1.2, '#8A6A50');
   // the case: inside the closet until pulled out; after that the person sets where it is
   const pullK = D.ease((t - T.pull) / (T.pulled - T.pull));
-  const wxPull = D.lerp(172, 146, pullK), kn = D.ease((t - T.kneel) / 0.5);
-  const wx = t < T.walk ? D.lerp(100, 172, D.seg(t, 0.2, T.walk)) : D.lerp(wxPull, 158, kn);   // knee-walks closer to the case
-  const cx = t < T.pull ? 198 : wxPull + 16;
+  const wxPull = D.lerp(172, 146, pullK), kn = D.ease((t - T.kneel) / 0.6), creep = D.ease((t - T.unzip + 0.4) / 0.4);
+  // steps back, then kneels (wx 140: the front foot stays in front of the case); later shuffles forward to unzip it
+  const wx = t < T.walk ? D.lerp(100, 172, D.seg(t, 0.2, T.walk)) : D.lerp(D.lerp(wxPull, 140, kn), 160, creep);
+  const cx = t < T.pull ? 198 : D.lerp(172, 146, Math.min(1, pullK)) + 16;   // stays where it was pulled to
   const handle = D.ease((t - 9.45) / 0.3);
   if (t < T.pull) suitcase(cx, handle);
   D.rect(224, 36, 28 * (1 - 0.7 * D.seg(t, T.walk - 0.4, T.walk)), 111, '#C79C74', 1); D.rect(196, 36, 28, 111, '#C79C74', 1); D.disc(220, 92, 1.2, '#7A5A40');
@@ -55,22 +56,33 @@ window.render = function (t) {
     if (t > T.pull) { p.walk = true; const ph = (172 - wx) / 14 * Math.PI, a = Math.min(1, 4 * pullK * (1 - pullK)) * 0.8;   // steps back
       p.thigh += 0.25 * Math.sin(ph) * a; p.thigh2 = -Math.PI / 2 + 0.6 * c - 0.25 * Math.sin(ph) * a; p.shin2 = p.thigh2 - 0.6 * c; }
   }
-  // kneel by the case, push its top so it tips over away from the body, end kneeling
+  // kneel: step the near leg back and lower that knee straight down to the floor, the far knee comes up in front;
+  // both hands go to the case's top; then the right palm guides the top edge as the case pivots on its far wheel corner
   const tip = D.ease((t - T.tip) / (T.tipped - T.tip));
   if (t >= T.kneel) {
-    p.hip.y = D.lerp(89, 118, kn); p.thigh = -Math.PI / 2; p.shin = D.lerp(-Math.PI / 2, Math.PI, kn); p.face = 0;
-    p.torso = D.lerp(Math.PI / 2, Math.PI / 2 - 0.6, kn);
+    const kp = D.kneeling(wx, D.lerp(0.75, 1.0, creep));
+    p.hip = { x: wx, y: D.lerp(89, kp.hip.y, kn) }; p.face = 1;
+    p.thigh = -Math.PI / 2; p.shin = D.lerp(-Math.PI / 2, -Math.PI, kn);          // the shin folds back, never through the front
+    p.thigh2 = D.lerp(-Math.PI / 2, 0, kn); p.thigh2Len = D.lerp(28, 15, kn); p.shin2 = -Math.PI / 2;
+    p.torso = D.lerp(Math.PI / 2, kp.torso, kn);
     const c0 = { x: cx + 25, y: 147 }, q = { x: cx - c0.x, y: 111 - c0.y }, th = Math.PI / 2 * tip;
     const corner = { x: c0.x + q.x * Math.cos(th) - q.y * Math.sin(th), y: c0.y + q.x * Math.sin(th) + q.y * Math.cos(th) };
-    const touch = D.ease((t - T.tip + 0.3) / 0.3);   // the palm stays on the top edge through the tip, then rests on the case
-    const rest = { x: wx + 12, y: 128 };
-    let hp = { x: D.lerp(rest.x, corner.x, touch), y: D.lerp(rest.y, corner.y, touch) };
-    if (t > T.unzip) { const z = D.ease((t - T.unzip) / 0.7) * (1 - D.ease((t - T.tap4 + 0.2) / 0.2)); hp = { x: corner.x + 18 * z, y: corner.y }; }   // runs the zip along the top
+    const onTop = { x: cx + 4, y: 112 };
+    let hp = { x: D.lerp(wx + 10, onTop.x, kn), y: D.lerp(110, onTop.y, kn) };
+    if (t >= T.tip - 0.1) hp = corner;                                            // the palm rides the top edge down
+    if (t > T.tipped) hp = { x: cx + 27, y: 132 };                                // and rests on the laid-down case
+    if (t > T.unzip) { const z = D.ease((t - T.unzip) / 0.7) * (1 - D.ease((t - T.tap4 + 0.2) / 0.2)); hp = { x: cx + 27 + 22 * z, y: 132 }; }   // runs the zip along the top
     p.hand = hp;
+    p.hand2 = t < T.tip ? { x: D.lerp(wx + 6, cx + 8, kn), y: D.lerp(112, 113, kn) } : { x: wx + 9, y: kp.hip.y - 3 };   // left hand on the case, then on the knee
   }
   if (t >= T.pull) {
-    D.g.save(); D.g.translate(cx + 25, 147); D.g.rotate(Math.PI / 2 * tip); D.g.translate(-(cx + 25), -147);
-    suitcase(cx, t < T.kneel ? 1 : 1 - D.ease((t - T.kneel) / 0.3), tip > 0); D.g.restore();
+    // the handle retracts over 6 frames as he lets go; the case pivots on its far bottom (wheel) corner, which stays on
+    // the floor; once down it settles into the lying case (34 x 14, shut)
+    const hd = t < T.kneel ? 1 : 1 - D.clamp((t - T.kneel) / 0.2);
+    const flatK = D.clamp((t - T.tipped) / 0.2);
+    if (flatK < 1) { D.g.save(); D.g.globalAlpha = 1 - flatK; D.g.translate(cx + 25, 147); D.g.rotate(Math.PI / 2 * tip); D.g.translate(-(cx + 25), -147);
+      suitcase(cx, hd, tip > 0); D.g.restore(); }
+    if (flatK > 0) { D.g.save(); D.g.globalAlpha = flatK; D.caseOpen(cx + 25, 147, 0); D.g.restore(); }
     if (tip > 0) D.shadow(cx + 25 + 17 * tip, 147, 36);
   }
   const r = D.person(p, t);

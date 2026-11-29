@@ -22,11 +22,11 @@ const U = {   // per vignette: what you say, the transcript, the task title the 
 const ACT = [1.9, 2.6], TAP = 3.2, CUT = 0.65, KO = -55;   // each vignette ends about 1 s after DONE
 function desk(x0, laptopOpen, screenOn, doc, office) {   // a desk whose front edge is at x0; a laptop (18 wide, lid 16) near the front
   const top = office ? '#9AA6B6' : '#B98B62', leg = office ? '#6E7A8C' : '#8C6A4D';
-  D.rect(x0, 104, 100, 4, top, 1); D.line(x0 + 8, 108, x0 + 8, 147, 2.4, leg); D.line(x0 + 92, 108, x0 + 92, 147, 2.4, leg);
+  D.rect(x0, 101.5, 100, 4, top, 1); D.line(x0 + 3, 105.5, x0 + 3, 147, 2.4, leg); D.line(x0 + 95, 105.5, x0 + 95, 147, 2.4, leg);   // 73 cm desk: top above the knees
   const hx = x0 + 22, L = 16, ang = Math.PI - laptopOpen * 1.78;   // lid hinge at the back of the base
-  D.rect(x0 + 4, 101.6, 19, 2.4, '#9AA3B1', 1);
-  const tip = { x: hx + L * Math.cos(ang), y: 101.6 - L * Math.sin(ang) };
-  D.g.save(); D.g.translate(hx, 101.6); D.g.rotate(-ang); D.rect(0, -1.1, L, 2.2, '#7D8695', 0.8);
+  D.rect(x0 + 4, 99.1, 19, 2.4, '#9AA3B1', 1);
+  const tip = { x: hx + L * Math.cos(ang), y: 99.1 - L * Math.sin(ang) };
+  D.g.save(); D.g.translate(hx, 99.1); D.g.rotate(-ang); D.rect(0, -1.1, L, 2.2, '#7D8695', 0.8);
   if (screenOn > 0) { D.g.globalAlpha = screenOn; D.rect(1.5, -0.8, L - 3, 1.6, doc ? '#ffffff' : '#1E2433', 0.4); } D.g.restore();
   return tip;
 }
@@ -46,40 +46,43 @@ window.render = function (t) {
     D.disc(180, 44, 7.5, '#5B6578'); D.disc(180, 44, 6.4, '#FFFFFF'); D.line(180, 44, 180, 39.5, 0.8, '#24324A'); D.line(180, 44, 183.5, 45.5, 0.8, '#24324A');   // wall clock
   }
   if (i === 0 || i === 2) {
-    D.rect(92, 112, 34, 4, '#5B6578', 1); D.line(96, 116, 96, 147, 2, '#3A3F4B'); D.line(122, 116, 122, 147, 2, '#3A3F4B'); D.line(94, 112, 94, 80, 2.4, '#5B6578');
+    D.rect(100, 119, 30, 4, '#5B6578', 1); D.line(103, 123, 103, 147, 2, '#3A3F4B'); D.line(127, 123, 127, 147, 2, '#3A3F4B'); D.line(101, 119, 101, 88, 2.4, '#5B6578');   // chair, seat 45 cm
     if (i === 0) {
       const lip = desk(138, act, D.clamp((u - ACT[1] + 0.2) / 0.4));
-      p = D.sitting(122, 110); p.face = 1;
+      p = D.sitting(122, 116); p.face = 1;
       p.torso = Math.PI / 2 - 0.3 * Math.sin(Math.PI * D.clamp((u - ACT[0] + 0.4) / (ACT[1] - ACT[0] + 0.8)));
-      const rest = { x: 140, y: 102 };
+      const rest = { x: 140, y: 99.5 };
       p.hand = act > 0 && act < 1 ? { x: lip.x - 1, y: lip.y } : D.clamp((u - ACT[0] + 0.5) / 0.5) > 0 && u < ACT[1] + 0.4 ? { x: D.lerp(rest.x, lip.x, D.clamp((u - ACT[0] + 0.5) / 0.5)), y: D.lerp(rest.y, lip.y, D.clamp((u - ACT[0] + 0.5) / 0.5)) } : rest;
     } else {
       desk(138, 1, 1, u > ACT[0] + 0.6, true);
-      if (u > ACT[0] + 0.6) { D.g.save(); D.g.globalAlpha = D.clamp((u - ACT[0] - 0.6) / 0.3); D.g.translate(160, 101.6); D.g.rotate(-(Math.PI - 1.78));
+      if (u > ACT[0] + 0.6) { D.g.save(); D.g.globalAlpha = D.clamp((u - ACT[0] - 0.6) / 0.3); D.g.translate(160, 99.1); D.g.rotate(-(Math.PI - 1.78));
         for (let k = 0; k < 3; k++) D.rect(2.5 + k * 4, -0.5, 3, 1, k ? '#9AA3B1' : '#3E6FD8', 0.2); D.g.restore(); }
-      p = D.sitting(122, 110); p.face = 1;
-      const pad = { x: 147, y: 101 }, rest = { x: 140, y: 102 };
+      p = D.sitting(122, 116); p.face = 1;
+      const pad = { x: 147, y: 98.5 }, rest = { x: 140, y: 99.5 };
       const k = D.ease((u - ACT[0]) / 0.5) * (1 - D.ease((u - ACT[1] - 0.3) / 0.4));
       p.hand = { x: D.lerp(rest.x, pad.x, k), y: D.lerp(rest.y, pad.y, k) };
     }
   } else {
-    // kitchen: counter with a sink full of plates, the tap on the right (moved left, clear of the glasses view)
+    // kitchen (90 cm counter): he faces the counter, which runs away from him; the basin is recessed into the top near
+    // its front edge with plates in it; the tap stands behind the basin. Right hand: the tap lever; left hand: a plate.
     D.g.translate(KO, 0);
-    D.rect(160, 96, 120, 51, '#C9D3DF', 2); D.rect(160, 92, 120, 6, '#A9B6C6', 2); D.rect(176, 93, 80, 9, '#8FA0B5', 3);
-    for (let k = 0; k < 4; k++) D.rect(184 + k * 3, 85 - k * 2.6, 30, 2.6, ['#FFFFFF', '#F2D06B', '#FFFFFF', '#7FC8E8'][k], 1);
-    D.line(250, 66, 250, 92, 2.6, '#8C97A8'); D.line(250, 66, 236, 66, 2.6, '#8C97A8'); D.line(236, 66, 236, 70, 2.2, '#8C97A8');
-    const hk = D.ease((u - ACT[0] - 0.4) / 0.5);
-    D.g.save(); D.g.translate(244, 70); D.g.rotate(-1.1 * hk); D.rect(-7, -1, 7, 2, '#5B6578', 1); D.g.restore();
-    const w = D.clamp((u - ACT[0] - 0.8) / 0.25);
-    if (w > 0) { D.g.save(); D.g.globalAlpha = 0.85; D.line(236, 71, 236, 71 + 20 * w, 1.6, '#7FC8E8'); D.g.restore(); }
-    p = D.standing(214); p.face = 1;
-    p.hand2 = { x: 229, y: 84 }; p.grip2 = true;   // the other hand holds a plate under the tap
-    const reach = D.ease((u - ACT[0]) / 0.45) * (1 - D.ease((u - ACT[1] - 0.2) / 0.4));
-    p.hand = { x: D.lerp(222, 238, reach), y: D.lerp(98, 70, reach) };
+    D.rect(205, 92, 68, 55, '#C9D3DF', 2); D.rect(203, 90, 72, 3.5, '#A9B6C6', 1.5);           // cabinet and worktop (clear of the glasses view)
+    D.line(239, 96, 239, 145, 0.6, 'rgba(0,0,0,.12)');
+    D.rect(208, 90, 22, 2.2, '#5E6B7E', 1);                                                   // the basin opening in the worktop
+    for (let k = 0; k < 3; k++) D.rect(210 + k * 1.5, 88.6 - k * 1.2, 16, 1.4, ['#FFFFFF', '#F2D06B', '#FFFFFF'][k], 0.6);   // plates in the basin
+    D.line(232, 90, 232, 72, 2.2, '#8C97A8'); D.line(232, 72, 222, 72, 2.2, '#8C97A8'); D.line(222, 72, 222, 75, 1.8, '#8C97A8');   // tap
+    const hk = D.ease((u - ACT[0] - 0.3) / 0.4);
+    D.g.save(); D.g.translate(232, 70.5); D.g.rotate(-0.9 * hk); D.rect(0, -0.8, 6, 1.6, '#5B6578', 0.8); D.g.restore();   // lever
+    const w = D.clamp((u - ACT[0] - 0.6) / 0.25);
+    if (w > 0) { D.g.save(); D.g.globalAlpha = 0.85; D.line(222, 75.5, 222, 75.5 + 13 * w, 1.4, '#7FC8E8'); D.g.restore(); }   // water into the basin
+    p = D.standing(199); p.face = 1; p.torso = Math.PI / 2 - 0.2;
+    p.hand2 = { x: 216, y: 88.5 }; p.grip2 = true;                                            // left hand: a plate under the tap
+    const reach = D.ease((u - ACT[0]) / 0.4) * (1 - D.ease((u - ACT[1] - 0.2) / 0.4));
+    p.hand = { x: D.lerp(214, 233, reach), y: D.lerp(90, 70, reach) };                         // right hand: the lever
   }
   p.socks = i !== 2;   // home: socks; the office: shoes
   r = D.person(p, t); D.ring(r.hand.x, r.hand.y);
-  if (i === 1) { D.g.fillStyle = '#FFFFFF'; D.g.strokeStyle = '#A9B6C6'; D.g.lineWidth = 0.5; D.g.beginPath(); D.g.ellipse(236 + KO, 84.5, 8, 1.8, 0, 0, 7); D.g.fill(); D.g.stroke(); }
+  if (i === 1) { D.g.fillStyle = '#FFFFFF'; D.g.strokeStyle = '#A9B6C6'; D.g.lineWidth = 0.5; D.g.beginPath(); D.g.ellipse(219, 88.5, 7, 1.5, 0, 0, 7); D.g.fill(); D.g.stroke(); }   // the plate in his left hand
   D.g.restore();
   D.closeup(t, [0, 1, 2].map(k => ({ at: LEAD + k * V + TAP, kind: 'tap' })));
   D.present();

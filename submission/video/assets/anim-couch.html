@@ -46,7 +46,7 @@ ptr.innerHTML = '<path id="pl" fill="rgba(255,255,255,.55)" stroke="rgba(36,50,7
 stage.appendChild(ptr);
 window.render = function (t) {
   D.clear(); D.floor(); D.livingRoom(40); const S = D.sofa3(40);
-  D.pillow(S.x + 9, S.arm - 2); D.cushion(S.x + S.L - 20, S.seat - 12); D.suitcase(190, 147, 0);   // the empty suitcase, from the start
+  D.pillow(S.x + 9, S.arm - 2); D.cushion(S.x + S.L - 20, S.seat - 12);
   const p = D.lyingSofa(40);
   D.g.fillStyle = 'rgba(30,40,62,.13)'; D.g.beginPath(); D.g.ellipse(p.hip.x - 14, S.seat - 2, 30, 2.6, 0, 0, 7); D.g.fill();   // body shadow and the dent in the cushion
   const flick = D.ease((t % 2.0) / 0.45);               // a slow thumb flick every 2 s

@@ -17,14 +17,19 @@ const WORDS = [[6.3, 'ugh'], [6.8, 'ugh I really have'], [7.4, 'ugh I really hav
 const T = { press: 3.4, say: 5.9, tap: 12.2 };   // the tap after "One tap sends them"
 window.render = function (t) {
   D.fx(t);
-  D.clear(); D.floor(); D.livingRoom(40); const S = D.sofa3(40); D.pillow(S.x + 9, S.arm - 2); D.cushion(S.x + S.L - 20, S.seat - 12); D.suitcase(190, 147, 0);
-  const p = D.lyingSofa(40); p.phone = t < T.press - 0.2 ? 1 : 0.25;   // far (left) hand: the phone, lowered a little while he talks
+  D.clear(); D.floor(); D.livingRoom(40); const S = D.sofa3(40); D.pillow(S.x + 9, S.arm - 2); D.cushion(S.x + S.L - 20, S.seat - 12);
+  // he puts the phone down on the cushion as he turns to the glasses (3.0-3.4 s), and it stays there
+  const p = D.lyingSofa(40), down = D.ease((t - (T.press - 0.4)) / 0.4);
+  const spot = { x: p.hip.x - 15, y: p.hip.y - 12.5 }, held2 = p.hand2, rest2 = { x: p.hip.x - 4, y: p.hip.y - 7 };   // face-down on his chest
+  p.phone = down < 1 ? 1 : 0;
+  p.hand2 = down < 0.6 ? { x: D.lerp(held2.x, spot.x + 2, down / 0.6), y: D.lerp(held2.y, spot.y - 3, down / 0.6) } : { x: D.lerp(spot.x + 2, rest2.x, (down - 0.6) / 0.4), y: D.lerp(spot.y - 3, rest2.y, (down - 0.6) / 0.4) };
+
   D.g.fillStyle = 'rgba(30,40,62,.13)'; D.g.beginPath(); D.g.ellipse(p.hip.x - 14, S.seat - 2, 30, 2.6, 0, 0, 7); D.g.fill();
-  if (t > T.press - 0.2) p.hand2 = { x: p.hand2.x + 3, y: p.hand2.y + 4 };
   p.torso += 0.006 * Math.sin(t * 1.6);   // breathing
   if (t > T.say && t < T.say + 2.45) p.mouth = Math.abs(Math.sin((t - T.say) * 13));   // talking
   // near hand on the belly; the R1 is on its index finger and its own thumb works the ring
   const r = D.person(p, t);
+  if (down >= 1) D.phoneDown(spot.x, spot.y);
   const RG = r.ring;                                  // the R1, drawn by D.person on the right index finger
   D.ring(RG.x, RG.y);                                 // (checks it is there)
   const pk = (t - T.press) / 0.7;                         // long press: dots fill around the ring
@@ -42,7 +47,7 @@ window.render = function (t) {
   else s = D.screen.thinking(TITLE, t);
   hud.set(s);
   bub.el.style.fontSize = '28px'; bub.el.style.filter = 'opacity(.88)'; bub.el.style.setProperty('--tail', (D.sx(r.head.x) - 260) + 'px');
-  bub.at(300, D.sy(r.head.y) - 225, t, T.say, 2.3);   // above the raised phone, clear of the wall picture
+  bub.at(300, D.sy(r.head.y) - 200, t, T.say, 2.3);   // clear of the wall picture
 };
 
 DOT.loop();
