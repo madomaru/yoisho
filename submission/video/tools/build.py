@@ -1,11 +1,10 @@
 """Build the demo video from timeline.json in one command.
 
   .venv/bin/python tools/build.py               # narration + stills + every scene -> build/out/yoisho-demo.mp4
-  .venv/bin/python tools/build.py --only 07     # rebuild just the scenes whose id starts with 07, then re-join
-  .venv/bin/python tools/build.py --frame footage/M3-main.mov 12.5   # save one frame to build/frame.png (to measure mirror_crop or pick 'in')
+  .venv/bin/python tools/build.py --only 06     # rebuild just the scenes whose id starts with 06, then re-join
 
-Only scenes 05-07 use footage (footage/S3-main.mov + M3-main.mov). Until S3-main.mov exists they show
-their 'anim_fallback' animation; every other scene is an animation (layout "anim"). The video always builds.
+Every scene is an animation (layout "anim") or a card. The footage layouts (full, split) are kept from
+the filming plan but are unused: there is no filming (2026-11-29).
 Note: after editing assets/dotlib.js, run a full build (not --only), since every animated scene uses it.
 """
 import json

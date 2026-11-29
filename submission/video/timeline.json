@@ -1,17 +1,14 @@
 {
-  "_about": "Single source for the demo video: scenes, narration, subtitles, and which footage goes where. tools/tts.py reads the narration from here, tools/build.py builds the video from here, tools/script_md.py writes script/script.md from here. Times are seconds. 'in' = where to start in the footage file.",
+  "_about": "Single source for the demo video: scenes, narration and subtitles. tools/tts.py reads the narration from here, tools/build.py builds the video from here, tools/script_md.py writes script/script.md from here. Times are seconds.",
   "voice": "bf_emma",
   "speed": 1.0,
   "speech_voice": "am_michael",
-  "_speech_voice": "Voice for the lines the person says on camera (cues with \"speech\": true). Chosen 17:55 from am_michael, am_puck, am_fenrir: a US male voice, easy to tell from the narrator; am_puck's 'Pack' was heard as 'Back'. 'say' is the spelling sent to TTS when it differs from the subtitle. The camera's own sound is not used for these lines.",
+  "_speech_voice": "Voice for the person's own lines (cues with \"speech\": true), a synthetic Kokoro voice, not a recording of anyone. Chosen 17:55 from am_michael, am_puck, am_fenrir: a US male voice, easy to tell from the narrator; am_puck's 'Pack' was heard as 'Back'. 'say' is the spelling sent to TTS when it differs from the subtitle.",
   "fps": 30,
   "size": [
     1920,
     1080
   ],
-  "mirror_crop": null,
-  "_mirror_crop": "Crop of the Even app screen recording down to the glasses mirror, as ffmpeg 'w:h:x:y' in the recording's pixels. null = use the whole recording. Set after the first recording (tools/build.py --frame <file> <sec> saves a still to measure).",
-  "badge": "Filmed on real G2 glasses · voices re-recorded · Right: the glasses view, mirrored in the Even app",
   "segments": [
     {
       "id": "01-intro",
@@ -35,8 +32,7 @@
           "text": "Your flight leaves at seven tomorrow. The reminder went off an hour ago, and you swiped it away. Reminders tell you what to do. Your body still won't move."
         }
       ],
-      "src": "couch",
-      "_note": "Animation only (filming was cut to the S3 key moment). Source: assets/anim-couch.html"
+      "src": "couch"
     },
     {
       "id": "03-problem",
@@ -63,36 +59,12 @@
           "text": "Yoisho handles the moving part. Setup takes a minute: start a small server with your OpenRouter key, scan the QR code in the Even app, and Yoisho opens on the glasses."
         }
       ],
-      "src": "setup",
-      "_note": "Animation only (filming was cut to the S3 key moment). Source: assets/anim-setup.html"
+      "src": "setup"
     },
     {
       "id": "05-talk",
-      "layout": "split",
-      "live": {
-        "file": "S3-main.mov",
-        "in": 0,
-        "shot": "S3",
-        "desc": "Lying on the sofa with G2 on. Long-press the temple, say 'Pack for tomorrow's trip', tap to send."
-      },
-      "glasses": {
-        "file": "M3-main.mov",
-        "in": 0,
-        "placeholder": [
-          [
-            "Main",
-            1.8
-          ],
-          [
-            "Listening",
-            5.0
-          ],
-          [
-            "StepLying",
-            1.0
-          ]
-        ]
-      },
+      "layout": "anim",
+      "src": "talk",
       "min": 8.5,
       "vo": [
         {
@@ -110,100 +82,34 @@
           "at": 6.0,
           "text": "The words appear as you speak. One tap sends them."
         }
-      ],
-      "anim_fallback": {
-        "src": "talk",
-        "from": 0.0
-      }
+      ]
     },
     {
-      "id": "06-situp-step",
-      "layout": "split",
-      "live": {
-        "file": "S3-main.mov",
-        "in": 9,
-        "shot": "S3",
-        "desc": "Still lying. Step 1 'Sit up' appears, then the 3, 2, 1 countdown."
-      },
-      "glasses": {
-        "file": "M3-main.mov",
-        "in": 9,
-        "placeholder": [
-          [
-            "StepLying",
-            2.2
-          ],
-          [
-            "Count?n=3",
-            1.0
-          ],
-          [
-            "Count?n=2",
-            1.0
-          ],
-          [
-            "Count?n=1",
-            1.0
-          ],
-          [
-            "Count?n=SIT UP!",
-            1.3
-          ]
-        ]
-      },
-      "min": 6.5,
+      "id": "06-situp",
+      "layout": "anim",
+      "src": "s3",
+      "min": 16.0,
       "vo": [
         {
           "at": 0.3,
           "text": "It knows you're lying down, and packing means getting up. So step one is simple. Sit up."
-        }
-      ],
-      "anim_fallback": {
-        "src": "s3",
-        "from": 0.0
-      }
-    },
-    {
-      "id": "07-nice-yoisho",
-      "layout": "split",
-      "live": {
-        "file": "S3-main.mov",
-        "in": 16,
-        "shot": "S3",
-        "desc": "Sit up in one go, saying 'Yoisho!' out loud. Hold upright 3 seconds. NICE YOISHO! appears."
-      },
-      "glasses": {
-        "file": "M3-main.mov",
-        "in": 16,
-        "placeholder": [
-          [
-            "Count?n=SIT UP!",
-            2.2
-          ],
-          [
-            "NiceYoisho",
-            6.0
-          ]
-        ]
-      },
-      "min": 8.0,
-      "vo": [
+        },
         {
-          "at": 0.4,
+          "at": 7.25,
           "speech": true,
-          "dur": 1.4,
+          "dur": 1.2,
           "text": "“Yoisho!”",
           "say": "Yo, ee, show!"
         },
         {
-          "at": 2.0,
-          "text": "Say yoisho as you get up. The motion sensor feels you sit up, and the step completes by itself. No tap."
+          "at": 8.5,
+          "text": "Stay up for two seconds, and the step completes by itself. No tap needed."
+        },
+        {
+          "at": 13.25,
+          "text": "The bold line is real sensor data from the G2."
         }
-      ],
-      "anim_fallback": {
-        "src": "s3",
-        "from": 6.6
-      }
+      ]
     },
     {
       "id": "08-steps",
@@ -223,8 +129,7 @@
           "text": "Still too big? Swipe down for a smaller step."
         }
       ],
-      "src": "steps",
-      "_note": "Animation only (filming was cut to the S3 key moment). Source: assets/anim-steps.html"
+      "src": "steps"
     },
     {
       "id": "10-background",
@@ -237,8 +142,7 @@
           "text": "Even if your phone pulls you back in, a tap on the ring still moves you on."
         }
       ],
-      "src": "background",
-      "_note": "Animation only (filming was cut to the S3 key moment). Source: assets/anim-background.html"
+      "src": "background"
     },
     {
       "id": "09-rolling",
@@ -250,8 +154,7 @@
           "text": "Five tiny steps, and you're rolling. From here, you can finish on your own."
         }
       ],
-      "src": "rolling",
-      "_note": "Animation only (filming was cut to the S3 key moment). Source: assets/anim-rolling.html"
+      "src": "rolling"
     },
     {
       "id": "11-other-uses",
@@ -263,8 +166,7 @@
           "text": "It works for anything you keep putting off. The report you never finished. Or the dishes after dinner."
         }
       ],
-      "src": "other",
-      "_note": "Animation only (filming was cut to the S3 key moment). Source: assets/anim-other.html"
+      "src": "other"
     },
     {
       "id": "12-numbers",
@@ -296,9 +198,5 @@
       ]
     }
   ],
-  "sync": {
-    "M3-main.mov": 0.0
-  },
-  "_sync": "Seconds to add to each glasses-recording 'in' so it lines up with the camera (use the clap at the start of the take).",
-  "_anim_fallback": "Scenes 05-07 use the S3 camera take (S3-main.mov) and the glasses mirror (M3-main.mov). Until those files exist they show the animation named in 'anim_fallback'. All other scenes are animations (layout 'anim'). The s3 animation's timings assume scene 06 is about 6.6 s long."
+  "_no_footage": "No camera footage and no recorded human voice (user decision, 2026-11-29). Every scene is an animation; the person's two lines are a second Kokoro voice. Scene 06 overlays a real G2 IMU log (assets/imu-real.js, tools/imu_clip.mjs)."
 }
