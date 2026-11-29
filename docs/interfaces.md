@@ -135,14 +135,13 @@ main.ts が SDK のイベントを次のアクションに変えて `store.dispa
 | 3 二度押し | `DOUBLE_TAP` |
 | 9 `LONG_PRESS_EVENT` | `HOLD_START`（聞き始める。押し続けなくてよい） |
 | 10 `LONG_PRESS_RELEASE_EVENT` | `HOLD_END`（何もしない。録音は続ける） |
-
-- 02 聞いている間：`TAP` = 送信（final=1）、`SWIPE_DOWN` = 取り消して 01 に戻る（F-01、2026-11-29 改訂）。
 | `textEvent.eventType` 1（上スワイプ） | `SWIPE_UP` |
 | `textEvent.eventType` 2（下スワイプ） | `SWIPE_DOWN` |
 | 4 / 5 前面・背面 | `FOREGROUND` / `BACKGROUND` |
 | 6 / 7 終了 | `EXIT`（マイクと IMU を止める） |
 | `audioEvent.audioPcm` | 録音中なら `audio.push(pcm)` |
 
+- 02 聞いている間：`TAP` = 送信（final=1）、`SWIPE_DOWN` = 取り消して 01 に戻る（F-01、2026-11-29 改訂）。
 - 単押しの判定は `sysEvent` だけでなく `textEvent` 側にも来ることがあるので、両方を見る（テンプレートの `eventTypeOf` と同じ）。
 - ほかに内部アクション：`TRANSCRIPT_PARTIAL`、`TRANSCRIPT_FINAL`、`FIRST_READY`、`PLAN_READY`、`SAT_UP`、`POSTURE`、`TICK`（お祝いのコマ・タイマー）、`TEXT_SUBMIT`（スマホ画面の文字入力）。
 

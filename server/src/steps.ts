@@ -184,10 +184,14 @@ export async function generateFirst(input: StepsRequest & { resolvedLang?: Lang 
   const t0 = Date.now()
   const lang = input.resolvedLang ?? (input.lang === 'auto' ? detectLang(input.task) : input.lang)
   const canned = (source: 'mock' | 'fallback'): FirstResponse => {
-    const p = source === 'mock' ? mockPlan(input.task, input.posture, lang) : fallbackPlan(input.task, input.posture, lang)
-    const lying = input.posture === 'lying'
+    // Mock/fallback: phone-only tasks can be started lying down (F-10); everything else needs getting up.
+    const phoneOnly = /\b(reply|message|text|email|calendar|call)\b|返信|メッセージ|メール|予定|カレンダー/i.test(input.task)
+    const lying = input.posture === 'lying' && !(source === 'mock' && phoneOnly)
+    const pp: Posture = lying || input.posture !== 'lying' ? input.posture : 'upright'
+    const p = source === 'mock' ? mockPlan(input.task, pp, lang) : fallbackPlan(input.task, pp, lang)
     const first = lying ? { text: SIT_UP[lang], smaller: [], estSec: estFor(SIT_UP[lang]) } : p.steps[0]
     return { title: p.title, why: p.why, lang, first, needsUp: lying, source, ms: Date.now() - t0 }
+    // (fallback keeps "Sit up" for every lying task: safe default when the AI is unreachable)
   }
   if (!config.apiKey) return canned('mock')
   try {
