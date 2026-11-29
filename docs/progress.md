@@ -47,3 +47,4 @@
 - 20:23 [C-fork] 3回目のレビューで全員合格。最後の仕上げ（使い道を短く、rolling の順番、メガネ、4回目のタップ）を入れて 2:15.0、push 済み
 - 21:38 [C] description の Status に「Yoisho runs on G2 today.」（514e679）。README に「Try it yourself」（キーなし・シミュレーターで2分、新しい clone で試して確認）を追加して push
 - 21:39 [B] アプリ全体の実機通し確認を device-findings.md §4 に記録。ユーザー報告「実機で動いた」、実機から live の API が呼ばれたことを確認（使用額 $0.0179）。項目ごとの OK/NG は未記録
+- 21:42 [B] 実機通し確認の12項目すべて OK（起き上がり検知・下/上スワイプ・背面からの復帰を含む）を device-findings.md §4 に記録
