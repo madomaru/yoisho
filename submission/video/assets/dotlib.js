@@ -98,6 +98,21 @@
     D.rect(x - 12, 96, 18, 5, 'rgba(255,255,255,.18)', 4); D.rect(x + w - 6, 96, 18, 5, 'rgba(255,255,255,.18)', 4);
     D.rect(x + 12, 138, 6, 8, K.sofaLeg, 1); D.rect(x + w - 18, 138, 6, 8, K.sofaLeg, 1);
   };
+  // A 3-seat sofa in real proportions for this figure (a 175 cm adult is about 108 units, so 1 unit = 1.62 cm):
+  // 210 cm long (130 u), seat 45 cm (28 u), armrests 60 cm (37 u), back 85 cm (52 u). x = left end.
+  D.sofa3 = function (x = 40) {
+    const L = 130, F = 147, seat = F - 28, arm = F - 37, back = F - 52, aw = 12;
+    D.shadow(x + L / 2, F, L + 16);
+    D.rect(x + 4, back, L - 8, seat - back + 2, K.sofaDark, 5); D.rect(x + 6, back + 2, L - 12, 4, 'rgba(255,255,255,.12)', 3);   // back
+    D.rect(x + aw - 2, seat - 6, L - 2 * aw + 4, 8, K.sofaSeat, 3); D.line(x + aw + (L - 2 * aw) / 3, seat - 5, x + aw + (L - 2 * aw) / 3, seat + 1, 0.6, 'rgba(0,0,0,.12)');
+    D.line(x + aw + 2 * (L - 2 * aw) / 3, seat - 5, x + aw + 2 * (L - 2 * aw) / 3, seat + 1, 0.6, 'rgba(0,0,0,.12)');   // seat cushions
+    D.rect(x + 2, seat + 1, L - 4, F - 5 - seat - 1, K.sofa, 2);                                                       // base
+    D.rect(x, arm, aw, F - 5 - arm, K.sofa, 4); D.rect(x + L - aw, arm, aw, F - 5 - arm, K.sofa, 4);                       // armrests
+    D.rect(x, arm, aw, 4, 'rgba(255,255,255,.18)', 3); D.rect(x + L - aw, arm, aw, 4, 'rgba(255,255,255,.18)', 3);
+    D.rect(x + 8, F - 5, 4, 5, K.sofaLeg, 1); D.rect(x + L - 12, F - 5, 4, 5, K.sofaLeg, 1);
+    return { x, L, seat, arm, aw };
+  };
+  D.pillow = (x, y) => { D.g.fillStyle = '#F3EDE2'; D.g.beginPath(); D.g.ellipse(x, y, 9, 4.2, -0.1, 0, 7); D.g.fill(); D.line(x - 6, y - 1, x + 6, y - 2, 0.5, 'rgba(0,0,0,.08)'); };
   D.suitcase = function (x, y, open = 0) {   // y = bottom
     if (y >= 146) D.shadow(x + 12, y, 30);
     D.rect(x, y - 27, 24, 27, K.case, 3); D.rect(x, y - 27, 24, 4, 'rgba(255,255,255,.2)', 3);
@@ -139,13 +154,14 @@
     const knee = { x: H.x + 28 * Math.cos(p.thigh), y: H.y - 28 * Math.sin(p.thigh) };
     const foot = { x: knee.x + 29 * Math.cos(p.shin), y: knee.y - 29 * Math.sin(p.shin) };
     let fdx = p.face === 0 ? Math.cos(ha - Math.PI / 2) : p.face, fdy = p.face === 0 ? -Math.sin(ha - Math.PI / 2) : 0;
-    if (!p.look && p.lookPhone && p.phone > 0.05 && p.hand) p.look = p.hand;
+    if (!p.look && p.lookPhone && p.phone > 0.05) p.look = p.phoneHand === 2 ? p.hand2 : p.hand;
     if (p.look) { const lx = p.look.x - head.x, ly = p.look.y - head.y, ll = Math.hypot(lx, ly) || 1; fdx = lx / ll; fdy = ly / ll; }   // face turned to a point (the phone)
     const fwd = p.face === 0 ? (Math.cos(p.torso - Math.PI / 2) >= 0 ? 1 : -1) : p.face;   // which way the toes point
     if (foot.y > 140 && p.torso > 1.2 && p.torso < 1.95) D.shadow(H.x, 147, 28);
     const shoe = (f, k) => {
       const ang = Math.atan2(f.y - k.y, f.x - k.x) - Math.PI / 2 * fwd;
       g.save(); g.translate(f.x, f.y); g.rotate(ang);
+      if (p.socks) { g.fillStyle = '#E4E8EE'; g.beginPath(); g.roundRect(-2.4 * (fwd < 0 ? 2.4 : 1), -1.7, 8.5, 3.8, [2, 3, 2, 1.5]); g.fill(); g.restore(); return; }   // indoors: socks
       g.fillStyle = K.frame; g.beginPath(); g.roundRect(-2.6 * (fwd < 0 ? 2.6 : 1), -1.6, 10.5, 4.2, [2, 3, 2, 1]); g.fill();
       g.fillStyle = '#ffffff'; g.fillRect(-2.6 * (fwd < 0 ? 2.6 : 1), 1.8, 10.5, 0.9); g.restore();
     };
@@ -239,16 +255,17 @@
     D.disc(sh.x, sh.y, 3.6, K.shirt); D.disc(sh.x - 0.6 * sa, sh.y - 0.6 * ca, 3.0, 'rgba(255,255,255,.08)');   // the near shoulder cap
     if (p.hand2 !== undefined && p.front2) hand2 = arm(p.hand2, K.shirt, false, p.grip2);
     const hand = arm(p.hand, K.shirt, false, p.grip || (p.phone && p.hand));
-    if (p.phone && p.hand) {                    // phone in 3/4 view, screen tilted 20 deg towards the face
-      const toFace = Math.atan2(head.y - hand.y, head.x - hand.x);
+    const phH = p.phoneHand === 2 ? hand2 : hand;
+    if (p.phone && phH) {                       // phone in 3/4 view, screen tilted 20 deg towards the face
+      const hand = phH, toFace = Math.atan2(head.y - hand.y, head.x - hand.x);
       g.save(); g.translate(hand.x, hand.y); g.rotate(toFace + Math.PI / 2); g.transform(1, 0, Math.tan(0.35), 1, 0, 0);
       D.rect(-2.5, -4.5, 5, 9, K.phone, 1); D.rect(-1.9, -3.9, 3.8, 7.6, p.phone > 0.05 ? K.glow : '#3a404c', 0.6);
       if (p.phone > 0.05) { D.rect(-1.4, -3.2, 2.8, 1.4, 'rgba(255,255,255,.7)', 0.3); D.rect(-1.4, -1.2, 2.2, 0.6, 'rgba(255,255,255,.5)', 0.2); }
       g.restore();
       // fingers wrap the far edge, the thumb the near edge
-      g.fillStyle = K.skin; const ax = Math.cos(toFace), ay = Math.sin(toFace);
-      for (let i = 0; i < 3; i++) D.disc(hand.x + ax * 2.6 - ay * (i - 1) * 1.6, hand.y + ay * 2.6 + ax * (i - 1) * 1.6, 0.6, K.skin);
-      D.disc(hand.x - ax * 2.4, hand.y - ay * 2.4, 0.7, K.skin);
+      const sk = p.phoneHand === 2 ? '#D9A988' : K.skin, ax = Math.cos(toFace), ay = Math.sin(toFace);
+      for (let i = 0; i < 3; i++) D.disc(hand.x + ax * 2.6 - ay * (i - 1) * 1.6, hand.y + ay * 2.6 + ax * (i - 1) * 1.6, 0.6, sk);
+      D.disc(hand.x - ax * 2.4, hand.y - ay * 2.4, 0.7, sk);
     }
     return { head, sh, hand, hand2, foot, knee };
   };
@@ -259,6 +276,14 @@
     const sh = { x: hipX + 27 * Math.cos(p.torso), y: hipY - 27 * Math.sin(p.torso) };
     p.hand = { x: sh.x - 6, y: sh.y - 22 };   // phone above the face: upper arm up from the shoulder, elbow bent a little towards the hips
     return p;
+  };
+  // Lying on the back on D.sofa3(x0), head on the left armrest (on a cushion), one knee up, socks. The FAR arm (behind the
+  // torso, darker) holds the phone above the face; the NEAR arm rests on the belly, the R1 on its index finger.
+  D.lyingSofa = (x0 = 40) => {
+    const hip = { x: x0 + 50, y: 114 }, torso = Math.PI - 0.22, ca = Math.cos(torso), sa = Math.sin(torso);
+    const sh = { x: hip.x + 27 * ca, y: hip.y - 27 * sa };
+    return { hip, torso, thigh: 0.45, shin: -0.4, face: 0, phone: 1, phoneHand: 2, lookPhone: true, socks: true,
+      hand2: { x: sh.x - 4, y: sh.y - 23 }, hand: { x: hip.x + 12 * ca - 6.5 * sa * 0 + 1, y: hip.y - 12 * sa - 8 } };
   };
   D.sitting = (hipX, hipY = 114) => ({ hip: { x: hipX, y: hipY }, torso: Math.PI / 2, thigh: 0, shin: -Math.PI / 2 + 0.12, face: 1 });
   D.standing = (x, y = 147) => ({ hip: { x, y: y - 58 }, torso: Math.PI / 2, thigh: -Math.PI / 2, shin: -Math.PI / 2, face: 1 });

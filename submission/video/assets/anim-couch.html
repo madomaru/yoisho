@@ -23,9 +23,9 @@ for (let i = 0; i < 16; i++) {
   ph.feed.appendChild(v); vids.push(v);
 }
 window.render = function (t) {
-  D.clear(); D.floor(); D.sofa(30, 190); D.suitcase(250, 147, 0);
+  D.clear(); D.floor(); const S = D.sofa3(40); D.pillow(S.x + 7, S.arm - 1); D.suitcase(190, 147, 0);
   const flick = D.ease((t % 1.1) / 0.35);                 // one flick of the thumb per video
-  const p = D.lying(150, 117); p.hand = { x: p.hand.x, y: p.hand.y - 2 * Math.sin(Math.PI * flick) }; p.torso += 0.01 * Math.sin(t * 1.5);
+  const p = D.lyingSofa(40); p.hand2 = { x: p.hand2.x, y: p.hand2.y - 1.5 * Math.sin(Math.PI * flick) }; p.torso += 0.01 * Math.sin(t * 1.5);   // the far hand holds the phone; the thumb flicks
   D.person(p, t);
   D.present();
   const off = Math.floor(t / 1.1) + flick;

@@ -17,19 +17,21 @@ const WORDS = [[6.3, 'ugh'], [6.8, 'ugh I really have'], [7.4, 'ugh I really hav
 const T = { press: 3.4, say: 5.9, tap: 12.2 };   // the tap after "One tap sends them"
 window.render = function (t) {
   D.fx(t);
-  D.clear(); D.floor(); D.sofa(30, 190); D.suitcase(250, 147, 0, 0.3);
-  const p = D.lying(); p.phone = t < T.press - 0.2 ? 1 : 0.25;
-  p.hand2 = { x: 133, y: 108 }; p.front2 = true;        // the ring hand rests on the chest (near arm, elbow down to the seat)
+  D.clear(); D.floor(); const S = D.sofa3(40); D.pillow(S.x + 7, S.arm - 1); D.suitcase(190, 147, 0);
+  const p = D.lyingSofa(40); p.phone = t < T.press - 0.2 ? 1 : 0.25;   // far hand: the phone, lowered a little while he talks
+  if (t > T.press - 0.2) p.hand2 = { x: p.hand2.x + 4, y: p.hand2.y + 6 };
+  // near hand on the belly; the R1 is on its index finger and its own thumb works the ring
   const r = D.person(p, t);
-  D.ring(r.hand2.x, r.hand2.y);                       // the R1 ring
+  const RG = { x: r.hand.x, y: r.hand.y };
+  D.ring(RG.x, RG.y);                                 // the R1 ring
   const pk = (t - T.press) / 0.7;                         // long press: dots fill around the ring
-  if (pk > 0 && pk < 1.6) for (let i = 0; i < 12; i++) if (i / 12 < Math.min(1, pk)) D.star(134 + 9 * Math.cos(i / 12 * 6.283 - 1.57), 108 + 9 * Math.sin(i / 12 * 6.283 - 1.57), '·', 0.85);
-  D.tapRing(134, 108, t, T.tap);
+  if (pk > 0 && pk < 1.6) for (let i = 0; i < 12; i++) if (i / 12 < Math.min(1, pk)) D.star(RG.x + 9 * Math.cos(i / 12 * 6.283 - 1.57), RG.y + 9 * Math.sin(i / 12 * 6.283 - 1.57), '·', 0.85);
+  D.tapRing(RG.x, RG.y, t, T.tap);
   const cu = D.closeup(t, [{ at: T.press, kind: 'hold', dur: 0.9 }, { at: T.tap, kind: 'tap' }]);
   D.present();
   lab.style.opacity = 0; if (false) lab.style.opacity = (t > T.press - 0.1 && t < T.press + 1.2) || (t > T.tap - 0.1 && t < T.tap + 0.9) ? 1 : 0;
   lab.textContent = t < T.say ? 'hold the ring' : 'tap the ring';
-  lab.style.left = (D.sx(134) - 60) + 'px'; lab.style.top = (D.sy(108) + 70) + 'px';
+  lab.style.left = (D.sx(RG.x) - 60) + 'px'; lab.style.top = (D.sy(RG.y) + 70) + 'px';
   let s, w = ''; WORDS.forEach(([a, x]) => { if (t >= a) w = x; });
   if (t < T.press + 0.7) s = D.screen.idle();
   else if (t < T.tap + 0.65) s = D.screen.listening(w, t);       // held still during the close-up
@@ -37,7 +39,7 @@ window.render = function (t) {
   else s = D.screen.thinking(TITLE, t);
   hud.set(s);
   bub.el.style.fontSize = '28px'; bub.el.style.filter = 'opacity(.88)'; bub.el.style.setProperty('--tail', (D.sx(r.head.x) - 260) + 'px');
-  bub.at(260, D.sy(r.head.y) - 170, t, T.say, 2.3);
+  bub.at(260, D.sy(r.head.y) - 235, t, T.say, 2.3);   // above the raised phone
 };
 
 DOT.loop();
