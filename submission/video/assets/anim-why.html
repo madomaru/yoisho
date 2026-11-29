@@ -16,14 +16,17 @@ const hud = D.hudPanel(stage);
 const card = document.createElement('div');
 card.style.cssText = 'position:absolute;left:740px;top:90px;width:440px;height:740px;border-radius:36px;background:#fff;box-shadow:0 18px 44px rgba(30,40,62,.22);overflow:hidden';
 stage.appendChild(card);
-const ph = D.phoneDOM(card, 60, 30, 300, '21:08'), phone = card, pt = ph.pt;
+// a lock screen: the carrier name on the status bar, the time in the big clock
+const ph = D.phoneDOM(card, 60, 30, 300, 'Carrier'), phone = card, pt = ph.pt;
 ph.el.style.boxShadow = 'none';
 ph.feed.style.background = 'linear-gradient(170deg,#5E8FCB,#C77DA6 60%,#E8A07A)';
 ph.feed.innerHTML = `<div style="position:absolute;left:0;right:0;top:${78 * pt}px;text-align:center;color:#fff;font:600 ${20 * pt}px -apple-system,sans-serif;opacity:.9">Sunday, November 29</div>
-  <div style="position:absolute;left:0;right:0;top:${98 * pt}px;text-align:center;color:#fff;font:700 ${92 * pt}px -apple-system,sans-serif;letter-spacing:${-2 * pt}px">21:08</div>`;
+  <div style="position:absolute;left:0;right:0;top:${98 * pt}px;text-align:center;color:#fff;font:700 ${92 * pt}px -apple-system,sans-serif;letter-spacing:${-2 * pt}px">21:08</div>
+  ${[42, 393 - 42 - 50].map(x => `<div style="position:absolute;left:${x * pt}px;bottom:${30 * pt}px;width:${50 * pt}px;height:${50 * pt}px;border-radius:50%;background:rgba(30,30,40,.35);display:flex;align-items:center;justify-content:center"><div style="width:${16 * pt}px;height:${20 * pt}px;border:${2.5 * pt}px solid #fff;border-radius:${4 * pt}px"></div></div>`).join('')}`;   // flashlight and camera buttons
 const BANS = [['MESSAGES', '3 new messages', 'Mina: are you coming?', '#34C759'], ['SHOP', 'Sale ends tonight!', 'Up to 50% off', '#FF2D55'], ['NEWS', 'You won’t believe what happened', 'Tap to read', '#FF3B30'], ['VIDEOS', 'Your next video starts in 3…', 'Autoplay', '#FF9F0A'], ['SOCIAL', '12 people liked your post', 'See who', '#5856D6']];
 const bans = BANS.map(([a, b, c, col]) => { const d = ph.ban.cloneNode(true); d.querySelector('.app').textContent = a; d.querySelector('.tt').textContent = b; d.querySelector('.bd').textContent = c; d.querySelector('.ic').style.background = col;
-  d.style.top = 'auto'; d.style.bottom = (34 * pt) + 'px'; ph.ban.parentNode.appendChild(d); return d; });
+  // the stack sits above the flashlight and camera buttons
+  d.style.top = 'auto'; d.style.bottom = (96 * pt) + 'px'; ph.ban.parentNode.appendChild(d); return d; });
 window.render = function (t) {
   D.fx(t);
   D.clear();

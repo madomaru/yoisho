@@ -42,7 +42,7 @@ for (let i = 0; i < 8; i++) {
 // the pointer from the phone in his hand to the call-out
 const ptr = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 ptr.setAttribute('width', 1920); ptr.setAttribute('height', 1080); ptr.style.cssText = 'position:absolute;inset:0;z-index:1;pointer-events:none';
-ptr.innerHTML = '<path id="pl" fill="rgba(255,255,255,.55)" stroke="rgba(36,50,74,.25)" stroke-width="1.5"/><circle id="pc" r="16" fill="none" stroke="#fff" stroke-width="4"/>';
+ptr.innerHTML = '<path id="pl" fill="rgba(255,255,255,.55)" stroke="rgba(36,50,74,.25)" stroke-width="1.5"/>';
 stage.appendChild(ptr);
 window.render = function (t) {
   D.clear(); D.floor(); D.livingRoom(40); const S = D.sofa3(40);
@@ -64,7 +64,6 @@ window.render = function (t) {
   // pointer: a soft wedge from his phone to the call-out's left edge
   const hx = D.sx(r.hand2 ? r.hand2.x : 0), hy = D.sy(r.hand2 ? r.hand2.y - 4 : 0);
   ptr.querySelector('#pl').setAttribute('d', `M ${hx} ${hy} L 1352 200 L 1352 360 Z`);
-  const c = ptr.querySelector('#pc'); c.setAttribute('cx', hx); c.setAttribute('cy', hy);
 };
 
 DOT.loop();

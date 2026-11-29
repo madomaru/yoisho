@@ -19,16 +19,16 @@ head.style.cssText = 'position:absolute;inset:0;z-index:8;background:#F4F6FA;dis
 head.innerHTML = '<div style="font-size:96px;font-weight:700;letter-spacing:-1px">Once you\'ve started,</div><div style="font-size:96px;font-weight:700;letter-spacing:-1px">the rest just follows.</div><div style="width:120px;height:8px;border-radius:4px;background:#E98A43;margin-top:40px"></div>';
 stage.appendChild(head);
 const side = document.createElement('div'); side.className = 'note';
-side.classList.add('cue'); side.style.cssText += 'left:1000px;top:610px;width:860px;box-sizing:border-box;font-size:30px;line-height:1.4;color:#24324A;z-index:6';   // below the glasses view, clear of it
+side.classList.add('cue'); side.style.cssText += 'left:1000px;top:610px;width:880px;box-sizing:border-box;font-size:36px;line-height:1.4;color:#24324A;z-index:6';   // below the glasses view, clear of it
 side.innerHTML = '<b>Want more help?</b> Tap for one more step.<br><span style="color:#5B6B80">Leave it, and the glasses clear after a minute.</span>';
 stage.appendChild(side);
 window.render = function (t) {
   D.fx(t, { big: [[CUT, CUT + ROLL + 0.3, 1]] });
   D.clear(); D.floor();
   const inK = D.seg(t, 0.2, 1.2);
-  D.caseOpen(132, 147, 1, inK >= 1 ? 2 : 1);   // the case open like a clamshell, in front of his front foot
+  D.caseOpen(144, 147, 1, inK >= 1 ? 2 : 1);   // the case open like a clamshell, in front of his front foot
   const p = D.kneeling(112, 0.85);
-  const put = { x: D.lerp(132, 146, inK), y: D.lerp(124, 130, inK) }, rest = { x: 136, y: 126 };
+  const put = { x: D.lerp(142, 154, inK), y: D.lerp(122, 129, inK) }, rest = { x: 140, y: 120 };
   p.hand = { x: D.lerp(put.x, rest.x, D.seg(t, 1.25, 1.55)), y: D.lerp(put.y, rest.y, D.seg(t, 1.25, 1.55)) };
   const r = D.person(p, t);
   if (inK < 1) D.rect(r.hand.x - 4, r.hand.y - 3, 9, 4, '#5DA6E8', 1);

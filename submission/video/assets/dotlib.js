@@ -138,6 +138,7 @@
     D.rect(x, y - 34, 25, 34, K.case, 3); D.rect(x, y - 34, 25, 4, 'rgba(255,255,255,.2)', 3);
     D.line(x + 8.5, y - 31, x + 8.5, y - 3, 1, K.caseDark); D.line(x + 16.5, y - 31, x + 16.5, y - 3, 1, K.caseDark);
     D.line(x + 0.6, y - 17, x + 24.4, y - 17, 0.5, 'rgba(0,0,0,.18)');   // the zip seam between the two shells
+    D.line(x - 1.2, y - 23, x - 1.2, y - 13, 1.3, K.caseHandle); D.line(x - 1.2, y - 23, x, y - 23, 1.3, K.caseHandle); D.line(x - 1.2, y - 13, x, y - 13, 1.3, K.caseHandle);   // side carry handle
     if (open <= 0) { D.line(x + 8, y - 34, x + 8, y - 37.5, 1.4, K.caseHandle); D.line(x + 17, y - 34, x + 17, y - 37.5, 1.4, K.caseHandle); D.line(x + 8, y - 37.5, x + 17, y - 37.5, 1.4, K.caseHandle); }
   };
   // the same cabin case lying flat and opened like a clamshell: base half 34 long x 7 deep, the lid half on a hinge at
@@ -155,7 +156,6 @@
     D.rect(x + 1.5, y - 7, 31, 1.6, '#3A3F4B', 0.6);                       // the open rim / lining
     const SH = ['#5DA6E8', '#F2D06B', '#E86A7A', '#9DD38A'];
     if (items) for (let i = 0; i < items; i++) D.rect(x + 2.5 + i * 7.5, y - 9.2, 7, 3, SH[i % 4], 1);
-    D.disc(x + 31.5, y - 0.8, 1.3, '#3A3F4B'); D.disc(x + 31.5, y - 5.6, 1.3, '#3A3F4B');   // wheels on the short end
   };
 
   // ---- the person (side view) ----
@@ -328,12 +328,13 @@
       const hand = phH, toFace = Math.atan2(head.y - hand.y, head.x - hand.x);
       const sk = p.phoneHand === 2 ? '#D9A988' : K.skin, nl = p.phoneHand === 2 ? '#E9C3AE' : '#F8DDCB';
       D.disc(hand.x, hand.y + 0.4, 2.4, sk);                                        // palm, behind
-      g.save(); g.translate(hand.x, hand.y); g.rotate(toFace + Math.PI / 2); g.transform(1, 0, Math.tan(0.35), 1, 0, 0);
-      g.fillStyle = sk; g.beginPath(); g.ellipse(-2.7, 0.6, 0.9, 1.3, 0, 0, 7); g.fill();   // thumb tip, behind the far edge
-      D.rect(-2.5, -4.5, 5, 9, K.phone, 1); D.rect(-1.9, -3.9, 3.8, 7.6, p.phone > 0.05 ? K.glow : '#3a404c', 0.6);
-      if (p.phone > 0.05) { D.rect(-1.4, -3.2, 2.8, 1.4, 'rgba(255,255,255,.7)', 0.3); D.rect(-1.4, -1.2, 2.2, 0.6, 'rgba(255,255,255,.5)', 0.2); }
+      g.save(); g.translate(hand.x, hand.y); g.rotate(toFace + Math.PI / 2);
+      g.fillStyle = sk; g.beginPath(); g.ellipse(-2.7, 0.2, 0.9, 1.3, 0, 0, 7); g.fill();   // thumb tip, behind the far edge
+      // we see the phone's back and edge (the screen faces his eyes, away from the camera), with a faint glow on its rim
+      D.rect(-2.5, -4.5, 5, 9, K.phone, 1); D.rect(-2.0, -4.0, 4.0, 8.0, '#4A505C', 0.8); D.disc(-1.0, -2.9, 0.75, '#2A2F39');   // back panel, camera
+      if (p.phone > 0.05) { g.strokeStyle = 'rgba(158,211,255,.55)'; g.lineWidth = 0.35; g.beginPath(); g.roundRect(-2.5, -4.5, 5, 9, 1); g.stroke(); }
       for (let i = 0; i < 4; i++) {                                                   // index .. little finger along the near edge
-        const fy = -1.9 + i * 1.25, sz = 1 - i * 0.08;
+        const fy = -1.55 + i * 1.05, sz = 1 - i * 0.08;   // index .. little, centred on the edge
         g.fillStyle = sk; g.beginPath(); g.ellipse(2.4, fy, 1.05 * sz, 0.62 * sz, 0, 0, 7); g.fill();
         g.fillStyle = nl; g.beginPath(); g.ellipse(2.75, fy, 0.42 * sz, 0.36 * sz, 0, 0, 7); g.fill();
       }
@@ -362,7 +363,7 @@
   // kneeling on one knee: the near (back) knee on the floor with the shin flat behind and the toes tucked; the far
   // (front) leg with the knee up and the foot flat under it (thigh foreshortened: the knee comes towards the camera)
   D.kneeling = (x, lean = 0.6) => ({ hip: { x, y: 117.5 }, torso: Math.PI / 2 - lean, face: 1, socks: true,
-    thigh: -Math.PI / 2, shin: Math.PI, thigh2: 0, thigh2Len: 15, shin2: -Math.PI / 2 });
+    thigh: -Math.PI / 2, shin: Math.PI, thigh2: 0, thigh2Len: 26, shin2: -Math.PI / 2 });   // front thigh level to the knee, shin straight down
   D.sitting = (hipX, hipY = 114) => ({ hip: { x: hipX, y: hipY }, torso: Math.PI / 2, thigh: 0, shin: -Math.PI / 2 + 0.12, face: 1 });
   D.standing = (x, y = 147) => ({ hip: { x, y: y - 58 }, torso: Math.PI / 2, thigh: -Math.PI / 2, shin: -Math.PI / 2, face: 1 });
   // walk cycle at x. phase should follow distance walked (about 20 dots per step) so the feet don't slide;
@@ -417,6 +418,7 @@
     <path d="M-40 405 C 160 415 330 440 470 462 L 470 628 C 330 650 160 665 -40 680 Z" fill="url(#cuArm)"/>
     <path d="M-40 612 C 160 600 330 600 470 600 L 470 628 C 330 650 160 665 -40 680 Z" fill="${SK2}" opacity=".55"/>
   </g>
+  <g id="cuHandle" style="display:none"><rect x="620" y="626" width="420" height="30" rx="15" fill="#3A3F4B"/><rect x="626" y="630" width="408" height="7" rx="3" fill="#6E7682"/><rect x="650" y="656" width="20" height="500" fill="#5B6578"/><rect x="990" y="656" width="20" height="500" fill="#5B6578"/></g>
   <!-- curled middle / ring / little fingers, tucked under the index, tips hidden in the palm; knuckle bumps -->
   <g stroke-linecap="round" fill="none">
     <path d="M700 640 C 760 655 820 668 862 690" stroke="${SK}" stroke-width="54"/>
@@ -462,12 +464,13 @@
     if (!D._cu) {
       const w = document.createElement('div'); w.style.cssText = 'position:absolute;inset:0;z-index:3;display:none'; w.innerHTML = HAND_SVG; stage.appendChild(w);
       const l = document.createElement('div'); l.className = 'note cue'; l.style.cssText += 'left:140px;top:170px;font-size:44px;font-weight:700;z-index:3;display:none'; stage.appendChild(l);
-      D._cu = { w, l, path: w.querySelector('#cuThumbPath'), nail: w.querySelector('#cuThumbNail'), crease: w.querySelector('#cuThumbCrease'), fx: w.querySelector('#cuFx') };
+      D._cu = { w, l, handle: w.querySelector('#cuHandle'), path: w.querySelector('#cuThumbPath'), nail: w.querySelector('#cuThumbNail'), crease: w.querySelector('#cuThumbCrease'), fx: w.querySelector('#cuFx') };
     }
     const C = D._cu;
     const e = evs.find(x => { const [a, b] = D.closeupWindow(x); return t >= a && t < b; });
     C.w.style.display = e ? 'block' : 'none'; C.l.style.display = e ? 'block' : 'none';
     if (!e) return false;
+    C.handle.style.display = e.handle ? 'block' : 'none';   // hands full: the curled fingers hold the suitcase handle
     let d = 0, slide = 0;
     if (e.kind === 'tap') { const u = t - e.at; d = u < -0.06 ? 0 : u < 0 ? D.ease((u + 0.06) / 0.06) : u < 0.15 ? 1 : 1 - D.ease((u - 0.15) / 0.1); }   // drop 0.06 s, held 0.15 s (flattened), release 0.1 s
     if (e.kind === 'hold') d = D.ease((t - (e.at - 0.2)) / 0.2) * (1 - D.ease((t - (e.at + (e.dur || 0.8))) / 0.2));
@@ -475,7 +478,7 @@
     // thumb: from the side of the hand (by the wrist) arching over the index, its pad landing on the ring's front face.
     // A tap moves the tip 5 px down and back up; a hold keeps it pressed; a swipe slides it along the ring.
     // at rest the pad just touches the ring's top edge; the thumb starts well inside the hand (no wedge at its base)
-    const T0 = { x: 896 + 40 * slide, y: 431 + 7 * d }, B0 = { x: 600, y: 520 }, Q0 = { x: 735, y: 392 };
+    const T0 = { x: 896, y: 431 + 7 * d + 22 * slide }, B0 = { x: 600, y: 520 }, Q0 = { x: 735, y: 392 };
     const at = (u) => ({ x: (1 - u) * (1 - u) * B0.x + 2 * u * (1 - u) * Q0.x + u * u * T0.x, y: (1 - u) * (1 - u) * B0.y + 2 * u * (1 - u) * Q0.y + u * u * T0.y });
     const L = [], R2 = [];   // the two sides of the thumb (the pad spreads a little when pressed)
     for (let i = 0; i <= 16; i++) { const u = i / 16, a1 = at(Math.max(0, u - 0.01)), a2 = at(Math.min(1, u + 0.01)), dx = a2.x - a1.x, dy = a2.y - a1.y, l = Math.hypot(dx, dy) || 1;
@@ -495,7 +498,7 @@
     if (e.kind === 'tap') { const k = (t - e.at) / 0.45; if (k > 0 && k < 1) [0, 0.3].forEach(o => { const q = k - o; if (q > 0) fx += `<circle cx="${cx}" cy="${cy}" r="${24 + 110 * q}" stroke-width="7" opacity="${(1 - q).toFixed(2)}"/>`; }); }
     if (e.kind === 'hold') { const k = D.clamp((t - e.at) / (e.dur || 0.8)); if (k > 0.03) { const a = -Math.PI / 2 + 6.283 * k, r = 92;
       fx += `<path d="M ${cx} ${cy - r} A ${r} ${r} 0 ${k > 0.5 ? 1 : 0} 1 ${cx + r * Math.cos(a)} ${cy + r * Math.sin(a)}" stroke-width="10"/>`; } }
-    if (e.kind === 'swipe' && slide > 0.05) fx += `<path d="M 900 380 L 1040 380 M 1010 356 L 1044 380 L 1010 404" stroke-width="9" opacity="${Math.min(1, slide * 2).toFixed(2)}"/>`;
+    if (e.kind === 'swipe' && slide > 0.05) fx += `<path d="M 960 420 L 960 540 M 936 512 L 960 544 L 984 512" stroke-width="9" opacity="${Math.min(1, slide * 2).toFixed(2)}"/>`;   // down the ring's face, as the thumb moves
     C.fx.innerHTML = fx;
     C.l.textContent = e.kind === 'tap' ? 'tap the ring' : e.kind === 'hold' ? 'press and hold the ring, then talk' : 'scroll down on the ring';
     return true;
@@ -600,7 +603,7 @@
 // 38 pt app icon, 15 pt semibold title and 15 pt body; status bar text 17 pt semibold.
 (function () {
   const D = window.DOT;
-  D.phoneDOM = function (stage, left, top, w, time = '11:42') {
+  D.phoneDOM = function (stage, left, top, w, time = '11:42') {   // time: the status-bar text (a carrier name on a lock screen)
     const pt = w / 393, h = Math.round(w * 2.17);
     const ph = document.createElement('div');
     ph.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${w + 14 * pt * 2}px;height:${h + 14 * pt * 2}px;border-radius:${68 * pt}px;background:#1d2129;box-shadow:0 ${20 * pt}px ${44 * pt}px rgba(30,40,62,.28)`;

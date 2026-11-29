@@ -68,7 +68,7 @@ window.render = function (t) {
     D.g.translate(KO, 0);
     D.rect(205, 92, 68, 55, '#C9D3DF', 2); D.rect(203, 90, 72, 3.5, '#A9B6C6', 1.5);           // cabinet and worktop (clear of the glasses view)
     D.line(239, 96, 239, 145, 0.6, 'rgba(0,0,0,.12)');
-    D.rect(208, 90, 22, 2.2, '#5E6B7E', 1);                                                   // the basin opening in the worktop
+    D.rect(208, 90, 22, 2.2, '#5E6B7E', 1); D.rect(207, 89.2, 24, 1.0, '#7A8596', 0.4); D.rect(209, 92.2, 20, 3.0, '#4A5566', 1.5);   // the sunken basin: rim, opening, the bowl below the worktop
     for (let k = 0; k < 3; k++) D.rect(210 + k * 1.5, 88.6 - k * 1.2, 16, 1.4, ['#FFFFFF', '#F2D06B', '#FFFFFF'][k], 0.6);   // plates in the basin
     D.line(232, 90, 232, 72, 2.2, '#8C97A8'); D.line(232, 72, 222, 72, 2.2, '#8C97A8'); D.line(222, 72, 222, 75, 1.8, '#8C97A8');   // tap
     const hk = D.ease((u - ACT[0] - 0.3) / 0.4);

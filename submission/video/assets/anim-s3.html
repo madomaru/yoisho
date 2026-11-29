@@ -23,7 +23,7 @@ window.DURATION = 18.6;
 const R = window.IMU_REAL;
 const hud = D.hudPanel(stage);
 const bub = D.bubble(stage, 'Yoisho!');
-const T = { countAt: 2.0, sitUpAt: 5.0, niceAt: 10.35 };
+const T = { countAt: 2.0, sitUpAt: 5.0, niceAt: 10.35 }, SPOT = 12;
 // the smoothed real line leaves "lying" about 2.9 s before detection and is above 0.75 from 2.1 s before it
 T.riseFrom = T.niceAt - 3.55; T.riseTo = T.niceAt - 2.15; T.sayAt = T.riseFrom - 0.1;   // about 1.4 s, upright when the real hold starts
 T.graph = [13.1, 18.6];   // the graph is shown after the event, alone and large, over the dimmed room
@@ -128,14 +128,20 @@ window.render = function (t) {
   const held = p.hand;
   // the phone already lies on the cushion (he put it down in scene 05); the far (left) hand rests on the belly, then the thigh
   const lie2 = { x: p.hip.x - 4, y: p.hip.y - 7 }, rest2 = { x: p.hip.x + 7, y: p.hip.y - 4 };
-  const off2 = D.ease(D.clamp((kk - 0.25) / 0.4));   // the left hand moves to the thigh as the torso comes up (keeps the shoulder in range)
-  p.hand2 = { x: D.lerp(lie2.x, rest2.x, off2), y: D.lerp(lie2.y, rest2.y, off2) };
+  // the left hand takes the phone off his chest just before he sits up, holds it as he comes up, and lays it on the
+  // seat just in front of his hip (on the knee side), then rests on the thigh; the phone never moves on its own
+  const chest = { x: p.hip.x - 15, y: 116 - 12.5 }, seatSpot = { x: p.hip.x + SPOT, y: 118.6 };
+  const reach = D.ease(D.clamp((t - (T.riseFrom - 0.5)) / 0.4)), carry = D.ease(D.clamp((kk - 0.08) / 0.8));
+  const off2 = D.ease(D.clamp((t - T.riseTo - 0.15) / 0.4));
+  const ph2 = { x: D.lerp(chest.x, seatSpot.x, carry), y: D.lerp(chest.y, seatSpot.y, carry) - 6 * Math.sin(Math.PI * carry) };
+  const grab = { x: ph2.x, y: ph2.y - 1 };
+  const h2 = reach < 1 ? { x: D.lerp(lie2.x, grab.x, reach), y: D.lerp(lie2.y, grab.y, reach) } : grab;
+  p.hand2 = { x: D.lerp(h2.x, rest2.x, off2), y: D.lerp(h2.y, rest2.y, off2) };
 
   p.hand = { x: D.lerp(D.lerp(held.x, cushion.x, plant), thigh.x, off), y: D.lerp(D.lerp(held.y, cushion.y, plant), thigh.y, off) };
   p.phone = 0;
   const r = D.person(p, t);
-  { const sl = D.ease(D.clamp((t - T.riseFrom - 0.2) / 0.5)), sx0 = p.hip.x - 15, sy0 = 116 - 12.5;   // the phone slides off his chest onto the seat as he sits up
-    D.phoneDown(D.lerp(sx0, p.hip.x - 15, sl), D.lerp(sy0, 118.6, sl)); }
+  D.phoneDown(ph2.x, ph2.y);   // carried by his left hand (no sliding on its own), left in front of the hip
   if (t > T.holdFrom && t < T.niceAt) {   // the detector's 2 s hold, as a ring of dots filling around the head
     const h = (t - T.holdFrom) / (T.niceAt - T.holdFrom);
     for (let i = 0; i < 12; i++) if (i / 12 < h) D.star(r.head.x + 15 * Math.cos(i / 12 * 6.283 - 1.57), r.head.y + 15 * Math.sin(i / 12 * 6.283 - 1.57), '·', 0.85);

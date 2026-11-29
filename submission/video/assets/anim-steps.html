@@ -32,7 +32,9 @@ window.render = function (t) {
   const pullK = D.ease((t - T.pull) / (T.pulled - T.pull));
   const wxPull = D.lerp(172, 146, pullK), kn = D.ease((t - T.kneel) / 0.6), creep = D.ease((t - T.unzip + 0.4) / 0.4);
   // steps back, then kneels (wx 140: the front foot stays in front of the case); later shuffles forward to unzip it
-  const wx = t < T.walk ? D.lerp(100, 172, D.seg(t, 0.2, T.walk)) : D.lerp(D.lerp(wxPull, 140, kn), 160, creep);
+  const tipK = D.ease((t - T.tip) / (T.tipped - T.tip));
+  // kneels at wx 132 (front foot clear of the case), knee-walks forward while pushing the case over, a bit more to unzip
+  const wx = t < T.walk ? D.lerp(100, 172, D.seg(t, 0.2, T.walk)) : D.lerp(D.lerp(D.lerp(wxPull, 132, kn), 150, tipK), 156, creep);
   const cx = t < T.pull ? 198 : D.lerp(172, 146, Math.min(1, pullK)) + 16;   // stays where it was pulled to
   const handle = D.ease((t - 9.45) / 0.3);
   if (t < T.pull) suitcase(cx, handle);
@@ -60,29 +62,30 @@ window.render = function (t) {
   // both hands go to the case's top; then the right palm guides the top edge as the case pivots on its far wheel corner
   const tip = D.ease((t - T.tip) / (T.tipped - T.tip));
   if (t >= T.kneel) {
-    const kp = D.kneeling(wx, D.lerp(0.75, 1.0, creep));
+    const kp = D.kneeling(wx, D.lerp(D.lerp(0.75, 1.1, tipK), 1.15, creep));
     p.hip = { x: wx, y: D.lerp(89, kp.hip.y, kn) }; p.face = 1;
     p.thigh = -Math.PI / 2; p.shin = D.lerp(-Math.PI / 2, -Math.PI, kn);          // the shin folds back, never through the front
-    p.thigh2 = D.lerp(-Math.PI / 2, 0, kn); p.thigh2Len = D.lerp(28, 15, kn); p.shin2 = -Math.PI / 2;
+    p.thigh2 = D.lerp(-Math.PI / 2, 0, kn); p.thigh2Len = D.lerp(28, 26, kn); p.shin2 = -Math.PI / 2;
     p.torso = D.lerp(Math.PI / 2, kp.torso, kn);
     const c0 = { x: cx + 25, y: 147 }, q = { x: cx - c0.x, y: 111 - c0.y }, th = Math.PI / 2 * tip;
     const corner = { x: c0.x + q.x * Math.cos(th) - q.y * Math.sin(th), y: c0.y + q.x * Math.sin(th) + q.y * Math.cos(th) };
     const onTop = { x: cx + 4, y: 112 };
     let hp = { x: D.lerp(wx + 10, onTop.x, kn), y: D.lerp(110, onTop.y, kn) };
-    if (t >= T.tip - 0.1) hp = corner;                                            // the palm rides the top edge down
-    if (t > T.tipped) hp = { x: cx + 27, y: 132 };                                // and rests on the laid-down case
-    if (t > T.unzip) { const z = D.ease((t - T.unzip) / 0.7) * (1 - D.ease((t - T.tap4 + 0.2) / 0.2)); hp = { x: cx + 27 + 22 * z, y: 132 }; }   // runs the zip along the top
+    // the palm rides the top edge down to about 55 deg, lets go, and the arm follows the case down to rest on it
+    const relK = Math.PI / 2 * tip > 0.96 ? 1 : 0, c55 = { x: c0.x + q.x * Math.cos(0.96) - q.y * Math.sin(0.96), y: c0.y + q.x * Math.sin(0.96) + q.y * Math.cos(0.96) };
+    if (t >= T.tip - 0.1) hp = relK ? { x: D.lerp(c55.x, cx + 30, D.ease((t - T.tip - 0.55) / 0.35)), y: D.lerp(c55.y, 121, D.ease((t - T.tip - 0.55) / 0.35)) } : corner;
+    if (t > T.tipped) hp = { x: cx + 30, y: 121 };                                // rests on the upward face of the case
+    if (t > T.unzip) { const z = D.ease((t - T.unzip) / 0.7) * (1 - D.ease((t - T.tap4 + 0.2) / 0.2)); hp = { x: cx + 30 + 12 * z, y: 121 }; }   // runs the zip along it
     p.hand = hp;
-    p.hand2 = t < T.tip ? { x: D.lerp(wx + 6, cx + 8, kn), y: D.lerp(112, 113, kn) } : { x: wx + 9, y: kp.hip.y - 3 };   // left hand on the case, then on the knee
+    p.hand2 = t < T.tip ? { x: D.lerp(wx + 6, cx + 8, kn), y: D.lerp(112, 113, kn) } : { x: wx + 24, y: kp.hip.y - 2 };   // left hand on the case, then on the front knee (elbow by the torso)
   }
   if (t >= T.pull) {
     // the handle retracts over 6 frames as he lets go; the case pivots on its far bottom (wheel) corner, which stays on
     // the floor; once down it settles into the lying case (34 x 14, shut)
     const hd = t < T.kneel ? 1 : 1 - D.clamp((t - T.kneel) / 0.2);
-    const flatK = D.clamp((t - T.tipped) / 0.2);
-    if (flatK < 1) { D.g.save(); D.g.globalAlpha = 1 - flatK; D.g.translate(cx + 25, 147); D.g.rotate(Math.PI / 2 * tip); D.g.translate(-(cx + 25), -147);
-      suitcase(cx, hd, tip > 0); D.g.restore(); }
-    if (flatK > 0) { D.g.save(); D.g.globalAlpha = flatK; D.caseOpen(cx + 25, 147, 0); D.g.restore(); }
+    // one object throughout: it lies on its side afterwards, same length and thickness, the side carry handle facing up
+    D.g.save(); D.g.translate(cx + 25, 147); D.g.rotate(Math.PI / 2 * tip); D.g.translate(-(cx + 25), -147);
+    suitcase(cx, hd, tip > 0); D.g.restore();
     if (tip > 0) D.shadow(cx + 25 + 17 * tip, 147, 36);
   }
   const r = D.person(p, t);
@@ -90,7 +93,7 @@ window.render = function (t) {
   D.tapRing(r.hand.x, r.hand.y, t, T.tap3);          // the in-between tap stays in the room (no close-up)
   D.tapRing(r.hand.x, r.hand.y, t, T.tap4);          // unzipped: tap (in the room, with the ripple)
   D.g.restore();
-  D.closeup(t, [{ at: T.tap1, kind: 'tap' }, { at: T.tap2, kind: 'tap' }, { at: T.swipe, kind: 'swipe' }]);
+  D.closeup(t, [{ at: T.tap1, kind: 'tap' }, { at: T.tap2, kind: 'tap', handle: true }, { at: T.swipe, kind: 'swipe' }]);
   D.present();
   const step = (n, txt, sub) => D.screen.step(TITLE, n, txt, sub);
   let s;
