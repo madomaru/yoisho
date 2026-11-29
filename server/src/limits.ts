@@ -1,9 +1,24 @@
 // Line-length limits (docs/interfaces.md §1) and helpers for language detection / trimming.
 import type { Lang } from './types.ts'
 
-export const LIMITS: Record<Lang, { text: number; title: number; why: number }> = {
+type Limits = Record<Lang, { text: number; title: number; why: number }>
+
+/** Lengths the prompt asks for (targets). Shorter is better on the glasses. */
+export const LIMITS: Limits = {
   en: { text: 30, title: 24, why: 34 },
   ja: { text: 16, title: 12, why: 17 },
+}
+
+/**
+ * Hard limits for the last-resort cut: what still fits one line on the glasses
+ * (app/src/ui/layouts.ts, CJK ≈ 20 px). The model often goes a few characters
+ * over the Japanese target, so these leave room instead of cutting mid-word.
+ * ja: step box 512 px (nudge 448 − "▶ ") → 21, header 340 → 17, sub 544 − "なぜ: " → 24.
+ * en is unchanged (its targets already fit).
+ */
+export const CLIP_LIMITS: Limits = {
+  en: LIMITS.en,
+  ja: { text: 21, title: 17, why: 24 },
 }
 
 const JA_RE = /[぀-ヿ㐀-鿿ｦ-ﾟ]/
@@ -21,7 +36,7 @@ export function clip(s: string, max: number, lang: Lang): string {
   else t = t.replace(/[。．.!！]+$/, '')
   const chars = [...t]
   if (chars.length <= max) return t
-  if (lang === 'ja') return chars.slice(0, max).join('')
+  if (lang === 'ja') return chars.slice(0, max - 1).join('') + '…'
   let cut = chars.slice(0, max + 1).join('')
   const sp = cut.lastIndexOf(' ')
   cut = sp > max * 0.5 ? cut.slice(0, sp) : chars.slice(0, max).join('')

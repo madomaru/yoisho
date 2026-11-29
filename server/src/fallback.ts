@@ -1,5 +1,5 @@
 // Fixed 5 steps per posture & language (N-04) and the canned "mock" plan used when no API key is set.
-import { clip, LIMITS } from './limits.ts'
+import { clip, CLIP_LIMITS } from './limits.ts'
 import type { Lang, Posture, Step, StepPlan } from './types.ts'
 
 export const SIT_UP: Record<Lang, string> = { en: 'Sit up', ja: '起き上がる' }
@@ -62,7 +62,7 @@ export function fallbackTitle(task: string, lang: Lang): string {
       ? t.replace(/^(i\s+(really\s+)?(need|have|want|should|must|gotta|ought)\s+(to\s+)?|i'?ll\s+|let'?s\s+)/i, '')
       : t.replace(/(しないと|しなきゃ|しなければ|したい|する)[。！!]*$/, '')
   const cap = lang === 'en' ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : cleaned
-  return clip(cap, LIMITS[lang].title, lang)
+  return clip(cap, CLIP_LIMITS[lang].title, lang)
 }
 
 export function fallbackPlan(task: string, posture: Posture, lang: Lang, source: 'fallback' | 'mock' = 'fallback'): StepPlan {

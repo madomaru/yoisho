@@ -7,7 +7,7 @@ import { createApp } from '../src/app.ts'
 import { resetBudget } from '../src/budget.ts'
 import { config, findEnvFile, parseEnv } from '../src/env.ts'
 import { fixedSteps, mockPlan } from '../src/fallback.ts'
-import { clip, detectLang, LIMITS } from '../src/limits.ts'
+import { clip, CLIP_LIMITS, detectLang } from '../src/limits.ts'
 import { normalizeSteps, parseRequest } from '../src/steps.ts'
 import { cleanTranscript, mockTranscript } from '../src/transcribe.ts'
 import type { Lang, Step } from '../src/types.ts'
@@ -27,10 +27,10 @@ function post(path: string, body: unknown, ct = 'application/json') {
 function assertStep(s: Step, lang: Lang) {
   assert.equal(typeof s.text, 'string')
   assert.ok(s.text.length > 0)
-  assert.ok([...s.text].length <= LIMITS[lang].text, `too long: ${s.text}`)
+  assert.ok([...s.text].length <= CLIP_LIMITS[lang].text, `too long: ${s.text}`)
   assert.ok(Array.isArray(s.smaller))
   assert.ok(s.smaller.length === 0 || (s.smaller.length >= 2 && s.smaller.length <= 3))
-  for (const x of s.smaller) assert.ok([...x].length <= LIMITS[lang].text, `too long: ${x}`)
+  for (const x of s.smaller) assert.ok([...x].length <= CLIP_LIMITS[lang].text, `too long: ${x}`)
 }
 
 beforeEach(() => {
@@ -100,7 +100,7 @@ describe('mock mode endpoints', () => {
     assert.equal(j.steps.length, 5)
     assert.equal(j.steps[0].text, '起き上がる')
     j.steps.forEach((s: Step) => assertStep(s, 'ja'))
-    assert.ok([...j.title].length <= LIMITS.ja.title)
+    assert.ok([...j.title].length <= CLIP_LIMITS.ja.title)
   })
 
   test('steps rest with doneSteps returns remaining count (min 1)', async () => {
@@ -185,7 +185,15 @@ describe('validation helpers', () => {
     const c = clip('Walk to the kitchen sink and look at the dishes', 30, 'en')
     assert.ok(c.length <= 30)
     assert.ok(!c.endsWith(' '))
-    assert.equal(clip('立ち上がって台所まで歩いて行ってお皿を見る', 16, 'ja').length, 16)
+    const j = clip('立ち上がって台所まで歩いて行ってお皿を見る', 16, 'ja')
+    assert.equal([...j].length, 16)
+    assert.ok(j.endsWith('…'), 'a Japanese cut is marked')
+  })
+  test('Japanese why a few characters over the target is kept whole', () => {
+    // eval-ja 2026-11-29: 「シンクがすっきりして気持ちが軽くなる」 (18) was cut at 17.
+    const why = 'シンクがすっきりして気持ちが軽くなる'
+    assert.equal(clip(why, CLIP_LIMITS.ja.why, 'ja'), why)
+    assert.equal(clip('洗い物を流しに全部まとめて置いておく', CLIP_LIMITS.ja.text, 'ja'), '洗い物を流しに全部まとめて置いておく')
   })
   test('normalizeSteps pads and enforces count', () => {
     const s = normalizeSteps([{ text: 'Stand up', smaller: [] }], { count: 5, lang: 'en', posture: 'upright' })

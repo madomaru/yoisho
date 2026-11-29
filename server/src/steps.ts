@@ -2,7 +2,7 @@
 import { BudgetExceeded } from './budget.ts'
 import { config } from './env.ts'
 import { estFor, fallbackPlan, fixedSteps, mockPlan, SIT_UP } from './fallback.ts'
-import { clip, detectLang, LIMITS } from './limits.ts'
+import { clip, CLIP_LIMITS, detectLang } from './limits.ts'
 import { chatJson, MODELS } from './openrouter.ts'
 import { FIRST_SCHEMA, REST_SCHEMA, firstSystemPrompt, systemPrompt, userPromptFirst, userPromptRest, type PromptInput } from './prompts.ts'
 import type { FirstResponse, Lang, Posture, RestResponse, Step, StepsRequest } from './types.ts'
@@ -45,11 +45,11 @@ const SIT_RE = /\b(sit|get|wake)\s+up\b|out of (bed|the couch)|起き上が|起�
 function cleanStep(x: unknown, lang: Lang): Step | null {
   if (!x || typeof x !== 'object') return null
   const o = x as Record<string, unknown>
-  const text = clip(typeof o.text === 'string' ? o.text : '', LIMITS[lang].text, lang)
+  const text = clip(typeof o.text === 'string' ? o.text : '', CLIP_LIMITS[lang].text, lang)
   if (!text) return null
   const smaller = (Array.isArray(o.smaller) ? o.smaller : [])
     .filter((v): v is string => typeof v === 'string')
-    .map((v) => clip(v, LIMITS[lang].text, lang))
+    .map((v) => clip(v, CLIP_LIMITS[lang].text, lang))
     .filter(Boolean)
     .slice(0, 3)
   const n = typeof o.estSec === 'number' && Number.isFinite(o.estSec) ? Math.round(o.estSec) : estFor(text)
@@ -77,7 +77,7 @@ export function normalizeSteps(
   const seen = new Set<string>()
   steps = steps.filter((s) => (seen.has(norm(s.text)) ? false : (seen.add(norm(s.text)), true)))
 
-  const head: Step[] = o.firstFixed ? [{ text: clip(o.firstFixed, LIMITS[o.lang].text, o.lang), smaller: [], estSec: estFor(o.firstFixed) }] : []
+  const head: Step[] = o.firstFixed ? [{ text: clip(o.firstFixed, CLIP_LIMITS[o.lang].text, o.lang), smaller: [], estSec: estFor(o.firstFixed) }] : []
   const need = o.count - head.length
   steps = steps.slice(0, Math.max(0, need))
   if (steps.length < need) {
@@ -141,7 +141,7 @@ function cannedRest(req: StepsRequest, lang: Lang, source: 'mock' | 'fallback'):
 }
 
 function cleanMeta(d: Record<string, unknown>, req: StepsRequest, lang: Lang) {
-  const L = LIMITS[lang]
+  const L = CLIP_LIMITS[lang]
   const fb = fallbackPlan(req.task, req.posture, lang)
   return {
     title: clip(typeof d.title === 'string' ? d.title : '', L.title, lang) || fb.title,
