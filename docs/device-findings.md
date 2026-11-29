@@ -35,7 +35,7 @@
 ## 2. 入力イベント
 
 - タップ・二度押し・長押し（LONG_PRESS_EVENT 9 と LONG_PRESS_RELEASE_EVENT 10）は `sysEvent` で届き、`eventSource` が付く（リング = 2）。長押しは押している間 10〜11 秒保っても、離した時のイベントがきちんと来た
-- 今回の入力はすべてリングから。テンプルからの入力（eventSource 1 と 3）は試していない
+- 今回の入力はすべてリングから。テンプルからの入力（eventSource 1 と 3）は試していない。操作はリングを想定する（ユーザー判断、16:35）ので、テンプルの確認はしない
 - 背面にしている間に素早く3回タップすると、「DOUBLE_CLICK のあと 0.5 秒で CLICK」と届いた。2回と1回に分けて受け取られる
 - 上下スワイプは `textEvent`（SCROLL_TOP_EVENT 1 と SCROLL_BOTTOM_EVENT 2）で届き、`eventSource` は付かない
 

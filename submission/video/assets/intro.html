@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Yoisho intro</title>
+<!--
+  Intro animation (about 6 s). Deterministic: tools/render.py calls window.render(t) for each frame.
+  Open in a browser to preview: it plays in real time when not driven by the renderer.
+  Every cry below was checked against a dictionary or reference before use (see ../../review-log.md, "Cries").
+-->
+<style>
+  html,body{margin:0;background:#050805}
+  #stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#050805;
+    font-family:"Helvetica Neue","Hiragino Sans","PingFang SC","Apple SD Gothic Neo",Arial,sans-serif;color:#eaffea}
+  .center{position:absolute;left:0;right:0;text-align:center}
+  #jp{top:300px;font-size:64px;color:#3CFA44;letter-spacing:6px;font-family:"Hiragino Sans",sans-serif;font-weight:300}
+  #word{top:380px;font-size:200px;font-weight:700;letter-spacing:-2px;color:#3CFA44}
+  #say{top:600px;font-size:40px;color:#9fd9a2;letter-spacing:2px}
+  #eq{top:670px;font-size:88px;font-weight:600;color:#ffffff}
+  .b{position:absolute;padding:18px 30px 16px;border:3px solid #3CFA44;border-radius:40px;background:#0b140b;
+     font-size:46px;font-weight:600;color:#eaffea;white-space:nowrap;transform-origin:center}
+  .b small{display:block;font-size:20px;font-weight:400;color:#8fc792;letter-spacing:1px;margin-top:4px}
+  .b::after{content:"";position:absolute;width:22px;height:22px;background:#0b140b;border-right:3px solid #3CFA44;border-bottom:3px solid #3CFA44;bottom:-14px;left:46px;transform:rotate(45deg)}
+  .b.r::after{left:auto;right:46px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="jp" class="center">よいしょ</div>
+  <div id="word" class="center">Yoisho</div>
+  <div id="say" class="center">(yo-ee-sho)</div>
+  <div id="eq" class="center">= Up we go!</div>
+</div>
+<script>
+// [text, language, x, y, appear time (s), tail on right?]
+const CRIES = [
+  ["Heave-ho!",   "English",    120,  90, 2.0, false],
+  ["영차!",        "Korean",     760,  70, 2.25, false],
+  ["Hau ruck!",   "German",    1400,  110, 2.5, true],
+  ["Oh hisse !",  "French",     90,  560, 2.75, false],
+  ["Oh issa!",    "Italian",   1480,  560, 3.0, true],
+  ["¡Aúpa!",      "Spanish",    150,  780, 3.25, false],
+  ["Эй, ухнем!",  "Russian",   1400,  770, 3.5, true],
+  ["嘿哟！",        "Chinese",    620,  800, 3.75, false],
+  ["Hupsakee!",   "Dutch",     1000,  820, 4.0, true],
+  ["Upa!",        "Portuguese", 440,  250, 4.25, false],
+];
+const stage = document.getElementById('stage');
+const bubbles = CRIES.map(([t, lang, x, y, , right]) => {
+  const d = document.createElement('div');
+  d.className = 'b' + (right ? ' r' : '');
+  d.style.left = x + 'px'; d.style.top = y + 'px';
+  d.innerHTML = t + '<small>' + lang + '</small>';
+  stage.appendChild(d);
+  return d;
+});
+const clamp = (v) => Math.max(0, Math.min(1, v));
+const ease = (v) => 1 - Math.pow(1 - clamp(v), 3);
+const pop = (v) => { v = clamp(v); return v < 0.7 ? 1.12 * ease(v / 0.7) : 1.12 - 0.12 * ((v - 0.7) / 0.3); };
+function show(id, t0, dur) { const e = document.getElementById(id); const p = ease((window.__t - t0) / dur);
+  e.style.opacity = p; e.style.transform = `translateY(${(1 - p) * 30}px)`; }
+window.DURATION = 6.0;
+window.render = function (t) {
+  window.__t = t;
+  show('jp', 0.1, 0.5);
+  show('word', 0.35, 0.6);
+  show('say', 0.9, 0.5);
+  show('eq', 1.4, 0.5);
+  CRIES.forEach((c, i) => {
+    const p = (t - c[4]) / 0.35;
+    bubbles[i].style.opacity = clamp(p * 2);
+    bubbles[i].style.transform = `scale(${p <= 0 ? 0 : pop(p)})`;
+  });
+  // fade everything out at the very end
+  stage.style.opacity = 1 - clamp((t - 5.55) / 0.45);
+};
+window.render(0);
+if (!window.__driven) { const s = performance.now(); (function loop() { const t = (performance.now() - s) / 1000 % (window.DURATION + 1); window.render(t); requestAnimationFrame(loop); })(); }
+</script>
+</body>
+</html>

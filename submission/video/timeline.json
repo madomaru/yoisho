@@ -1,0 +1,383 @@
+{
+  "_about": "Single source for the demo video: scenes, narration, subtitles, and which footage goes where. tools/tts.py reads the narration from here, tools/build.py builds the video from here, tools/script_md.py writes script/script.md from here. Times are seconds. 'in' = where to start in the footage file.",
+  "voice": "bf_emma",
+  "speed": 1.0,
+  "fps": 30,
+  "size": [
+    1920,
+    1080
+  ],
+  "mirror_crop": null,
+  "_mirror_crop": "Crop of the Even app screen recording down to the glasses mirror, as ffmpeg 'w:h:x:y' in the recording's pixels. null = use the whole recording. Set after the first recording (tools/build.py --frame <file> <sec> saves a still to measure).",
+  "badge": "Filmed on real G2 glasses · Right: the glasses view, mirrored in the Even app",
+  "segments": [
+    {
+      "id": "01-intro",
+      "layout": "anim",
+      "src": "intro",
+      "min": 6.0,
+      "vo": [
+        {
+          "at": 0.4,
+          "text": "Yoisho! It's what we say in Japan when we heave ourselves up."
+        }
+      ]
+    },
+    {
+      "id": "02-couch",
+      "layout": "full",
+      "live": {
+        "file": "S1-couch.mov",
+        "in": 0,
+        "shot": "S1",
+        "desc": "Over the shoulder, on the sofa: thumb scrolling short videos. A reminder 'Pack for tomorrow's trip' drops in. Swiped away. Keep scrolling."
+      },
+      "min": 8.0,
+      "vo": [
+        {
+          "at": 0.3,
+          "text": "My flight leaves at seven tomorrow. My suitcase is still empty. The reminder went off an hour ago. I swiped it away."
+        }
+      ]
+    },
+    {
+      "id": "03-problem",
+      "layout": "title",
+      "text": "Reminders tell you *what* to do.\nYour body still won't move.",
+      "sub": "Yoisho handles the moving part.",
+      "min": 5.5,
+      "vo": [
+        {
+          "at": 0.3,
+          "text": "Reminders tell you what to do. Your body still won't move. Yoisho handles the moving part."
+        }
+      ]
+    },
+    {
+      "id": "04-setup",
+      "layout": "full",
+      "live": {
+        "file": "S2-setup.mov",
+        "in": 0,
+        "shot": "S2",
+        "desc": "Phone screen recording (portrait): in the Even app, open the developer page, scan the QR code shown on the Mac screen; Yoisho opens and the glasses mirror shows 01 Idle.",
+        "fit": "contain"
+      },
+      "min": 9.0,
+      "vo": [
+        {
+          "at": 0.3,
+          "text": "Setup takes a minute. Start a small server with your OpenRouter key, scan the QR code in the Even app, and Yoisho opens on the glasses."
+        }
+      ]
+    },
+    {
+      "id": "05-talk",
+      "layout": "split",
+      "live": {
+        "file": "S3-main.mov",
+        "in": 0,
+        "shot": "S3",
+        "desc": "Lying on the sofa with G2 on. Long-press the temple, say 'Pack for tomorrow's trip', tap to send.",
+        "audio": 1.0
+      },
+      "glasses": {
+        "file": "M3-main.mov",
+        "in": 0,
+        "placeholder": [
+          [
+            "Main",
+            1.8
+          ],
+          [
+            "Listening",
+            5.0
+          ],
+          [
+            "StepLying",
+            1.0
+          ]
+        ]
+      },
+      "min": 8.5,
+      "vo": [
+        {
+          "at": 0.3,
+          "text": "Still lying down, I hold the temple and say the task."
+        },
+        {
+          "at": 3.6,
+          "speech": true,
+          "dur": 2.2,
+          "text": "“Pack for tomorrow's trip.”"
+        },
+        {
+          "at": 6.0,
+          "text": "The words appear as I speak. One tap sends them."
+        }
+      ]
+    },
+    {
+      "id": "06-situp-step",
+      "layout": "split",
+      "live": {
+        "file": "S3-main.mov",
+        "in": 9,
+        "shot": "S3",
+        "desc": "Still lying. Step 1 'Sit up' appears, then the 3, 2, 1 countdown."
+      },
+      "glasses": {
+        "file": "M3-main.mov",
+        "in": 9,
+        "placeholder": [
+          [
+            "StepLying",
+            2.2
+          ],
+          [
+            "Count?n=3",
+            1.0
+          ],
+          [
+            "Count?n=2",
+            1.0
+          ],
+          [
+            "Count?n=1",
+            1.0
+          ],
+          [
+            "Count?n=SIT UP!",
+            1.3
+          ]
+        ]
+      },
+      "min": 6.5,
+      "vo": [
+        {
+          "at": 0.3,
+          "text": "It knows I'm lying down, and packing means getting up. So step one is simple. Sit up."
+        }
+      ]
+    },
+    {
+      "id": "07-nice-yoisho",
+      "layout": "split",
+      "live": {
+        "file": "S3-main.mov",
+        "in": 16,
+        "shot": "S3",
+        "desc": "Sit up in one go, saying 'Yoisho!' out loud. Hold upright 3 seconds. NICE YOISHO! appears.",
+        "audio": 1.0
+      },
+      "glasses": {
+        "file": "M3-main.mov",
+        "in": 16,
+        "placeholder": [
+          [
+            "Count?n=SIT UP!",
+            2.2
+          ],
+          [
+            "NiceYoisho",
+            6.0
+          ]
+        ]
+      },
+      "min": 8.0,
+      "vo": [
+        {
+          "at": 0.4,
+          "speech": true,
+          "dur": 1.4,
+          "text": "“Yoisho!”"
+        },
+        {
+          "at": 2.0,
+          "text": "Say yoisho as you get up. The motion sensor feels me sit up, and the step completes by itself. No tap."
+        }
+      ]
+    },
+    {
+      "id": "08-steps",
+      "layout": "split",
+      "live": {
+        "file": "S3-main.mov",
+        "in": 25,
+        "shot": "S3",
+        "desc": "Walk to the closet, tap the ring. Pull out the suitcase with both hands, tap the ring (hands still full). Swipe down once on one step to show 'smaller'."
+      },
+      "glasses": {
+        "file": "M3-main.mov",
+        "in": 25,
+        "placeholder": [
+          [
+            "StepTwo",
+            3.0
+          ],
+          [
+            "Done",
+            2.5
+          ],
+          [
+            "StepTwo",
+            1.5
+          ],
+          [
+            "Done",
+            2.5
+          ],
+          [
+            "Smaller",
+            4.5
+          ],
+          [
+            "Done",
+            2.0
+          ]
+        ]
+      },
+      "min": 16.0,
+      "vo": [
+        {
+          "at": 0.3,
+          "text": "While I was getting up, Claude wrote the next steps. One short line at a time."
+        },
+        {
+          "at": 6.3,
+          "text": "Hands full? One tap on the ring."
+        },
+        {
+          "at": 9.8,
+          "text": "Still too big? Swipe down for a smaller step."
+        }
+      ]
+    },
+    {
+      "id": "09-rolling",
+      "layout": "split",
+      "live": {
+        "file": "S3-main.mov",
+        "in": 45,
+        "shot": "S3",
+        "desc": "Suitcase open, first clothes going in. Last tap: ROLLING!, then 'You've got it from here?'"
+      },
+      "glasses": {
+        "file": "M3-main.mov",
+        "in": 45,
+        "placeholder": [
+          [
+            "Rolling",
+            3.0
+          ],
+          [
+            "OneMore",
+            4.0
+          ]
+        ]
+      },
+      "min": 7.0,
+      "vo": [
+        {
+          "at": 0.3,
+          "text": "Five tiny steps, and I'm rolling. From here, I can finish on my own."
+        }
+      ]
+    },
+    {
+      "id": "10-background",
+      "layout": "split",
+      "enabled": true,
+      "_enabled": "Turn off if the Even app stops sending steps while another phone app is open (device check 2).",
+      "live": {
+        "file": "S4-background.mov",
+        "in": 0,
+        "shot": "S4",
+        "desc": "On the sofa, phone in hand with a video app open. One tap on the R1 ring."
+      },
+      "glasses": {
+        "file": "M4-background.mov",
+        "in": 0,
+        "crop": null,
+        "label": "Phone screen",
+        "sublabel": "Even app (step 3/5), a video app, then back: step 4/5",
+        "placeholder": [
+          [
+            "Phone",
+            6.5
+          ]
+        ],
+        "box": [
+          370,
+          170,
+          300,
+          650
+        ]
+      },
+      "min": 6.5,
+      "vo": [
+        {
+          "at": 0.3,
+          "text": "And if my phone pulls me back in, a tap on the ring still moves me on."
+        }
+      ]
+    },
+    {
+      "id": "11-other-uses",
+      "layout": "full2",
+      "live": {
+        "file": "S5-report.mov",
+        "in": 0,
+        "shot": "S5",
+        "desc": "A laptop with a half-written report on a desk. A hand reaches for the trackpad."
+      },
+      "live2": {
+        "file": "S6-dishes.mov",
+        "in": 0,
+        "shot": "S6",
+        "desc": "A sink full of dishes after dinner, hands reach for the sponge."
+      },
+      "min": 8.0,
+      "vo": [
+        {
+          "at": 0.3,
+          "text": "It works for anything you keep putting off. The report you never finished. Or the dishes after dinner."
+        }
+      ]
+    },
+    {
+      "id": "12-numbers",
+      "layout": "title",
+      "enabled": false,
+      "_enabled": "Only when the measurements meet requirements 12 (median <= 1.5 s, >= 18/20 sit-ups, 0 false alarms in 10 min). Fill in the numbers, then set enabled to true.",
+      "text": "First step on screen in *[MEDIAN] s*\nSit-ups detected: *[N]/20*",
+      "sub": "Median of 10 runs · 0 false alarms in 10 minutes lying down with a phone",
+      "min": 4.5,
+      "vo": [
+        {
+          "at": 0.3,
+          "text": "The first step appears in [MEDIAN] seconds. Sit-ups caught: [N] of twenty."
+        }
+      ]
+    },
+    {
+      "id": "13-end",
+      "layout": "end",
+      "text": "Even AI answers questions.\n*Yoisho gets you off the couch.*",
+      "sub": "It notices you sit up and keeps the next step in view.\nSay “yoisho” as you get up.",
+      "url": "github.com/madomaru/yoisho",
+      "min": 6.5,
+      "vo": [
+        {
+          "at": 0.4,
+          "text": "Even AI answers questions. Yoisho gets you off the couch."
+        }
+      ]
+    }
+  ],
+  "sync": {
+    "M3-main.mov": 0.0,
+    "M4-background.mov": 0.0
+  },
+  "_sync": "Seconds to add to each glasses-recording 'in' so it lines up with the camera (use the clap at the start of the take)."
+}
