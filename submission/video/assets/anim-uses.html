@@ -8,7 +8,7 @@
 // DONE on the enlarged glasses view. Narration lead-in 0-2.6 s, then vignettes of 6.6 s (speech at +0.3 in each).
 // 1: getting back to a half-built app (open the laptop), 2: the dishes (turn on the tap), 3: the report (open the doc).
 const D = DOT, stage = D.boot();
-const LEAD = 2.3, V = 6.5;   // speech at LEAD + 0.3 + i * V (timeline.json cues use the same numbers)
+const LEAD = 2.3, V = 4.8;   // speech at LEAD + 0.3 + i * V (timeline.json cues use the same numbers)
 window.DURATION = LEAD + 3 * V;
 const SHIFT = -60;
 const hud = D.hudPanel(stage);
@@ -19,7 +19,7 @@ const U = {   // per vignette: what you say, the transcript, the task title the 
   1: { say: 'Ugh, the dishes.', words: ['ugh', 'ugh the', 'ugh the dishes'], title: 'Do the dishes', step: 'Turn on the tap', next: 'Rinse one plate', wall: ['#E8F1F1', '#DCE8E8'] },
   2: { say: 'That report…', words: ['that', 'that report', 'that report'], title: 'Start the report', step: 'Open the doc', next: 'Write the first heading', wall: ['#E6EBF2', '#D5DDE8'] },
 };
-const ACT = [2.4, 3.6], TAP = 4.3, KO = -55;
+const ACT = [1.9, 2.6], TAP = 3.2, CUT = 0.65, KO = -55;   // each vignette ends about 1 s after DONE
 function desk(x0, laptopOpen, screenOn, doc, office) {   // a desk whose front edge is at x0; a laptop (18 wide, lid 16) near the front
   const top = office ? '#9AA6B6' : '#B98B62', leg = office ? '#6E7A8C' : '#8C6A4D';
   D.rect(x0, 104, 100, 4, top, 1); D.line(x0 + 8, 108, x0 + 8, 147, 2.4, leg); D.line(x0 + 92, 108, x0 + 92, 147, 2.4, leg);
@@ -33,7 +33,7 @@ function desk(x0, laptopOpen, screenOn, doc, office) {   // a desk whose front e
 window.render = function (t) {
   const i = Math.min(2, Math.max(0, Math.floor((t - LEAD) / V))), u = t - LEAD - i * V, X = U[i];
   D.COL.wallTop = X.wall[0]; D.COL.wallBot = X.wall[1];
-  D.fx(t, { big: [[LEAD + i * V + TAP + 0.45, LEAD + i * V + TAP + 2.2]] });
+  D.fx(t, { big: [[LEAD + i * V + TAP + CUT, LEAD + i * V + V + 0.4, 1]] });
   D.clear(); D.g.save(); D.g.translate(SHIFT, 0);
   const act = D.ease((u - ACT[0]) / (ACT[1] - ACT[0]));
   let p, r;
@@ -84,12 +84,12 @@ window.render = function (t) {
   D.present();
   // what the glasses show
   let s;
-  const w = X.words[Math.min(2, Math.floor((u - 0.4) / 0.35))] || X.words[0];
+  const w = X.words[Math.min(2, Math.floor((u - 0.4) / 0.3))] || X.words[0];
   if (u < 0.3) s = D.screen.idle();
-  else if (u < 1.6) s = D.screen.listening(w, t);
-  else if (u < 2.1) s = D.screen.thinking(X.title, t);
-  else if (u < TAP) s = D.screen.step(X.title, 1, X.step);
-  else s = D.screen.celebrate('DONE!', u, TAP, D.screen.step(X.title, 2, X.next, '', 1));
+  else if (u < 1.35) s = D.screen.listening(w, t);
+  else if (u < 1.8) s = D.screen.thinking(X.title, t);
+  else if (u < TAP + CUT) s = D.screen.step(X.title, 1, X.step);   // held still during the close-up
+  else s = D.screen.celebrate('DONE!', u, TAP + CUT, D.screen.step(X.title, 2, X.next, '', 1));
   hud.set(s);
   bub.el.textContent = '“' + X.say + '”'; bub.el.style.fontSize = '34px';
   bub.at(D.sx(r.head.x + SHIFT + (i === 1 ? KO : 0)) - 150, D.sy(r.head.y) - 170, u, 0.3, i === 0 ? 2.3 : 1.6);

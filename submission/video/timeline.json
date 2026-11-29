@@ -130,7 +130,7 @@
     {
       "id": "08-steps",
       "layout": "anim",
-      "min": 21.8,
+      "min": 23.0,
       "vo": [
         {
           "at": 0.3,
@@ -150,7 +150,8 @@
         }
       ],
       "src": "steps",
-      "cut_in": true
+      "cut_in": true,
+      "cut_out": true
     },
     {
       "id": "10-background",
@@ -169,25 +170,26 @@
     {
       "id": "09-rolling",
       "layout": "anim",
-      "min": 10.6,
+      "min": 9.0,
       "vo": [
         {
           "at": 0.3,
           "text": "Five tiny steps, and you're rolling."
         },
         {
-          "at": 5.9,
+          "at": 6.3,
           "text": "Once you've started, the rest just follows.",
           "nosub": true
         }
       ],
-      "src": "rolling"
+      "src": "rolling",
+      "cut_in": true
     },
     {
       "id": "05b-sim",
       "layout": "anim",
       "src": "sim",
-      "min": 9.4,
+      "min": 10.0,
       "_note": "Real capture, not a reenactment: the app (main) running in the Even Hub simulator with a live OpenRouter key. tools/sim_clip.py.",
       "vo": [
         {
@@ -195,8 +197,8 @@
           "text": "Everything so far was a reenactment. This is the real app, running in the simulator, with Claude's live reply."
         },
         {
-          "at": 7.15,
-          "text": "Sitting up, Claude skips the sit-up."
+          "at": 7.25,
+          "text": "You're already sitting up, so Claude skips that step."
         }
       ]
     },
@@ -204,7 +206,7 @@
       "id": "11-uses",
       "layout": "anim",
       "src": "uses",
-      "min": 21.8,
+      "min": 16.7,
       "vo": [
         {
           "at": 0.1,
@@ -218,14 +220,14 @@
           "say": "Okay. Back to my side project."
         },
         {
-          "at": 9.1,
+          "at": 7.4,
           "speech": true,
           "dur": 1.4,
           "text": "“Ugh, the dishes.”",
           "say": "Ugh, the dishes."
         },
         {
-          "at": 15.6,
+          "at": 12.2,
           "speech": true,
           "dur": 1.4,
           "text": "“That report…”",

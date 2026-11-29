@@ -200,7 +200,7 @@
     const ux = fdx, uy = fdy;
     let vx = hc, vy = -hs; { const d = vx * ux + vy * uy; vx -= d * ux; vy -= d * uy; const l = Math.hypot(vx, vy) || 1; vx /= l; vy /= l; }   // top of the head, square to the face
     D.disc(head.x, head.y, 7.6, K.skin);
-    g.fillStyle = K.skin; g.beginPath(); g.ellipse(head.x + ux * 7.4 - vx * 0.4, head.y + uy * 7.4 - vy * 0.4, 1.7, 1.2, Math.atan2(uy, ux), 0, 7); g.fill();
+    g.fillStyle = K.skin; g.beginPath(); g.ellipse(head.x + ux * 7.5 - vx * 0.2, head.y + uy * 7.5 - vy * 0.2, 2.1, 1.5, Math.atan2(uy, ux), 0, 7); g.fill();   // nose
     const tv = Math.atan2(vy, vx), tb = Math.atan2(-uy, -ux);
     let dl = tb - tv; while (dl > Math.PI) dl -= 2 * Math.PI; while (dl < -Math.PI) dl += 2 * Math.PI;
     const sg = dl >= 0 ? 1 : -1;
@@ -208,13 +208,16 @@
     g.beginPath(); g.ellipse(head.x + vx * 5.6 + ux * 2.2, head.y + vy * 5.6 + uy * 2.2, 4.2, 2.3, Math.atan2(uy, ux), 0, 7); g.fill();
     const ear = { x: head.x - ux * 1.2, y: head.y - uy * 1.2 };
     D.disc(ear.x, ear.y, 1.6, '#DDAA86');
-    D.disc(head.x + ux * 4.4 + vx * 1.4, head.y + uy * 4.4 + vy * 1.4, 0.75, K.frame);
+    D.disc(head.x + ux * 4.6 + vx * 1.5, head.y + uy * 4.6 + vy * 1.5, 0.8, K.frame);   // eye
+    D.line(head.x + ux * 4.0 + vx * 2.7, head.y + uy * 4.0 + vy * 2.7, head.x + ux * 5.6 + vx * 2.5, head.y + uy * 5.6 + vy * 2.5, 0.5, K.hair);   // brow
     // G2 in profile: a small rounded lens frame just in front of the eye, a thin temple to the ear, hooked down behind it
-    const lc = { x: head.x + ux * 6.0 + vx * 1.4, y: head.y + uy * 6.0 + vy * 1.4 };
-    g.save(); g.translate(lc.x, lc.y); g.rotate(Math.atan2(uy, ux) + Math.PI / 2);
-    g.fillStyle = 'rgba(60,250,68,.16)'; g.strokeStyle = K.frame; g.lineWidth = 0.6;
-    g.beginPath(); g.roundRect(-1.6, -1.1, 3.2, 2.2, 0.8); g.fill(); g.stroke(); g.restore();
-    const tmp0 = { x: lc.x - ux * 1.1 + vx * 0.4, y: lc.y - uy * 1.1 + vy * 0.4 }, earTop = { x: ear.x + vx * 1.2, y: ear.y + vy * 1.2 };
+    // the near lens seen from the side: a foreshortened dark oval just in front of the eye
+    const lc = { x: head.x + ux * 6.6 + vx * 1.5, y: head.y + uy * 6.6 + vy * 1.5 };
+    g.save(); g.translate(lc.x, lc.y); g.rotate(Math.atan2(uy, ux));
+    g.fillStyle = 'rgba(30,37,48,.82)'; g.strokeStyle = K.frame; g.lineWidth = 0.5;
+    g.beginPath(); g.ellipse(0, 0, 0.9, 2.1, 0, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(60,250,68,.35)'; g.beginPath(); g.ellipse(0.2, -0.5, 0.35, 0.9, 0, 0, 7); g.fill(); g.restore();
+    const tmp0 = { x: lc.x - ux * 0.6 + vx * 1.4, y: lc.y - uy * 0.6 + vy * 1.4 }, earTop = { x: ear.x + vx * 1.2, y: ear.y + vy * 1.2 };
     g.strokeStyle = K.frame; g.lineWidth = 0.9; g.lineCap = 'round'; g.beginPath(); g.moveTo(tmp0.x, tmp0.y); g.lineTo(earTop.x, earTop.y);
     g.lineTo(earTop.x - ux * 1.0 - vx * 1.0, earTop.y - uy * 1.0 - vy * 1.0); g.stroke();
     D.disc(sh.x, sh.y, 3.6, K.shirt); D.disc(sh.x - 0.6 * sa, sh.y - 0.6 * ca, 3.0, 'rgba(255,255,255,.08)');   // the near shoulder cap

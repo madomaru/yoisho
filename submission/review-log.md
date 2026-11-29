@@ -204,3 +204,17 @@ Length 2:17.9. Per-scene check: 11 of 11 OK. The contact sheet (one frame every 
 | 16 polish | 06→08 is a straight cut (`cut_out` / `cut_in`). The walk-in starts at once. The how-it-works icons are 200×160, labels 50 px, the speed line 60 px, with about 0.9 s of hold. |
 
 The per-scene check passed 11 of 11 scenes, with strict subtitle overlaps at 0 of 39 cues. On the contact sheet (one frame every 2 s), no element hides another and the glasses text is readable.
+
+### Round 3 on 2d7deec: all three passed (illustrator USABLE, motion designer USABLE AS IS, viewer CLEAR). Last polish pass → 2:15.0
+
+| Item | What changed (time in the new cut) |
+| --- | --- |
+| 1 other uses drag | Each vignette is now 4.8 s: say it → step 1 → do it → tap close-up → DONE on the enlarged view for about 1 s, then the next vignette. The scene went from 21.8 s to 16.7 s (1:30.3–1:47.0). |
+| 2 rolling order | ROLLING! is held 1.5 s, then the small "Want more help?" side note for about 2 s, then the headline card to the end of the scene (1:11.0–1:20.0). There is no jump back. |
+| 3 capture line | "You're already sitting up, so Claude skips that step." |
+| 4 lying glasses and face | The near lens is a foreshortened dark oval with a green glint, in front of the eye. The frame line runs to the ear. The nose is larger and there is an eye and a brow, all turned to the phone. |
+| 5 suitcase tip | The palm stays on the top edge through the whole tip, then rests on the case and runs the zip. |
+| 6 fourth tap | 08 ends with the unzip, then a ring tap with a ripple in the room and DONE, then a hard cut (`cut_out`/`cut_in`) to 09 on "Put in one shirt" (1:10–1:11). |
+| 7 (optional) | "SIT-UP DETECTED" is larger (32 px). The phone drop, the close-up's curled fingers and centring the how-it-works card were not done. |
+
+The per-scene check passed 11 of 11 scenes, with strict subtitle overlaps at 0 of 39. The contact sheet (one frame every 2 s plus dense frames at the scene joins) shows no hidden elements, no blank holds and no backwards jumps.
