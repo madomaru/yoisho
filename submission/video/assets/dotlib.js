@@ -130,19 +130,23 @@
   };
   D.cushion = (x, y) => { D.g.save(); D.g.translate(x, y); D.g.rotate(0.18); D.rect(-7, -7, 14, 14, '#E98A43', 4); D.line(-5, 0, 5, 0, 0.5, 'rgba(0,0,0,.12)'); D.g.restore(); };
   D.pillow = (x, y) => { D.g.fillStyle = '#F3EDE2'; D.g.strokeStyle = '#C9BBA4'; D.g.lineWidth = 0.5; D.g.beginPath(); D.g.ellipse(x, y, 9, 4.2, -0.1, 0, 7); D.g.fill(); D.g.stroke(); D.line(x - 6, y - 1, x + 6, y - 2, 0.5, 'rgba(0,0,0,.08)'); };
+  // A cabin suitcase, 55 x 40 x 23 cm (Rimowa / Decathlon cabin sizes), upright: 25 x 34 units, taller than wide.
   D.suitcase = function (x, y, open = 0) {   // y = bottom
-    if (y >= 146) D.shadow(x + 12, y, 30);
-    D.rect(x, y - 27, 24, 27, K.case, 3); D.rect(x, y - 27, 24, 4, 'rgba(255,255,255,.2)', 3);
-    D.line(x + 8, y - 24, x + 8, y - 3, 1, K.caseDark); D.line(x + 16, y - 24, x + 16, y - 3, 1, K.caseDark);
-    if (open <= 0) { D.line(x + 7, y - 27, x + 7, y - 32, 1.4, K.caseHandle); D.line(x + 17, y - 27, x + 17, y - 32, 1.4, K.caseHandle); D.line(x + 7, y - 32, x + 17, y - 32, 1.4, K.caseHandle); }
+    if (y >= 146) D.shadow(x + 12.5, y, 30);
+    D.rect(x, y - 34, 25, 34, K.case, 3); D.rect(x, y - 34, 25, 4, 'rgba(255,255,255,.2)', 3);
+    D.line(x + 8.5, y - 31, x + 8.5, y - 3, 1, K.caseDark); D.line(x + 16.5, y - 31, x + 16.5, y - 3, 1, K.caseDark);
+    D.line(x + 0.6, y - 17, x + 24.4, y - 17, 0.5, 'rgba(0,0,0,.18)');   // the zip seam between the two shells
+    if (open <= 0) { D.line(x + 8, y - 34, x + 8, y - 37.5, 1.4, K.caseHandle); D.line(x + 17, y - 34, x + 17, y - 37.5, 1.4, K.caseHandle); D.line(x + 8, y - 37.5, x + 17, y - 37.5, 1.4, K.caseHandle); }
   };
-  D.caseOpen = function (x, y, k, items = 0) {          // lying-flat suitcase, lid opening by k
-    D.shadow(x + 20, y, 48);
-    D.rect(x, y - 9, 40, 9, K.case, 2); D.rect(x + 2, y - 9, 36, 3, K.caseDark, 1);
-    const SH = ['#5DA6E8', '#F2D06B', '#E86A7A'];
-    if (items) for (let i = 0; i < items; i++) D.rect(x + 3 + i * 9, y - 12, 8, 4, SH[i % 3], 1);
-    g.save(); g.translate(x + 40, y - 9); g.rotate(Math.PI + Math.PI * 0.62 * k);
-    D.rect(0, -4, 40, 4, K.case, 1); D.line(2, -1, 38, -1, 1, K.caseDark); g.restore();
+  // the same cabin case lying flat and opened like a clamshell: base half 34 long x 7 deep, the lid half on a hinge at
+  // the back edge, opening by k (0 shut .. 1 about 110 deg); folded clothes inside the base
+  D.caseOpen = function (x, y, k, items = 0) {
+    D.shadow(x + 17, y, 40);
+    D.rect(x, y - 7, 34, 7, K.case, 2); D.rect(x + 1.5, y - 7, 31, 2, K.caseDark, 1);
+    const SH = ['#5DA6E8', '#F2D06B', '#E86A7A', '#9DD38A'];
+    if (items) for (let i = 0; i < items; i++) D.rect(x + 2.5 + i * 7.5, y - 9.5, 7, 3.2, SH[i % 4], 1);
+    g.save(); g.translate(x + 34, y - 7); g.rotate(Math.PI + Math.PI * 0.62 * k);
+    D.rect(0, -6, 34, 6, K.case, 1.5); D.rect(1.5, -1.5, 31, 1.5, '#C96E2C', 0.5); g.restore();
   };
 
   // ---- the person (side view) ----
@@ -198,6 +202,8 @@
       g.lineWidth = 1.3; g.beginPath(); g.moveTo(0.4, -1.6); g.lineTo(0.4 + 2.6 * Math.cos(-0.87), -1.6 + 2.6 * Math.sin(-0.87)); g.stroke();
       g.restore();
     };
+    // which arm is near: right is near when (facing x head-up) points at the camera (same rule as the ring, below)
+    const rightNearNow = (fdx * -(-hs) - -fdy * hc) >= 0;
     // Arms. The body's axes: down = from the shoulder towards the hips, front = the way the face points (square to down).
     const dn = { x: -ca, y: sa };
     let fr = { x: fdx - (fdx * dn.x + fdy * dn.y) * dn.x, y: fdy - (fdx * dn.x + fdy * dn.y) * dn.y };
@@ -228,8 +234,16 @@
       g.strokeStyle = 'rgba(120,70,50,.35)'; g.beginPath(); g.arc(el.x, el.y, 1.4, Math.atan2(uy1, ux1) + 1.2, Math.atan2(uy1, ux1) + 2.0); g.stroke();   // elbow crease
       const fa = Math.atan2(hh.y - el.y, hh.x - el.x);
       // the thumb is on the front side of the hand (palm towards the body), so mirror the hand when the front is on the other side
-      const mirror = (Math.cos(fa) * fr.y - Math.sin(fa) * fr.x) > 0;
-      handAt(hh, fa, skin, grip, mirror);
+      // Every hand declares its side (R/L) and which face the camera sees (back = dorsum, palm). The near arm shows its
+      // back, the far arm its palm. From that: right-back / left-palm put the thumb at -90 deg from the pointing
+      // direction (screen coords), left-back / right-palm at +90. That has to agree with anatomy (the thumb towards the
+      // body's front); a mismatch is recorded and fails the render.
+      const side = far === rightNearNow ? 'L' : 'R', view = far ? 'palm' : 'back';
+      const decl = (p.handDecl || {})[far ? 'far' : 'near'];   // a scene may declare a hand explicitly; it must agree
+      if (decl && (decl.side !== side || decl.view !== view)) D.violations.push({ t: D.now, rule: 'hand declared ' + decl.side + '/' + decl.view + ' but drawn as ' + side + '/' + view });
+      const thumbMinus90 = (side === 'R') === (view === 'back');   // R-back / L-palm: thumb at -90 deg; L-back / R-palm: +90
+      handAt(hh, fa, skin, grip, !thumbMinus90);
+      D._hands = (D._hands || []).concat([{ side, view, thumb: thumbMinus90 ? -90 : 90 }]);
       return { x: hh.x + 2.2 * Math.cos(fa), y: hh.y + 2.2 * Math.sin(fa), a: fa };
     };
     if (p.thigh2 !== undefined) {               // far leg (walking)
@@ -260,8 +274,9 @@
     g.beginPath(); g.ellipse(head.x + vx * 5.6 + ux * 2.2, head.y + vy * 5.6 + uy * 2.2, 4.2, 2.3, Math.atan2(uy, ux), 0, 7); g.fill();
     const ear = { x: head.x - ux * 1.2, y: head.y - uy * 1.2 };
     D.disc(ear.x, ear.y, 1.6, '#DDAA86');
-    D.disc(head.x + ux * 4.6 + vx * 1.5, head.y + uy * 4.6 + vy * 1.5, 0.8, K.frame);   // eye
-    D.line(head.x + ux * 4.0 + vx * 2.7, head.y + uy * 4.0 + vy * 2.7, head.x + ux * 5.6 + vx * 2.5, head.y + uy * 5.6 + vy * 2.5, 0.5, K.hair);   // brow
+    g.fillStyle = K.skin; g.beginPath(); g.ellipse(head.x + ux * 4.8 - vx * 4.6, head.y + uy * 4.8 - vy * 4.6, 3.0, 2.4, Math.atan2(uy, ux), 0, 7); g.fill();   // jaw and chin, forward and below
+    D.disc(head.x + ux * 5.4 + vx * 1.6, head.y + uy * 5.4 + vy * 1.6, 0.8, K.frame);   // eye, near the front at the glasses' height
+    D.line(head.x + ux * 4.6 + vx * 2.8, head.y + uy * 4.6 + vy * 2.8, head.x + ux * 6.2 + vx * 2.6, head.y + uy * 6.2 + vy * 2.6, 0.5, K.hair);   // brow
     // G2 in profile: a small rounded lens frame just in front of the eye, a thin temple to the ear, hooked down behind it
     // G2 (Panto) in profile: a thin front edge just in front of the eye, flat on top and rounded below, see-through,
     // and a straight thin arm back to the ear (evenrealities.com/products/g2-a)
@@ -280,7 +295,7 @@
     if (p.hand2 !== undefined && p.front2) hand2 = arm(p.hand2, K.shirt, false, p.grip2);
     const hand = arm(p.hand, K.shirt, false, p.grip || (p.phone && p.hand));
     // mouth (talking: p.mouth 0..1 opens it)
-    { const mx = head.x + ux * 5.6 - vx * 3.0, my = head.y + uy * 5.6 - vy * 3.0, o = D.clamp(p.mouth || 0);
+    { const mx = head.x + ux * 6.9 - vx * 3.0, my = head.y + uy * 6.9 - vy * 3.0, o = D.clamp(p.mouth || 0);   // mouth on the front edge, below the nose, above the chin
       if (o > 0.05) { g.fillStyle = '#8A4B3C'; g.beginPath(); g.ellipse(mx, my, 0.3 + 0.7 * o, 1.0, Math.atan2(uy, ux), 0, 7); g.fill(); }
       else D.line(mx - vx * 0.9, my - vy * 0.9, mx + vx * 0.9, my + vy * 0.9, 0.35, 'rgba(150,80,60,.7)'); }   // closed: a short line
     // Rule for the whole video: the R1 is on the RIGHT index finger, the phone in the LEFT hand. The right arm is the
@@ -298,17 +313,22 @@
     D._ring = ring; D._rightNear = rightNear;
     const phH = p.phoneHand === 2 ? hand2 : hand;
     if (p.phone && phH) {                       // phone in 3/4 view, screen tilted 20 deg towards the face
+      // Grip, by hand: the LEFT hand on the far side (lying, head left) shows its palm side to the camera, so its thumb
+      // lies across the phone's near edge IN FRONT, and the fingers wrap the back (behind the phone, only the tips show
+      // at the far edge). A near RIGHT hand would be the mirror: fingers in front, thumb behind.
       const hand = phH, toFace = Math.atan2(head.y - hand.y, head.x - hand.x);
-      D.disc(hand.x, hand.y + 0.4, 2.6, p.phoneHand === 2 ? '#D9A988' : K.skin);   // the palm behind the phone
+      const sk = p.phoneHand === 2 ? '#D9A988' : K.skin, ax = Math.cos(toFace), ay = Math.sin(toFace);
+      const leftFar = p.phoneHand === 2;
+      const fingers = () => { for (let i = 0; i < 4; i++) D.line(hand.x + ax * 1.4 - ay * (i - 1.2) * 1.3, hand.y + ay * 1.4 + ax * (i - 1.2) * 1.3, hand.x + ax * 3.3 - ay * (i - 1.2) * 1.3, hand.y + ay * 3.3 + ax * (i - 1.2) * 1.3, 0.95, sk); };
+      const thumb = () => D.line(hand.x - ax * 2.4 + ay * 1.6, hand.y - ay * 2.4 - ax * 1.6, hand.x - ax * 1.0 - ay * 1.6, hand.y - ay * 1.0 + ax * 1.6, 1.15, sk);
+      D.disc(hand.x, hand.y + 0.4, 2.6, sk);   // the palm behind the phone
+      if (leftFar) fingers(); else thumb();      // behind the phone
       g.save(); g.translate(hand.x, hand.y); g.rotate(toFace + Math.PI / 2); g.transform(1, 0, Math.tan(0.35), 1, 0, 0);
       D.rect(-2.5, -4.5, 5, 9, K.phone, 1); D.rect(-1.9, -3.9, 3.8, 7.6, p.phone > 0.05 ? K.glow : '#3a404c', 0.6);
       if (p.phone > 0.05) { D.rect(-1.4, -3.2, 2.8, 1.4, 'rgba(255,255,255,.7)', 0.3); D.rect(-1.4, -1.2, 2.2, 0.6, 'rgba(255,255,255,.5)', 0.2); }
       g.restore();
-      // fingers wrap the far edge, the thumb the near edge
-      const sk = p.phoneHand === 2 ? '#D9A988' : K.skin, ax = Math.cos(toFace), ay = Math.sin(toFace);
-      // fingers wrap round the phone's back and over its far edge; the thumb lies along the near edge
-      for (let i = 0; i < 3; i++) D.line(hand.x + ax * 1.6 - ay * (i - 0.6) * 1.5, hand.y + ay * 1.6 + ax * (i - 0.6) * 1.5, hand.x + ax * 3.2 - ay * (i - 0.6) * 1.5, hand.y + ay * 3.2 + ax * (i - 0.6) * 1.5, 1.0, sk);
-      D.line(hand.x - ax * 2.6 - ay * 0.6, hand.y - ay * 2.6 + ax * 0.6, hand.x - ax * 2.6 + ay * 2.2, hand.y - ay * 2.6 - ax * 2.2, 1.1, sk);
+      if (leftFar) { thumb(); for (let i = 0; i < 4; i++) D.disc(hand.x + ax * 3.3 - ay * (i - 1.2) * 1.3, hand.y + ay * 3.3 + ax * (i - 1.2) * 1.3, 0.5, sk); }   // thumb in front, fingertips at the far edge
+      else fingers();
     }
     if (p.phone && phH && (p.phoneHand === 2) !== rightNear) D.violations.push({ t: D.now, rule: 'phone must be in the LEFT hand' });
     return { head, sh, hand, hand2, foot, knee, ring };
@@ -342,8 +362,10 @@
     p.thigh = -Math.PI / 2 + 0.28 * s; p.shin = p.thigh - 0.25 * Math.max(0, -s);
     p.thigh2 = -Math.PI / 2 + 0.28 * s2; p.shin2 = p.thigh2 - 0.25 * Math.max(0, -s2);
     const shx = x + 27 * Math.cos(p.torso), shy = p.hip.y - 27 * Math.sin(p.torso);
-    // hands swing opposite to the leg on their side, elbows bent a little
-    p.hand = { x: shx - 12 * s + 4, y: shy + 24 + 1.5 * Math.abs(s) }; p.hand2 = { x: shx - 12 * s2 + 4, y: shy + 24 + 1.5 * Math.abs(s2) };   // +4: the forearm always folds a little forwards
+    // hands swing opposite to the leg on their side (upper arm +-20 deg), the elbow bent 15-25 deg forwards
+    const armAt = (sw) => { const a = 0.35 * sw, b = a + 0.3 + 0.1 * Math.abs(sw);
+      return { x: shx + 15 * Math.sin(a) + 13.5 * Math.sin(b), y: shy + 15 * Math.cos(a) + 13.5 * Math.cos(b) }; };
+    p.hand = armAt(-s); p.hand2 = armAt(-s2);
     return p;
   };
 

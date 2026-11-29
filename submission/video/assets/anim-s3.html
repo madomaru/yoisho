@@ -103,7 +103,7 @@ function drawGraph(t) {
 
 // the sit-up over 1.0 s: a small lean back first, the hand plants on the cushion and pushes, the torso comes up past
 // upright by 4 deg and settles; knees and feet swing down from 0.4 s; the head leads by 0.1 s
-const L0 = Math.PI - 0.13;
+const L0 = Math.PI - 0.22;   // as D.lyingSofa
 function torsoAt(t) {
   const kk = D.clamp((t - T.riseFrom) / (T.riseTo - T.riseFrom));
   const main = D.ease(D.clamp((kk - 0.1) / 0.75)), settle = D.ease(D.clamp((kk - 0.85) / 0.15));
@@ -112,19 +112,23 @@ function torsoAt(t) {
 window.render = function (t) {
   const kk = D.clamp((t - T.riseFrom) / (T.riseTo - T.riseFrom));
   D.fx(t, { big: [[T.niceAt + 0.25, T.niceAt + 2.6]], bigTo: { x: 1300, y: 600, s: 1.3 } });
-  D.clear(); D.floor(); D.sofa(30, 190); D.suitcase(250, 147, 0);
-  const p = D.lying();
+  D.clear(); D.floor(); D.livingRoom(40); const S = D.sofa3(40); D.pillow(S.x + 9, S.arm - 2); D.cushion(S.x + S.L - 20, S.seat - 12); D.suitcase(190, 147, 0);
+  const p = D.lyingSofa(40);   // the same room, sofa and pose as scenes 02 and 05 (phone in the far, left hand)
+  D.g.fillStyle = 'rgba(30,40,62,.13)'; D.g.beginPath(); D.g.ellipse(p.hip.x - 14 * (1 - D.clamp((t - T.riseFrom) / 1)), S.seat - 2, 30 - 14 * D.clamp((t - T.riseFrom) / 1), 2.6, 0, 0, 7); D.g.fill();
   p.torso = torsoAt(t) + (kk <= 0 ? Math.sin(t * 2.4) * 0.008 : 0);
   p.headLead = torsoAt(t + 0.1) - torsoAt(t);
   const legs = D.ease(D.clamp((kk - 0.4) / 0.6));
-  p.thigh = D.lerp(0.42, 0, legs); p.shin = D.lerp(-0.42, -Math.PI / 2 + 0.12, legs);
-  // the near hand: holds the phone, then plants on the cushion behind the hip and pushes, then rests on the thigh
+  p.thigh = D.lerp(0.45, 0, legs); p.shin = D.lerp(-0.4, -Math.PI / 2 + 0.12, legs);
+  // the near (right) hand plants on the cushion by the hip and pushes, then rests on the thigh; the far (left) hand
+  // puts the phone down on the cushion
   const plant = D.ease(D.clamp((kk - 0.02) / 0.18)), off = D.ease(D.clamp((kk - 0.75) / 0.25));
-  const cushion = { x: p.hip.x - 3, y: 113 }, thigh = { x: p.hip.x + 9, y: p.hip.y - 3 };
+  const cushion = { x: p.hip.x - 3, y: 118 }, thigh = { x: p.hip.x + 9, y: p.hip.y - 3 };
   const held = p.hand;
+  const held2 = p.hand2, down = { x: p.hip.x - 4, y: p.hip.y - 5 }, rest2 = { x: p.hip.x + 7, y: p.hip.y - 4 };   // lowers the phone to the seat by the hip
+  p.hand2 = { x: D.lerp(D.lerp(held2.x, down.x, plant), rest2.x, off), y: D.lerp(D.lerp(held2.y, down.y, plant), rest2.y, off) };
   p.hand = { x: D.lerp(D.lerp(held.x, cushion.x, plant), thigh.x, off), y: D.lerp(D.lerp(held.y, cushion.y, plant), thigh.y, off) };
   p.phone = plant > 0 ? 0 : 1;
-  if (plant > 0) { D.g.save(); D.g.translate(p.hip.x - 22, 111.2); D.g.transform(1, 0, -0.9, 0.45, 0, 0);   // the phone lying face-up on the cushion, 3/4 view
+  if (plant > 0) { D.g.save(); D.g.translate(p.hip.x - 6, 117.4); D.g.transform(1, 0, -0.9, 0.45, 0, 0);   // the phone lying face-up on the cushion, 3/4 view
     D.rect(-4.5, -9, 9, 9, D.COL.phone, 1.2); D.rect(-3.8, -8.3, 7.6, 7.6, '#3a404c', 0.8); D.g.restore(); }
   const r = D.person(p, t);
   if (t > T.holdFrom && t < T.niceAt) {   // the detector's 2 s hold, as a ring of dots filling around the head

@@ -19,7 +19,7 @@ const hud = D.hudPanel(stage);
 const T = { walk: 3.4, tap1: 6.2, reach: 9.2, grip: 9.75, pull: 9.8, pulled: 11.2, tap2: 11.8, swipe: 16.3, kneel: 18.8, tip: 19.3, tipped: 20.2, tap3: 20.6, unzip: 21.0, tap4: 21.95 }, CUT = 0.65;
 function suitcase(cx, handle, tipping) {   // standing suitcase with a telescopic handle pulled up by `handle` (0..1), wheels
   if (!tipping) D.shadow(cx + 12, 147, 30);
-  if (handle > 0) { const top = 120 - 28 * handle; D.line(cx + 8, 120, cx + 8, top, 1.1, '#5B6578'); D.line(cx + 16, 120, cx + 16, top, 1.1, '#5B6578'); D.line(cx + 7, top, cx + 17, top, 2, '#3A3F4B'); }
+  if (handle > 0) { const top = 111 - 24 * handle; D.line(cx + 8, 111, cx + 8, top, 1.1, '#5B6578'); D.line(cx + 17, 111, cx + 17, top, 1.1, '#5B6578'); D.line(cx + 7, top, cx + 17, top, 2, '#3A3F4B'); }
   D.suitcase(cx, 145, handle > 0 ? 1 : 0); D.disc(cx + 4, 145.6, 1.4, '#3A3F4B'); D.disc(cx + 20, 145.6, 1.4, '#3A3F4B');
 }
 window.render = function (t) {
@@ -42,9 +42,9 @@ window.render = function (t) {
     const amp = D.seg(t, 0.15, 0.35) * (1 - D.seg(t, T.walk - 0.25, T.walk + 0.05));
     p = D.walking(wx, (wx - 100) / 20 * Math.PI, amp);
   } else p = D.standing(wx);
-  p.face = 1;
+  p.face = 1; p.socks = true;   // at home: socks
   if (t > T.walk && t < T.reach) { const k = D.ease((t - T.walk - 0.3) / 0.4); p.hand = { x: D.lerp(wx + 2, wx + 8, k), y: D.lerp(116, 106, k) }; }
-  const grip = { x: cx + 12, y: 120 - 28 * handle };
+  const grip = { x: cx + 12.5, y: 111 - 24 * handle };
   if (t >= T.reach && t < T.kneel) {
     // crouch a little and lean in to reach the handle, then keep hold of it
     const c = 0.5 * D.ease((t - T.reach) / 0.4) * (1 - D.ease((t - T.pulled) / 0.4)) + 0.15;
@@ -60,7 +60,7 @@ window.render = function (t) {
   if (t >= T.kneel) {
     p.hip.y = D.lerp(89, 118, kn); p.thigh = -Math.PI / 2; p.shin = D.lerp(-Math.PI / 2, Math.PI, kn); p.face = 0;
     p.torso = D.lerp(Math.PI / 2, Math.PI / 2 - 0.6, kn);
-    const c0 = { x: cx + 24, y: 147 }, q = { x: cx - c0.x, y: 120 - c0.y }, th = Math.PI / 2 * tip;
+    const c0 = { x: cx + 25, y: 147 }, q = { x: cx - c0.x, y: 111 - c0.y }, th = Math.PI / 2 * tip;
     const corner = { x: c0.x + q.x * Math.cos(th) - q.y * Math.sin(th), y: c0.y + q.x * Math.sin(th) + q.y * Math.cos(th) };
     const touch = D.ease((t - T.tip + 0.3) / 0.3);   // the palm stays on the top edge through the tip, then rests on the case
     const rest = { x: wx + 12, y: 128 };
@@ -69,9 +69,9 @@ window.render = function (t) {
     p.hand = hp;
   }
   if (t >= T.pull) {
-    D.g.save(); D.g.translate(cx + 24, 147); D.g.rotate(Math.PI / 2 * tip); D.g.translate(-(cx + 24), -147);
+    D.g.save(); D.g.translate(cx + 25, 147); D.g.rotate(Math.PI / 2 * tip); D.g.translate(-(cx + 25), -147);
     suitcase(cx, t < T.kneel ? 1 : 1 - D.ease((t - T.kneel) / 0.3), tip > 0); D.g.restore();
-    if (tip > 0) D.shadow(cx + 24 + 13 * tip, 147, 30);
+    if (tip > 0) D.shadow(cx + 25 + 17 * tip, 147, 36);
   }
   const r = D.person(p, t);
   D.ring(r.hand.x, r.hand.y);

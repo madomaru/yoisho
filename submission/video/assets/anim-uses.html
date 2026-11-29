@@ -77,6 +77,7 @@ window.render = function (t) {
     const reach = D.ease((u - ACT[0]) / 0.45) * (1 - D.ease((u - ACT[1] - 0.2) / 0.4));
     p.hand = { x: D.lerp(222, 238, reach), y: D.lerp(98, 70, reach) };
   }
+  p.socks = i !== 2;   // home: socks; the office: shoes
   r = D.person(p, t); D.ring(r.hand.x, r.hand.y);
   if (i === 1) { D.g.fillStyle = '#FFFFFF'; D.g.strokeStyle = '#A9B6C6'; D.g.lineWidth = 0.5; D.g.beginPath(); D.g.ellipse(236 + KO, 84.5, 8, 1.8, 0, 0, 7); D.g.fill(); D.g.stroke(); }
   D.g.restore();

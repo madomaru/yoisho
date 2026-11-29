@@ -30,7 +30,7 @@ window.render = function (t) {
   const p = D.standing(100); p.hip.y = 118; p.thigh = -Math.PI / 2; p.shin = Math.PI; p.torso = Math.PI / 2 - 0.35; p.face = 0;
   const put = { x: D.lerp(118, 140, inK), y: D.lerp(120, 136, inK) }, rest = { x: 120, y: 126 };
   p.hand = { x: D.lerp(put.x, rest.x, D.seg(t, 1.25, 1.55)), y: D.lerp(put.y, rest.y, D.seg(t, 1.25, 1.55)) };
-  const r = D.person(p, t);
+  p.socks = true; const r = D.person(p, t);
   if (inK < 1) D.rect(r.hand.x - 4, r.hand.y - 3, 9, 4, '#5DA6E8', 1);
   D.ring(r.hand.x, r.hand.y);
   D.tapRing(r.hand.x, r.hand.y, t, TAP);
