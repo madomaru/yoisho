@@ -51,7 +51,7 @@ interface StepPlan {
 ### 2.1 `POST /api/transcribe`（途中結果あり）
 
 - 体：`audio/wav`（16kHz・16bit・mono）。**話し始めからの全部**を送る（約1秒ごとに送り直す＝途中結果、要件 8章）。
-- クエリ：`final=0|1`（1 は無音 1.2 秒または指を離した後の最後の1回）、`lang=auto|en|ja`（言語ヒント）、`seq=<数>`（同じ発話の中で増える番号）。
+- クエリ：`final=0|1`（1 は聞いている間のタップ＝送信の後の最後の1回。無音での自動送信はしない）、`lang=auto|en|ja`（言語ヒント）、`seq=<数>`（同じ発話の中で増える番号）。
 - 返り：`{ text: string, lang: Lang | null, final: boolean, seq: number, ms: number }`
   - `text` が空 → アプリは 14「聞き取れなかった」（`final=1` の時だけ）。
   - 途中結果は古い `seq` の返りが後から来たら捨てる（アプリ側）。
@@ -78,7 +78,7 @@ interface StepsRequest {
 - `part: 'first'` → `{ title: string, why: string, lang: Lang, first: Step, source, ms }`（目安 1 秒）
 - `part: 'rest'` → `StepPlan & { ms: number }`
   - `firstFixed` がある時、`steps[0].text === firstFixed`。
-  - `doneSteps` がある時、`steps` は残りの数だけ（5 − 済んだ数）。
+  - `doneSteps` がある時、`steps` は残りの数だけ（5 − 済んだ数、最低 1）。09「あとは自分で？」からの「もう一歩」は、済んだ5歩を `doneSteps` に入れて呼び、1歩だけ受け取る。
 
 アプリの呼び方（並列）：
 
@@ -109,7 +109,9 @@ interface DetectorConfig {
 
 function createSitUpDetector(cfg?: Partial<DetectorConfig>): {
   push(s: ImuSample): PostureEvent[]   // 0 個以上のイベント
-  posture(): Posture
+  tick(now: number): PostureEvent[]    // main.ts が約1秒ごとに呼ぶ（値が止まった時に 3 秒で unknown にするため）
+  posture(now?: number): Posture
+  mode(): 'gravity' | 'angles' | 'auto'
   reset(): void
 }
 
@@ -129,8 +131,10 @@ main.ts が SDK のイベントを次のアクションに変えて `store.dispa
 | --- | --- |
 | `sysEvent.eventType` が `undefined`/0（単押し） | `TAP` |
 | 3 二度押し | `DOUBLE_TAP` |
-| 9 `LONG_PRESS_EVENT` | `HOLD_START` |
-| 10 `LONG_PRESS_RELEASE_EVENT` | `HOLD_END` |
+| 9 `LONG_PRESS_EVENT` | `HOLD_START`（聞き始める。押し続けなくてよい） |
+| 10 `LONG_PRESS_RELEASE_EVENT` | `HOLD_END`（何もしない。録音は続ける） |
+
+- 02 聞いている間：`TAP` = 送信（final=1）、`SWIPE_DOWN` = 取り消して 01 に戻る（F-01、2026-11-29 改訂）。
 | `textEvent.eventType` 1（上スワイプ） | `SWIPE_UP` |
 | `textEvent.eventType` 2（下スワイプ） | `SWIPE_DOWN` |
 | 4 / 5 前面・背面 | `FOREGROUND` / `BACKGROUND` |
