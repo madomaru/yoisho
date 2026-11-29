@@ -269,9 +269,16 @@ def main():
         sys.exit("timeline fps must be 30 (or change FPS in build.py)")
     W, H = tl["size"]
     subprocess.run([PY, str(ROOT / "tools" / "tts.py")], check=True)
-    subprocess.run([PY, str(ROOT / "tools" / "render.py")], check=True)
+    render_args = []
+    if "--scenes" in argv:
+        keep = argv[argv.index("--scenes") + 1].split(",")
+        render_args = ["--src", ",".join(s["src"] for s in tl["segments"] if s.get("enabled", True) and "src" in s and any(s["id"].startswith(k) for k in keep))]
+    subprocess.run([PY, str(ROOT / "tools" / "render.py"), *render_args], check=True)
     vo = json.loads((B / "vo" / "durations.json").read_text())
     segs = [s for s in tl["segments"] if s.get("enabled", True)]
+    if "--scenes" in argv:   # e.g. --scenes 02,05: a short preview of just these scenes (use with --out)
+        keep = argv[argv.index("--scenes") + 1].split(",")
+        segs = [s for s in segs if any(s["id"].startswith(k) for k in keep)]
     t0, parts, subs, vo_inputs, rows = 0.0, [], [], [], []
     for seg in segs:
         D = seg_duration(seg, vo)
@@ -316,11 +323,15 @@ def main():
     mix.append(f"[0:a]{labels}amix=inputs={len(vo_inputs) + 1}:normalize=0:duration=first,alimiter=limit=0.95[a]")
     mix.append(f"[0:v]ass={ass}[v]")
     # write to temp names, then move into place, so a player never reads a half-written file
-    final, tmp = B / "out" / "yoisho-demo.mp4", B / "out" / ".yoisho-demo.tmp.mp4"
+    # --out NAME writes build/out/NAME.mp4 + NAME.en.srt; an existing output is never overwritten
+    name = argv[argv.index("--out") + 1] if "--out" in argv else "yoisho-demo"
+    final, tmp = B / "out" / f"{name}.mp4", B / "out" / ".yoisho-demo.tmp.mp4"
+    if final.exists():
+        sys.exit(f"{final} exists; pick a new --out name (old videos are never overwritten)")
     run(["ffmpeg", "-y", "-v", "error", *args, "-filter_complex", ";".join(mix), "-map", "[v]", "-map", "[a]",
          *ENC, *AENC, "-movflags", "+faststart", str(tmp)])
     os.replace(tmp, final)
-    os.replace(B / "out" / ".yoisho-demo.tmp.srt", B / "out" / "yoisho-demo.en.srt")
+    os.replace(B / "out" / ".yoisho-demo.tmp.srt", B / "out" / f"{name}.en.srt")
     bad = check_scenes(rows, final) if only is None else 0
     subprocess.run([PY, str(ROOT / "tools" / "script_md.py")], check=True)
     print(f"done: {final}  ({t0:.1f}s)")

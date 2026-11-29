@@ -128,7 +128,9 @@
     g.arc(a.x, a.y, w1 / 2, Math.atan2(-ny, -nx), Math.atan2(-ny, -nx) + Math.PI, true); g.fill();
   };
   D.limb = limb;
+  D.violations = []; window.__violations = D.violations;
   D.person = function (p, t = 0) {
+    D.now = t;
     const H = p.hip, ca = Math.cos(p.torso), sa = Math.sin(p.torso);
     const at = (d) => ({ x: H.x + d * ca, y: H.y - d * sa });
     const sh = at(27), nb = at(30);
@@ -149,8 +151,8 @@
     };
     const leg = (k, f, c) => { limb(H, k, 10, 7.5, c); limb(k, f, 7.5, 5.2, c); shoe(f, k); };
     // a hand at w, pointing along angle a: palm, four fingers, thumb
-    const handAt = (w, a, skin, grip) => {
-      g.save(); g.translate(w.x, w.y); g.rotate(a); g.fillStyle = skin; g.strokeStyle = skin; g.lineCap = 'round';
+    const handAt = (w, a, skin, grip, mirror) => {
+      g.save(); g.translate(w.x, w.y); g.rotate(a); if (mirror) g.scale(1, -1); g.fillStyle = skin; g.strokeStyle = skin; g.lineCap = 'round';
       g.beginPath(); g.roundRect(-1.2, -1.75, 4.5, 3.5, 1.2); g.fill();
       g.lineWidth = 0.95;
       for (let i = 0; i < 4; i++) { const y = -1.35 + i * 0.9, L = grip ? 1.6 : [2.6, 3.0, 2.8, 2.4][i];
@@ -160,24 +162,38 @@
       g.lineWidth = 1.3; g.beginPath(); g.moveTo(0.4, -1.6); g.lineTo(0.4 + 2.6 * Math.cos(-0.87), -1.6 + 2.6 * Math.sin(-0.87)); g.stroke();
       g.restore();
     };
-    const arm = (hand, sleeve, far, grip) => {  // two-bone arm from the shoulder; elbow low and behind; never stretches
+    // Arms. The body's axes: down = from the shoulder towards the hips, front = the way the face points (square to down).
+    const dn = { x: -ca, y: sa };
+    let fr = { x: fdx - (fdx * dn.x + fdy * dn.y) * dn.x, y: fdy - (fdx * dn.x + fdy * dn.y) * dn.y };
+    { const l = Math.hypot(fr.x, fr.y); fr = l > 1e-3 ? { x: fr.x / l, y: fr.y / l } : { x: -dn.y, y: dn.x }; }
+    const arm = (hand, sleeve, far, grip) => {  // two-bone arm from the shoulder; never stretches
       const s0 = { x: sh.x, y: sh.y };
-      let hh = hand || { x: s0.x + 1.5 * fdx, y: s0.y + REACH };
+      let hh = hand || { x: s0.x + dn.x * REACH * 0.95 + fr.x * 1.5, y: s0.y + dn.y * REACH * 0.95 + fr.y * 1.5 };
       let dx = hh.x - s0.x, dy = hh.y - s0.y, d = Math.hypot(dx, dy) || 1;
       if (d > REACH) { hh = { x: s0.x + dx / d * REACH, y: s0.y + dy / d * REACH }; dx = hh.x - s0.x; dy = hh.y - s0.y; d = REACH; }
       const base = Math.atan2(dy, dx), a = Math.acos(D.clamp((UA * UA + d * d - FA * FA) / (2 * UA * d), -1, 1));
       const e1 = { x: s0.x + UA * Math.cos(base + a), y: s0.y + UA * Math.sin(base + a) };
       const e2 = { x: s0.x + UA * Math.cos(base - a), y: s0.y + UA * Math.sin(base - a) };
-      const el = (e1.y - e2.y) + 0.3 * fdx * (e2.x - e1.x) >= 0 ? e1 : e2;
+      // the elbow sits on the hip side of the shoulder-hand line (and a little behind): the arm bends forwards, as a real one does
+      const sc = (e) => (e.x - s0.x) * dn.x + (e.y - s0.y) * dn.y - 0.25 * ((e.x - s0.x) * fr.x + (e.y - s0.y) * fr.y);
+      const el = sc(e1) >= sc(e2) ? e1 : e2;
+      // joint ranges (checked every frame; tools/render.py fails the render on any violation)
+      const ux1 = (el.x - s0.x) / UA, uy1 = (el.y - s0.y) / UA, fx1 = (hh.x - el.x) / FA, fy1 = (hh.y - el.y) / FA;
+      const flex = Math.atan2(ux1 * fr.x + uy1 * fr.y, ux1 * dn.x + uy1 * dn.y) * 180 / Math.PI;   // + forwards, - backwards
+      const elbow = Math.acos(D.clamp(ux1 * fx1 + uy1 * fy1, -1, 1)) * 180 / Math.PI;
+      const sg = Math.sign(dn.x * fr.y - dn.y * fr.x) || 1;   // the rotation sense of a forward (flexion) move
+      const elbowSide = (ux1 * fy1 - uy1 * fx1) * sg >= -1e-6 || elbow < 3;   // the forearm folds forwards (anterior side of the upper arm)
+      if (flex < -50.5 || flex > 180.5 || elbow > 145.5 || !elbowSide) D.violations.push({ t: D.now, side: far ? 'far' : 'near', flex: +flex.toFixed(1), elbow: +elbow.toFixed(1), elbowSide });
       const skin = far ? '#D9A988' : K.skin;
       const hem = { x: D.lerp(s0.x, el.x, 0.62), y: D.lerp(s0.y, el.y, 0.62) };
       limb(hem, el, 5.0, 4.6, skin); limb(el, hh, 4.4, 3.4, skin);
       limb(s0, hem, 6.6, 6.0, sleeve);                     // short sleeve over the upper arm
-      const ux = (el.x - s0.x) / UA, uy = (el.y - s0.y) / UA;
-      g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(hem.x - uy * 3, hem.y + ux * 3); g.lineTo(hem.x + uy * 3, hem.y - ux * 3); g.stroke();   // hem
-      g.strokeStyle = 'rgba(120,70,50,.35)'; g.beginPath(); g.arc(el.x, el.y, 1.4, Math.atan2(uy, ux) + 1.2, Math.atan2(uy, ux) + 2.0); g.stroke();   // elbow crease
+      g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(hem.x - uy1 * 3, hem.y + ux1 * 3); g.lineTo(hem.x + uy1 * 3, hem.y - ux1 * 3); g.stroke();   // hem
+      g.strokeStyle = 'rgba(120,70,50,.35)'; g.beginPath(); g.arc(el.x, el.y, 1.4, Math.atan2(uy1, ux1) + 1.2, Math.atan2(uy1, ux1) + 2.0); g.stroke();   // elbow crease
       const fa = Math.atan2(hh.y - el.y, hh.x - el.x);
-      handAt(hh, fa, skin, grip);
+      // the thumb is on the front side of the hand (palm towards the body), so mirror the hand when the front is on the other side
+      const mirror = (Math.cos(fa) * fr.y - Math.sin(fa) * fr.x) > 0;
+      handAt(hh, fa, skin, grip, mirror);
       return { x: hh.x + 2.2 * Math.cos(fa), y: hh.y + 2.2 * Math.sin(fa), a: fa };
     };
     if (p.thigh2 !== undefined) {               // far leg (walking)
@@ -241,7 +257,7 @@
   D.lying = (hipX = 150, hipY = 117) => {
     const p = { hip: { x: hipX, y: hipY }, torso: Math.PI - 0.13, thigh: 0.42, shin: -0.42, face: 0, phone: 1, lookPhone: true };
     const sh = { x: hipX + 27 * Math.cos(p.torso), y: hipY - 27 * Math.sin(p.torso) };
-    p.hand = { x: sh.x - 5, y: sh.y - 20 };
+    p.hand = { x: sh.x - 6, y: sh.y - 22 };   // phone above the face: upper arm up from the shoulder, elbow bent a little towards the hips
     return p;
   };
   D.sitting = (hipX, hipY = 114) => ({ hip: { x: hipX, y: hipY }, torso: Math.PI / 2, thigh: 0, shin: -Math.PI / 2 + 0.12, face: 1 });
@@ -257,7 +273,7 @@
     p.thigh2 = -Math.PI / 2 + 0.28 * s2; p.shin2 = p.thigh2 - 0.25 * Math.max(0, -s2);
     const shx = x + 27 * Math.cos(p.torso), shy = p.hip.y - 27 * Math.sin(p.torso);
     // hands swing opposite to the leg on their side, elbows bent a little
-    p.hand = { x: shx - 12 * s, y: shy + 25 + 1.5 * Math.abs(s) }; p.hand2 = { x: shx - 12 * s2, y: shy + 25 + 1.5 * Math.abs(s2) };
+    p.hand = { x: shx - 12 * s + 4, y: shy + 24 + 1.5 * Math.abs(s) }; p.hand2 = { x: shx - 12 * s2 + 4, y: shy + 24 + 1.5 * Math.abs(s2) };   // +4: the forearm always folds a little forwards
     return p;
   };
 
@@ -311,26 +327,27 @@
     g.strokeStyle = S3; g.lineWidth = 3; [[372, -70, 372, -30], [446, -70, 446, -32]].forEach(([x1, y1, x2, y2]) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); });
     g.fillStyle = '#F7D8C2'; g.beginPath(); g.roundRect(470, -76, 34, 20, 9); g.fill();   // nail
     // the R1 ring on the first segment
-    g.fillStyle = '#2A2F39'; g.beginPath(); g.roundRect(280, -92, 58, 86, 14); g.fill();
-    g.fillStyle = '#4A5260'; g.beginPath(); g.roundRect(288, -88, 42, 12, 6); g.fill();
+    // R1: grey zirconia ceramic shell with a smooth touch surface (evenrealities.com/smart-ring)
+    g.fillStyle = '#6F757E'; g.beginPath(); g.roundRect(280, -92, 58, 86, 14); g.fill();
+    g.fillStyle = '#9AA0A8'; g.beginPath(); g.roundRect(286, -89, 46, 14, 7); g.fill();
     g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(290, -60, 6, 44);
-    // contact point on the ring's top face; the thumb comes from the base of the hand
-    const rest = { x: 300, y: -168 }, press = { x: 309, y: -104 };
-    const tip = { x: D.lerp(rest.x, press.x, d), y: D.lerp(rest.y, press.y, d) + 46 * slide * d };
-    const base = { x: 196, y: -62 }, mid = { x: D.lerp(236, 250, d), y: D.lerp(-128, -110, d) };   // the thumb comes from the side of the index knuckle
-    g.lineCap = 'round'; g.strokeStyle = S2; g.lineWidth = 60; g.beginPath(); g.moveTo(base.x, base.y); g.lineTo(mid.x, mid.y); g.stroke();
-    g.strokeStyle = S; g.lineWidth = 50; g.beginPath(); g.moveTo(mid.x, mid.y); g.lineTo(tip.x - 10, tip.y - 14); g.stroke();
-    const na = Math.atan2(tip.y - mid.y, tip.x - mid.x);
-    g.save(); g.translate(tip.x - 10, tip.y - 14); g.rotate(na); g.fillStyle = '#F7D8C2'; g.beginPath(); g.roundRect(-6, -22, 26, 16, 7); g.fill(); g.restore();
-    g.strokeStyle = S3; g.lineWidth = 3; g.beginPath(); g.moveTo(mid.x - 8, mid.y - 22); g.lineTo(mid.x + 10, mid.y + 20); g.stroke();
+    // the thumb lies along the top of the index finger; its pad rests on the side of the ring. A tap is a light press,
+    // a swipe slides the pad over the ring towards the fingertip (as in the user's reference video)
+    const rest = { x: 268, y: -96 }, press = { x: 276, y: -88 };
+    const tip = { x: D.lerp(rest.x, press.x, d) + 48 * slide * d, y: D.lerp(rest.y, press.y, d) - 4 * slide * d };
+    const base = { x: 70, y: -70 };
+    g.lineCap = 'round'; g.strokeStyle = S2; g.lineWidth = 52; g.beginPath(); g.moveTo(base.x, base.y); g.lineTo((base.x + tip.x) / 2, (base.y + tip.y) / 2 - 6); g.stroke();
+    g.strokeStyle = S; g.lineWidth = 40; g.beginPath(); g.moveTo((base.x + tip.x) / 2, (base.y + tip.y) / 2 - 6); g.lineTo(tip.x - 14, tip.y - 6); g.stroke();
+    g.save(); g.translate(tip.x - 14, tip.y - 6); g.rotate(Math.atan2(tip.y - base.y, tip.x - base.x)); g.fillStyle = '#F7D8C2'; g.beginPath(); g.roundRect(-4, -20, 24, 14, 6); g.fill(); g.restore();
+    g.strokeStyle = S3; g.lineWidth = 3; { const m = { x: (base.x + tip.x) / 2, y: (base.y + tip.y) / 2 - 6 }; g.beginPath(); g.moveTo(m.x - 4, m.y - 20); g.lineTo(m.x + 4, m.y + 20); g.stroke(); }
     // feedback at the ring
-    const c = { x: 309, y: -92 };
+    const c = { x: tip.x, y: tip.y + 6 };
     if (e.kind === 'tap') { const k = (t - e.at) / 0.55; if (k > 0 && k < 1) for (const o of [0, 0.25]) { const q = k - o; if (q < 0) continue;
       g.globalAlpha = op * (1 - q); g.strokeStyle = K.accent; g.lineWidth = 8; g.beginPath(); g.arc(c.x, c.y, 30 + 120 * q, 0, 7); g.stroke(); } }
     if (e.kind === 'hold') { const k = D.clamp((t - e.at) / (e.dur || 0.8)); g.globalAlpha = op; g.strokeStyle = K.accent; g.lineWidth = 12;
       g.beginPath(); g.arc(c.x, c.y + 40, 120, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); g.stroke(); }
     if (e.kind === 'swipe') { g.globalAlpha = op * D.clamp(slide * 2); g.strokeStyle = K.accent; g.lineWidth = 10; g.beginPath();
-      g.moveTo(380, -150); g.lineTo(380, -20); g.moveTo(352, -50); g.lineTo(380, -16); g.lineTo(408, -50); g.stroke(); }
+      g.moveTo(290, -140); g.lineTo(400, -140); g.moveTo(372, -164); g.lineTo(404, -140); g.lineTo(372, -116); g.stroke(); }   // along the ring, towards the fingertip
     g.restore();
     D._cuLab.style.opacity = op;
     D._cuLab.textContent = e.kind === 'tap' ? 'tap the ring' : e.kind === 'hold' ? 'hold the ring, then talk' : '↓ swipe on the ring';
@@ -429,4 +446,30 @@
   };
   D.P = P;
   window.DOT = D;
+})();
+
+// ---- an iPhone-like phone screen (DOM): Dynamic Island, status bar, banner margins and radii in iPhone proportions ----
+// w px wide; 1 pt = w / 393 (iPhone 15/16 logical width). Banners: 8 pt side margins, 24 pt corner radius, 12 pt padding,
+// 38 pt app icon, 15 pt semibold title and 15 pt body; status bar text 17 pt semibold.
+(function () {
+  const D = window.DOT;
+  D.phoneDOM = function (stage, left, top, w, time = '11:42') {
+    const pt = w / 393, h = Math.round(w * 2.17);
+    const ph = document.createElement('div');
+    ph.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${w + 14 * pt * 2}px;height:${h + 14 * pt * 2}px;border-radius:${68 * pt}px;background:#1d2129;box-shadow:0 ${20 * pt}px ${44 * pt}px rgba(30,40,62,.28)`;
+    ph.innerHTML = `<div class="scr" style="position:absolute;left:${14 * pt}px;top:${14 * pt}px;width:${w}px;height:${h}px;border-radius:${55 * pt}px;overflow:hidden;background:#000;font-family:-apple-system,'Helvetica Neue',Arial,sans-serif">
+      <div class="feed" style="position:absolute;inset:0"></div>
+      <div style="position:absolute;left:0;right:0;top:0;height:${54 * pt}px;display:flex;align-items:center;justify-content:space-between;padding:${6 * pt}px ${30 * pt}px 0 ${34 * pt}px;box-sizing:border-box;color:#fff;font-weight:600;font-size:${17 * pt}px;z-index:3">
+        <span>${time}</span><span style="display:flex;gap:${5 * pt}px;align-items:center"><svg width="${18 * pt}" height="${12 * pt}" viewBox="0 0 18 12"><g fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></g></svg><svg width="${27 * pt}" height="${13 * pt}" viewBox="0 0 27 13"><rect x="0.5" y="0.5" width="23" height="12" rx="3.5" fill="none" stroke="#fff" stroke-opacity=".5"/><rect x="2" y="2" width="17" height="9" rx="2" fill="#fff"/><rect x="24.5" y="4.5" width="2" height="4" rx="1" fill="#fff" fill-opacity=".5"/></svg></span></div>
+      <div style="position:absolute;left:50%;top:${11 * pt}px;width:${126 * pt}px;height:${37 * pt}px;margin-left:${-63 * pt}px;border-radius:${19 * pt}px;background:#000;z-index:4"></div>
+      <div class="ban" style="position:absolute;left:${8 * pt}px;right:${8 * pt}px;top:${56 * pt}px;padding:${12 * pt}px ${14 * pt}px;border-radius:${24 * pt}px;background:rgba(245,245,247,.96);box-shadow:0 ${4 * pt}px ${18 * pt}px rgba(0,0,0,.25);display:flex;gap:${10 * pt}px;align-items:flex-start;opacity:0;z-index:5">
+        <div class="ic" style="flex:none;width:${38 * pt}px;height:${38 * pt}px;border-radius:${9 * pt}px;background:#FF9F0A"></div>
+        <div style="flex:1;min-width:0;color:#1c1c1e"><div style="display:flex;justify-content:space-between;font-size:${13 * pt}px;color:#6e6e73"><span class="app"></span><span>now</span></div>
+        <div class="tt" style="font-size:${15 * pt}px;font-weight:600;margin-top:${2 * pt}px"></div><div class="bd" style="font-size:${15 * pt}px;line-height:1.25"></div></div></div>
+    </div>`;
+    stage.appendChild(ph);
+    const q = (c) => ph.querySelector('.' + c);
+    return { el: ph, pt, w, h, feed: q('feed'), ban: q('ban'),
+      banner(app, title, body, color) { q('app').textContent = app; q('tt').textContent = title; q('bd').textContent = body; if (color) q('ic').style.background = color; } };
+  };
 })();

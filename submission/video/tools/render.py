@@ -97,12 +97,20 @@ def main():
             pg.close()
             print("card", p["kind"], p.get("text", "")[:30].replace("\n", " "))
         # animations (every scene but the end card); they share dotlib.js; anim-s3 also reads imu-real.js, anim-sim the simulator capture
-        anims = {s["src"] for s in tl["segments"] if s["layout"] == "anim"} | {s["anim_fallback"]["src"] for s in tl["segments"] if "anim_fallback" in s}
+        anims = {s["src"] for s in tl["segments"] if s["layout"] == "anim" and s.get("enabled", True)}
+        if "--src" in sys.argv:   # render only these animations (for a short preview)
+            anims &= set(sys.argv[sys.argv.index("--src") + 1].split(","))
         lib = (ROOT / "assets" / "dotlib.js").read_bytes() + (ROOT / "assets" / "imu-real.js").read_bytes()
         lib += (ROOT / "assets" / "sim-clip.js").read_bytes() + b"".join(f.read_bytes() for f in sorted((ROOT / "assets" / "sim").glob("*.png")))
         for name in sorted(anims):
             render_anim(b, tl, name, force, lib)
+        if FAILS:
+            b.close()
+            raise SystemExit("\n".join(FAILS))
         b.close()
+
+
+FAILS = []
 
 
 def render_anim(b, tl, name, force, lib=b""):
@@ -126,7 +134,12 @@ def render_anim(b, tl, name, force, lib=b""):
             for i in range(int(round(dur * fps))):
                 pg.evaluate(f"window.render({i / fps})")
                 pg.screenshot(path=str(intro_dir / f"{i:04d}.png"))
+            bad = pg.evaluate("(window.__violations || []).slice(0, 5)")
+            nbad = pg.evaluate("(window.__violations || []).length")
             pg.close()
+            if nbad:
+                FAILS.append(f"{name}: {nbad} joint-range violations (shoulder -50..180, elbow 0..145, forearm folds forward), e.g. {bad}")
+                return
             stamp.write_text(h)
             print(name, "frames", int(round(dur * fps)))
 

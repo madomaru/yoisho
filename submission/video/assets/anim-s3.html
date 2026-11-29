@@ -120,7 +120,7 @@ window.render = function (t) {
   p.thigh = D.lerp(0.42, 0, legs); p.shin = D.lerp(-0.42, -Math.PI / 2 + 0.12, legs);
   // the near hand: holds the phone, then plants on the cushion behind the hip and pushes, then rests on the thigh
   const plant = D.ease(D.clamp((kk - 0.02) / 0.18)), off = D.ease(D.clamp((kk - 0.75) / 0.25));
-  const cushion = { x: p.hip.x - 10, y: 113 }, thigh = { x: p.hip.x + 9, y: p.hip.y - 3 };
+  const cushion = { x: p.hip.x - 3, y: 113 }, thigh = { x: p.hip.x + 9, y: p.hip.y - 3 };
   const held = p.hand;
   p.hand = { x: D.lerp(D.lerp(held.x, cushion.x, plant), thigh.x, off), y: D.lerp(D.lerp(held.y, cushion.y, plant), thigh.y, off) };
   p.phone = plant > 0 ? 0 : 1;
