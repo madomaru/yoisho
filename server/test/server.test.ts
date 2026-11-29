@@ -10,6 +10,7 @@ import { fixedSteps, mockPlan } from '../src/fallback.ts'
 import { clip, CLIP_LIMITS, detectLang } from '../src/limits.ts'
 import { normalizeSteps, parseRequest } from '../src/steps.ts'
 import { cleanTranscript, mockTranscript } from '../src/transcribe.ts'
+import { createRateLimiter, MAX_AUDIO_BYTES, MAX_JSON_BYTES } from '../src/guard.ts'
 import type { Lang, Step } from '../src/types.ts'
 
 const app = createApp()
@@ -219,5 +220,39 @@ describe('validation helpers', () => {
     assert.equal(cleanTranscript(' Thank you. '), '')
     assert.equal(cleanTranscript('I need to pack'), 'I need to pack')
     assert.ok(mockTranscript('ja', 0, false).length < mockTranscript('ja', 3, false).length)
+  })
+})
+
+describe('abuse guards', () => {
+  const post = (a: ReturnType<typeof createApp>, path: string, body: BodyInit, type: string) =>
+    a.request(path, { method: 'POST', headers: { 'content-type': type }, body })
+
+  test('too much audio is refused before any paid call', async () => {
+    const r = await post(createApp(), '/api/transcribe?final=1', new Uint8Array(MAX_AUDIO_BYTES + 1), 'audio/wav')
+    assert.equal(r.status, 413)
+  })
+  test('a huge steps body is refused', async () => {
+    const body = JSON.stringify({ part: 'first', task: 'x'.repeat(MAX_JSON_BYTES) })
+    assert.equal((await post(createApp(), '/api/steps', body, 'application/json')).status, 413)
+  })
+  test('rate limit answers 429 after the per-minute cap', async () => {
+    const a = createApp({ steps: 2, transcribe: 2 })
+    const body = JSON.stringify({ part: 'first', task: 'Wash the dishes', posture: 'upright', lang: 'en' })
+    assert.equal((await post(a, '/api/steps', body, 'application/json')).status, 200)
+    assert.equal((await post(a, '/api/steps', body, 'application/json')).status, 200)
+    const r = await post(a, '/api/steps', body, 'application/json')
+    assert.equal(r.status, 429)
+    assert.deepEqual(await r.json(), { error: 'too many requests' })
+  })
+  test('sliding window frees up after a minute', () => {
+    const l = createRateLimiter(1, 60_000)
+    assert.ok(l.take(0))
+    assert.ok(!l.take(59_999))
+    assert.ok(l.take(60_000))
+  })
+  test('firstFixed and doneSteps are length-capped', () => {
+    const r = parseRequest({ part: 'rest', task: 't', firstFixed: 'a'.repeat(5000), doneSteps: ['b'.repeat(5000)] })
+    assert.equal(r.firstFixed!.length, 60)
+    assert.equal(r.doneSteps![0].length, 100)
   })
 })

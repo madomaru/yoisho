@@ -49,7 +49,8 @@ export async function chatJson<T = unknown>(o: ChatOpts): Promise<{ data: T; ms:
       max_tokens: o.maxTokens,
       response_format: { type: 'json_schema', json_schema: { name: o.schemaName, strict: true, schema: o.schema } },
       // Fast path (first step): let OpenRouter pick the lowest-latency provider (measured: median 1.54 s → 1.37 s).
-      provider: { require_parameters: true, ...(o.fast ? { sort: 'latency' } : {}) },
+      // data_collection deny: skip providers that store or train on prompts (privacy, N-06).
+      provider: { require_parameters: true, data_collection: 'deny', ...(o.fast ? { sort: 'latency' } : {}) },
       // Haiku: some providers think by default and spend max_tokens on hidden reasoning (empty content).
       // Sonnet 5.5 rejects disabling it, so this is opt-in per call.
       ...(o.noReasoning ? { reasoning: { enabled: false } } : {}),
@@ -69,7 +70,8 @@ export async function chatJson<T = unknown>(o: ChatOpts): Promise<{ data: T; ms:
   try {
     return { data: parseJsonLoose(content) as T, ms, usage: j.usage }
   } catch (e) {
-    console.warn(`[${o.kind}] bad JSON from ${j.provider ?? '?'}: ${content.slice(0, 160).replace(/\s+/g, ' ')}`)
+    // Length only: the content is built from what the user said (N-06), so it stays out of the logs.
+    console.warn(`[${o.kind}] bad JSON from ${j.provider ?? '?'} (${content.length} chars)`)
     throw e
   }
 }

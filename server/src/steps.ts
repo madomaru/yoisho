@@ -21,14 +21,16 @@ export function parseRequest(b: unknown): StepsRequest & { resolvedLang: Lang } 
   const posture = POSTURES.includes(r.posture as Posture) ? (r.posture as Posture) : 'unknown'
   const lang = r.lang === 'en' || r.lang === 'ja' ? r.lang : 'auto'
   const strArr = (v: unknown) =>
-    Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && !!x.trim()).slice(0, 10) : undefined
+    Array.isArray(v)
+      ? v.filter((x): x is string => typeof x === 'string' && !!x.trim()).slice(0, 10).map((x) => x.trim().slice(0, 100))
+      : undefined
   const resolvedLang: Lang = lang === 'auto' ? detectLang(task) : lang
   return {
     part: r.part,
     task,
     posture,
     lang,
-    firstFixed: typeof r.firstFixed === 'string' && r.firstFixed.trim() ? r.firstFixed.trim() : undefined,
+    firstFixed: typeof r.firstFixed === 'string' && r.firstFixed.trim() ? r.firstFixed.trim().slice(0, 60) : undefined,
     extra: typeof r.extra === 'string' && r.extra.trim() ? r.extra.trim().slice(0, 300) : undefined,
     doneSteps: strArr(r.doneSteps),
     resolvedLang,

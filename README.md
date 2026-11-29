@@ -69,6 +69,7 @@ While you're lying down, taps are ignored, so brushing the ring while you scroll
 - **It never hangs.** Server timeouts (3.6 s for step one, 11.5 s for the rest) are shorter than the app's (4 s and 12 s). If the model is slow, the server's fixed steps still reach the app before the app gives up.
 - **Live partial transcripts.** Out-of-order partial results are dropped by sequence number, and Whisper's habit of hearing "Thank you." in silence is filtered out (`app/src/audio/transcriber.ts`, `server/src/transcribe.ts`).
 - **A spending cap.** The server stops calling paid models once it has spent `YOISHO_BUDGET_USD` (default $8) and falls back to fixed steps.
+- **Hard to abuse.** The server listens only on this computer. The dev server forwards `/api` only for devices on your private network (set `YOISHO_ALLOW_IPS` to your phone's IP to narrow it to that phone). The server also caps request sizes (about 60 s of audio) and calls per minute.
 - **Tests:** about 100 across the app and server, none of which call a paid API.
 
 ### APIs used
@@ -105,7 +106,7 @@ cd app && npm install && npm run dev         # app on :5173, forwards /api to :8
 
 No key? The server still runs and answers with built-in sample steps (`source: "mock"`), so you can try the whole flow for free.
 
-Optional server settings in `.env`: `PORT` (default 8787), `YOISHO_BUDGET_USD` (default 8) and the `YOISHO_*_TIMEOUT_MS` timeouts. `GET /api/health` says whether the server is in live or mock mode and how much it has spent, without revealing the key.
+Optional server settings in `.env`: `PORT` (default 8787), `YOISHO_BUDGET_USD` (default 8) and the `YOISHO_*_TIMEOUT_MS` timeouts. To let only your phone use the API, start the app with `YOISHO_ALLOW_IPS=<phone IP> npm run dev`. Don't expose port 5173 to the internet (port forwarding, tunnels): anyone who reaches it can spend your credits up to the cap. `GET /api/health` says whether the server is in live or mock mode and how much it has spent, without revealing the key.
 
 Tests: `cd app && npm test` and `cd server && npm test`. Neither calls a paid API.
 
@@ -113,7 +114,7 @@ Tests: `cd app && npm test` and `cd server && npm test`. Neither calls a paid AP
 
 - **Suggestions only.** Claude writes steps. Yoisho never sends, buys or runs anything for you.
 - **No risky steps.** The prompt tells the model never to suggest steps involving fire, blades, driving, heights or medication.
-- **Voice isn't kept.** Audio goes to the server only to be transcribed and is never saved. Motion data stays on the phone and is used only for sit-up detection.
+- **Voice isn't kept.** Your audio and the task you say pass through your own server to OpenRouter, which sends them to the speech-to-text and Claude providers. Yoisho never saves them or writes what you said to its logs, and it asks OpenRouter to skip providers that store or train on prompts (`data_collection: deny`; this setting doesn't apply to speech-to-text). Motion data stays on the phone and is used only for sit-up detection.
 - **The key stays on the server.** `OPENROUTER_API_KEY` lives only in the server's `.env`, which is gitignored. It's never in the app, the repository or the logs. The app calls a relative `/api` path on its own origin.
 - **It keeps working when something fails.** If the AI doesn't answer in time, you get five fixed steps that fit your posture. If the IMU isn't available, a tap completes every step.
 - It's a productivity aid, not a medical device, and it makes no health claims.
