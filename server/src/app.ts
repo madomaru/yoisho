@@ -1,5 +1,4 @@
 import { Hono } from 'hono'
-import { cors } from 'hono/cors'
 import { BudgetExceeded, spent } from './budget.ts'
 import { config } from './env.ts'
 import { BadRequest, generateFirst, generateRest, parseRequest } from './steps.ts'
@@ -9,7 +8,7 @@ const MAX_AUDIO = 10 * 1024 * 1024 // ~5 min of 16 kHz mono; far more than one u
 
 export function createApp() {
   const app = new Hono()
-  app.use('/api/*', cors())
+  // No CORS: the app reaches us through the Vite proxy (same origin), and we only listen on 127.0.0.1.
 
   app.get('/api/health', (c) =>
     c.json({ ok: true, mode: config.apiKey ? 'live' : 'mock', spentUsd: Number(spent().toFixed(4)) }),
@@ -29,7 +28,7 @@ export function createApp() {
     } catch (e) {
       const status = e instanceof BudgetExceeded ? 503 : 502
       console.warn(`[transcribe] error: ${(e as Error).message}`)
-      return c.json({ error: (e as Error).message }, status)
+      return c.json({ error: status === 503 ? 'budget exceeded' : 'transcription failed' }, status)
     }
     // buf goes out of scope here; audio is never stored (N-06).
   })
