@@ -181,16 +181,77 @@
       "src": "rolling"
     },
     {
-      "id": "11-other-uses",
+      "id": "11-uses",
       "layout": "anim",
-      "min": 9.2,
+      "src": "uses",
+      "min": 22.4,
+      "vo": [
+        {
+          "at": 0.2,
+          "text": "It works for anything you keep putting off."
+        },
+        {
+          "at": 2.9,
+          "speech": true,
+          "dur": 1.4,
+          "text": "“Okay. Back to my app.”",
+          "say": "Okay. Back to my app."
+        },
+        {
+          "at": 9.5,
+          "speech": true,
+          "dur": 1.4,
+          "text": "“Ugh, the dishes.”",
+          "say": "Ugh, the dishes."
+        },
+        {
+          "at": 16.1,
+          "speech": true,
+          "dur": 1.2,
+          "text": "“That report…”",
+          "say": "That report..."
+        }
+      ]
+    },
+    {
+      "id": "12-why",
+      "layout": "anim",
+      "src": "why",
+      "min": 10.2,
       "vo": [
         {
           "at": 0.3,
-          "text": "It works for anything you keep putting off. The report you never finished. Or the dishes after dinner."
+          "text": "Your phone is where you get distracted."
+        },
+        {
+          "at": 3.8,
+          "text": "On the glasses, the next step stays in front of you."
+        },
+        {
+          "at": 6.9,
+          "text": "Hands full? One tap on the ring."
         }
-      ],
-      "src": "other"
+      ]
+    },
+    {
+      "id": "12b-how",
+      "layout": "anim",
+      "src": "how",
+      "min": 8.0,
+      "vo": [
+        {
+          "at": 0.2,
+          "text": "Claude writes your steps."
+        },
+        {
+          "at": 2.4,
+          "text": "G2's motion sensor knows when you sit up."
+        },
+        {
+          "at": 5.2,
+          "text": "{speed_line}."
+        }
+      ]
     },
     {
       "id": "12-numbers",
@@ -219,8 +280,36 @@
           "at": 0.4,
           "text": "Even AI answers questions. Yoisho gets you off the couch."
         }
+      ],
+      "enabled": false,
+      "_enabled": "Replaced by 14-close (ending decided with the user, 2026-11-29)."
+    },
+    {
+      "id": "14-close",
+      "layout": "anim",
+      "src": "close",
+      "min": 12.6,
+      "vo": [
+        {
+          "at": 0.3,
+          "text": "{closing_line}"
+        },
+        {
+          "at": 4.7,
+          "text": "Even AI answers your questions. Yoisho gets you moving."
+        },
+        {
+          "at": 8.6,
+          "text": "{final_line}"
+        }
       ]
     }
   ],
-  "_no_footage": "No camera footage and no recorded human voice (user decision, 2026-11-29). Every scene is an animation; the person's two lines are a second Kokoro voice. Scene 06 overlays a real G2 IMU log (assets/imu-real.js, tools/imu_clip.mjs)."
+  "_no_footage": "No camera footage and no recorded human voice (user decision, 2026-11-29). Every scene is an animation; the person's two lines are a second Kokoro voice. Scene 06 overlays a real G2 IMU log (assets/imu-real.js, tools/imu_clip.mjs).",
+  "lines": {
+    "speed_line": "First step in seconds",
+    "closing_line": "The hardest part is starting. Yoisho takes it.",
+    "final_line": "Yoisho. Up we go."
+  },
+  "_lines": "Text used in more than one place (narration, subtitles, on-screen). Write {name} in a segment to use one; tools/render.py also hands them to the animations as window.LINES. speed_line: keep it number-free unless end-of-speech -> first step has a median <= 1.5 s (measured 2.17 s on 2026-11-29)."
 }

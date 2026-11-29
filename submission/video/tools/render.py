@@ -16,6 +16,7 @@ import urllib.parse
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+import sys as _sys; _sys.path.insert(0, str(ROOT / "tools"))
 OUT = ROOT / "build" / "render"
 
 
@@ -61,7 +62,7 @@ def launch(pw):
 
 
 def main():
-    tl = json.loads((ROOT / "timeline.json").read_text())
+    tl = __import__("tl").load()
     screens, cards = wanted(tl)
     force = "--force" in sys.argv
     with sync_playwright() as pw:
@@ -110,14 +111,14 @@ def render_anim(b, tl, name, force, lib=b""):
         intro_dir = OUT / name
         src = ROOT / "assets" / ("intro.html" if name == "intro" else f"anim-{name}.html")
         stamp = intro_dir / ".stamp"
-        h = hashlib.sha1(src.read_bytes() + lib).hexdigest()
+        h = hashlib.sha1(src.read_bytes() + lib + json.dumps(tl.get("lines", {})).encode()).hexdigest()
         if force or not stamp.exists() or stamp.read_text() != h:
             intro_dir.mkdir(parents=True, exist_ok=True)
             for f in intro_dir.glob("*.png"):
                 f.unlink()
             W, H = tl["size"]
             pg = b.new_page(viewport={"width": W, "height": H})
-            pg.add_init_script("window.__driven = true")
+            pg.add_init_script("window.__driven = true; window.LINES = " + json.dumps(tl.get("lines", {})))
             pg.goto(src.as_uri())
             pg.wait_for_timeout(300)
             dur = pg.evaluate("window.DURATION")

@@ -115,54 +115,99 @@
 
   // ---- the person (side view) ----
   // pose: {hip:{x,y}, torso: angle (rad, PI/2 = up, PI = pointing left), thigh: angle, shin: angle,
-  //        hand: {x,y} (or null = hanging), hand2, face: +1 looks right / -1 left / 0 up (lying), phone: 0..1 glow, bob}
+  //        hand: {x,y} (or null = hanging), hand2, face: +1 looks right / -1 left / 0 = along the body (lying), phone: 0..1 glow}
+  // Proportions (scene units): hip->shoulder 29, shoulder->neck 6, head r 7.6, upper arm 15, forearm 13.5,
+  // thigh 28, shin 29. Arms start at the shoulder, not at the neck.
+  const UA = 15, FA = 13.5, REACH = UA + FA - 0.6;
+  const limb = (a, b, w1, w2, c) => {          // a tapered limb segment with round ends
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    g.fillStyle = c; g.beginPath();
+    g.moveTo(a.x + nx * w1 / 2, a.y + ny * w1 / 2); g.lineTo(b.x + nx * w2 / 2, b.y + ny * w2 / 2);
+    g.arc(b.x, b.y, w2 / 2, Math.atan2(ny, nx), Math.atan2(ny, nx) + Math.PI, true);
+    g.lineTo(a.x - nx * w1 / 2, a.y - ny * w1 / 2);
+    g.arc(a.x, a.y, w1 / 2, Math.atan2(-ny, -nx), Math.atan2(-ny, -nx) + Math.PI, true); g.fill();
+  };
+  D.limb = limb;
   D.person = function (p, t = 0) {
-    const H = p.hip;
-    const torso = 34, sh = { x: H.x + torso * Math.cos(p.torso), y: H.y - torso * Math.sin(p.torso) };
-    const head = { x: sh.x + 10 * Math.cos(p.torso), y: sh.y - 10 * Math.sin(p.torso) };
+    const H = p.hip, ca = Math.cos(p.torso), sa = Math.sin(p.torso);
+    const at = (d) => ({ x: H.x + d * ca, y: H.y - d * sa });
+    const sh = at(29), neck = at(35), head = at(43);
     const knee = { x: H.x + 28 * Math.cos(p.thigh), y: H.y - 28 * Math.sin(p.thigh) };
-    const foot = { x: knee.x + 30 * Math.cos(p.shin), y: knee.y - 30 * Math.sin(p.shin) };
-    if (foot.y > 140 && p.torso > 1.2 && p.torso < 1.95) D.shadow(H.x, 147, 26);
-    const legs = (k, f, c) => { D.line(H.x, H.y, k.x, k.y, 9, c); D.line(k.x, k.y, f.x, f.y, 8, c); D.disc(f.x + 2, f.y, 3.2, K.frame); };
-    if (p.thigh2 !== undefined) {                 // far leg (walking)
-      const k2 = { x: H.x + 28 * Math.cos(p.thigh2), y: H.y - 28 * Math.sin(p.thigh2) };
-      legs(k2, { x: k2.x + 30 * Math.cos(p.shin2), y: k2.y - 30 * Math.sin(p.shin2) }, K.pantsFar);
-    }
-    legs(knee, foot, K.pants);
-    const arm = (hand, sleeve) => {          // two-bone arm (15 + 15), elbow bends down; never stretches
-      let hh = hand || { x: sh.x + 2, y: sh.y + 29 };
-      let dx = hh.x - sh.x, dy = hh.y - sh.y, d = Math.hypot(dx, dy) || 1;
-      if (d > 29.5) { hh = { x: sh.x + dx / d * 29.5, y: sh.y + dy / d * 29.5 }; dx = hh.x - sh.x; dy = hh.y - sh.y; d = 29.5; }
-      const base = Math.atan2(dy, dx), a = Math.acos(D.clamp(d / 30, -1, 1));
-      const e1 = { x: sh.x + 15 * Math.cos(base + a), y: sh.y + 15 * Math.sin(base + a) };
-      const e2 = { x: sh.x + 15 * Math.cos(base - a), y: sh.y + 15 * Math.sin(base - a) };
-      const el = e1.y >= e2.y ? e1 : e2;
-      D.line(sh.x, sh.y, el.x, el.y, 5.5, sleeve); D.line(el.x, el.y, hh.x, hh.y, 4.6, K.skin); D.disc(hh.x, hh.y, 2.6, K.skin);
-      return hh;
-    };
-    if (p.hand2 !== undefined) arm(p.hand2, K.shirtFar);
-    D.line(H.x, H.y, sh.x, sh.y, 13, K.shirt);
-    D.line(sh.x, sh.y, head.x, head.y, 4, K.skin);   // neck
+    const foot = { x: knee.x + 29 * Math.cos(p.shin), y: knee.y - 29 * Math.sin(p.shin) };
     const fdx = p.face === 0 ? Math.cos(p.torso - Math.PI / 2) : p.face, fdy = p.face === 0 ? -Math.sin(p.torso - Math.PI / 2) : 0;
-    D.disc(head.x, head.y, 8.5, K.skin);
-    // hair: the back half of the head
-    const fa = Math.atan2(fdy, fdx);
-    g.fillStyle = K.hair; g.beginPath(); g.arc(head.x, head.y, 9, fa + Math.PI * 0.42, fa + Math.PI * 1.62); g.closePath(); g.fill();
-    // the G2 on the face: a round lens and the temple running back
-    const ex = head.x + fdx * 6, ey = head.y + fdy * 6 - (p.face ? 1 : 0);
-    D.line(ex, ey, head.x - fdx * 3, head.y - fdy * 3 - (p.face ? 1 : 0), 1, K.frame);
-    g.fillStyle = K.lens; g.strokeStyle = K.frame; g.lineWidth = 0.9; g.beginPath(); g.arc(ex, ey, 2.7, 0, 7); g.fill(); g.stroke();
-    const hand = arm(p.hand, K.shirt);
-    if (p.phone && p.hand) {                       // phone in the near hand
-      D.rect(hand.x - 2.5, hand.y - 6.5, 6, 10, K.phone, 1.2);
-      if (p.phone > 0.05) { g.save(); g.globalAlpha = p.phone; D.rect(hand.x - 1.6, hand.y - 5.6, 4.2, 8.2, K.glow, 0.8);
-        for (let i = 0; i < 2; i++) D.rect(hand.x - 1, hand.y - 5 + ((t * 8 + i * 4) % 7), 3, 0.8, '#ffffff', 0); g.restore(); }
+    const fwd = p.face === 0 ? (Math.cos(p.torso - Math.PI / 2) >= 0 ? 1 : -1) : p.face;   // which way the toes point
+    if (foot.y > 140 && p.torso > 1.2 && p.torso < 1.95) D.shadow(H.x, 147, 28);
+    const shoe = (f, k) => {                   // a shoe along the ground direction, toes forward
+      const ang = Math.atan2(f.y - k.y, f.x - k.x) - Math.PI / 2 * fwd;
+      g.save(); g.translate(f.x, f.y); g.rotate(ang);
+      g.fillStyle = K.frame; g.beginPath(); g.roundRect(-2.6 * (fwd < 0 ? 2.6 : 1), -1.6, 10.5, 4.2, [2, 3, 2, 1]); g.fill();
+      g.fillStyle = '#ffffff'; g.fillRect(-2.6 * (fwd < 0 ? 2.6 : 1), 1.8, 10.5, 0.9); g.restore();
+    };
+    const leg = (k, f, c) => { limb(H, k, 10, 7.5, c); limb(k, f, 7.5, 5.2, c); shoe(f, k); };
+    const arm = (hand, sleeve, far) => {       // two-bone arm from the shoulder; elbow bends down/back; never stretches
+      const s0 = { x: sh.x, y: sh.y };
+      let hh = hand || { x: s0.x + 1.5 * fdx, y: s0.y + REACH };
+      let dx = hh.x - s0.x, dy = hh.y - s0.y, d = Math.hypot(dx, dy) || 1;
+      if (d > REACH) { hh = { x: s0.x + dx / d * REACH, y: s0.y + dy / d * REACH }; dx = hh.x - s0.x; dy = hh.y - s0.y; d = REACH; }
+      const base = Math.atan2(dy, dx), a = Math.acos(D.clamp((UA * UA + d * d - FA * FA) / (2 * UA * d), -1, 1));
+      const e1 = { x: s0.x + UA * Math.cos(base + a), y: s0.y + UA * Math.sin(base + a) };
+      const e2 = { x: s0.x + UA * Math.cos(base - a), y: s0.y + UA * Math.sin(base - a) };
+      const el = (e1.y - e2.y) + 0.3 * fdx * (e2.x - e1.x) >= 0 ? e1 : e2;   // elbow low and behind
+      limb(s0, el, 6.2, 5.2, sleeve); limb(el, hh, 4.6, 3.6, far ? '#D9A988' : K.skin);
+      // hand: a small mitten with a thumb, pointing along the forearm
+      const ha = Math.atan2(hh.y - el.y, hh.x - el.x);
+      g.save(); g.translate(hh.x, hh.y); g.rotate(ha); g.fillStyle = far ? '#D9A988' : K.skin;
+      g.beginPath(); g.ellipse(2.2, 0, 3.4, 2.3, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(1.6, -2.1, 1.8, 0.9, -0.6, 0, 7); g.fill(); g.restore();
+      return { x: hh.x + 2.2 * Math.cos(ha), y: hh.y + 2.2 * Math.sin(ha) };
+    };
+    if (p.thigh2 !== undefined) {               // far leg (walking)
+      const k2 = { x: H.x + 28 * Math.cos(p.thigh2), y: H.y - 28 * Math.sin(p.thigh2) };
+      leg(k2, { x: k2.x + 29 * Math.cos(p.shin2), y: k2.y - 29 * Math.sin(p.shin2) }, K.pantsFar);
     }
-    return { head, sh, hand, foot };
+    let hand2 = null;
+    if (p.hand2 !== undefined) hand2 = arm(p.hand2, K.shirtFar, true);
+    // torso: hips narrower than the chest, a darker back, a shirt hem and one fold
+    const nx = -sa, ny = -ca;                   // unit normal (towards the front when facing right & upright)
+    const pt = (d, w) => ({ x: H.x + d * ca + nx * w, y: H.y - d * sa + ny * w });
+    const poly = (ps, c) => { g.fillStyle = c; g.beginPath(); ps.forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); g.fill(); };
+    leg(knee, foot, K.pants);
+    poly([pt(-3, 5.6), pt(14, 6.0), pt(27, 7.4), pt(33, 5.5), pt(33, -5.5), pt(27, -7.4), pt(14, -6.0), pt(-3, -5.6)], K.shirt);
+    poly([pt(-3, -5.6), pt(14, -6.0), pt(27, -7.4), pt(33, -5.5), pt(33, -2.5), pt(14, -3.5), pt(-3, -3.2)], 'rgba(0,0,0,.12)');
+    poly([pt(-3, 5.8), pt(2, 6.0), pt(2, -6.0), pt(-3, -5.8)], K.pants);
+    g.strokeStyle = 'rgba(0,0,0,.14)'; g.lineWidth = 0.6; g.beginPath(); const f1 = pt(10, 3), f2 = pt(18, 1.2); g.moveTo(f1.x, f1.y); g.lineTo(f2.x, f2.y); g.stroke();
+    limb(sh, neck, 4.6, 4.2, K.skin);
+    // head: face, nose, ear, hair; the face looks along (fdx, fdy)
+    const ux = fdx, uy = fdy, vx = ca, vy = -sa;    // u = where the face looks, v = towards the top of the head
+    D.disc(head.x, head.y, 7.6, K.skin);
+    g.fillStyle = K.skin; g.beginPath(); g.ellipse(head.x + ux * 7.4 - vx * 0.4, head.y + uy * 7.4 - vy * 0.4, 1.7, 1.2, Math.atan2(uy, ux), 0, 7); g.fill();  // nose
+    // hair: from just in front of the crown, over the back of the head, down to the nape
+    const tv = Math.atan2(vy, vx), tb = Math.atan2(-uy, -ux);
+    let dl = tb - tv; while (dl > Math.PI) dl -= 2 * Math.PI; while (dl < -Math.PI) dl += 2 * Math.PI;
+    const sg = dl >= 0 ? 1 : -1;
+    g.fillStyle = K.hair; g.beginPath(); g.arc(head.x, head.y, 8.2, tv - sg * 0.55, tb + sg * 0.75, sg < 0); g.lineTo(head.x - ux * 1.5, head.y - uy * 1.5); g.closePath(); g.fill();
+    g.beginPath(); g.ellipse(head.x + vx * 5.6 + ux * 2.2, head.y + vy * 5.6 + uy * 2.2, 4.2, 2.3, Math.atan2(uy, ux), 0, 7); g.fill();   // fringe
+    D.disc(head.x - ux * 1.2, head.y - uy * 1.2, 1.6, '#DDAA86');   // ear
+    D.disc(head.x + ux * 4.6 + vx * 1.4, head.y + uy * 4.6 + vy * 1.4, 0.75, K.frame);    // eye
+    // G2 in profile: the front rim at the eye and the temple arm back to the ear
+    const rim = { x: head.x + ux * 5.6 + vx * 1.3, y: head.y + uy * 5.6 + vy * 1.3 };
+    D.line(rim.x, rim.y, head.x - ux * 1.4 + vx * 1.6, head.y - uy * 1.4 + vy * 1.6, 1.1, K.frame);
+    limb({ x: rim.x - vx * 2.4, y: rim.y - vy * 2.4 }, { x: rim.x + vx * 2.4, y: rim.y + vy * 2.4 }, 1.5, 1.5, K.frame);
+    const hand = arm(p.hand, K.shirt, false);
+    if (p.phone && p.hand) {                    // phone in the near hand, screen towards the face
+      g.save(); g.translate(hand.x, hand.y); g.rotate(Math.atan2(head.y - hand.y, head.x - hand.x) + Math.PI / 2);
+      D.rect(-3.2, -2.2, 6.4, 1.8, K.phone, 0.7); D.rect(-3.2, -0.6, 6.4, 0.8, p.phone > 0.05 ? K.glow : K.phone, 0.3);
+      g.restore();
+    }
+    return { head, sh, hand, hand2, foot, knee };
   };
   // ready-made poses
-  D.lying = (hipX = 150, hipY = 117) => ({ hip: { x: hipX, y: hipY }, torso: Math.PI, thigh: 0, shin: 0, face: 0,
-    hand: { x: hipX - 34 + 2, y: hipY - 19 }, phone: 1 });
+  // lying on the back on the sofa, head on the armrest (a little raised), one knee up, phone held above the face
+  D.lying = (hipX = 150, hipY = 117) => {
+    const p = { hip: { x: hipX, y: hipY }, torso: Math.PI - 0.13, thigh: 0.42, shin: -0.42, face: 0, phone: 1 };
+    const sh = { x: hipX + 29 * Math.cos(p.torso), y: hipY - 29 * Math.sin(p.torso) };
+    p.hand = { x: sh.x - 5, y: sh.y - 20 };
+    return p;
+  };
   D.sitting = (hipX, hipY = 114) => ({ hip: { x: hipX, y: hipY }, torso: Math.PI / 2, thigh: 0, shin: -Math.PI / 2 + 0.12, face: 1 });
   D.standing = (x, y = 147) => ({ hip: { x, y: y - 58 }, torso: Math.PI / 2, thigh: -Math.PI / 2, shin: -Math.PI / 2, face: 1 });
   // walk cycle at x. phase should follow distance walked (about 20 dots per step) so the feet don't slide;
@@ -191,6 +236,66 @@
       g.save(); g.globalAlpha = 1 - q; g.strokeStyle = K.accent; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, 3 + 14 * q, 0, 7); g.stroke(); g.restore(); }
   };
 
+  // ---- ring close-up: a cut to the hand, the R1 ring on the index finger, the thumb working it ----
+  // evs: [{at, kind: 'tap' | 'hold' | 'swipe', dur}] (scene seconds; 'at' = the moment of the tap / press start / swipe).
+  // Returns true while a close-up is on screen (scenes hide their own labels then).
+  D.closeupWindow = (e) => e.kind === 'hold' ? [e.at - 0.55, e.at + (e.dur || 0.8) + 0.45] : [e.at - 0.65, e.at + 0.6];
+  D.closeup = function (t, evs = []) {
+    const e = evs.find(x => { const [a, b] = D.closeupWindow(x); return t >= a && t < b; });
+    D._cuLab = D._cuLab || (() => { const l = document.createElement('div'); l.className = 'note cue';
+      l.style.cssText += 'left:760px;top:880px;font-size:40px;font-weight:700;z-index:3'; document.getElementById('stage').appendChild(l); return l; })();
+    if (!e) { D._cuLab.style.opacity = 0; return false; }
+    const [a, b] = D.closeupWindow(e), op = D.clamp((t - a) / 0.12) * D.clamp((b - t) / 0.12);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = op;
+    const bg = g.createRadialGradient(760, 640, 60, 760, 640, 1100); bg.addColorStop(0, '#F6F8FB'); bg.addColorStop(1, '#DCE3EC');
+    g.fillStyle = bg; g.fillRect(0, 0, 1920, 1080);
+    // the thumb: rest above the ring -> pressing on it (tap / hold) or sliding down its face (swipe)
+    let d = 0, slide = 0;
+    if (e.kind === 'tap') { const k = (t - (e.at - 0.3)) / 0.55; d = k < 0 ? 0 : k < 0.55 ? D.ease(k / 0.55) : 1 - D.ease((k - 0.55) / 0.45); }
+    if (e.kind === 'hold') d = D.ease((t - (e.at - 0.25)) / 0.25) * (1 - D.ease((t - (e.at + (e.dur || 0.8))) / 0.25));
+    if (e.kind === 'swipe') { d = D.ease((t - (e.at - 0.35)) / 0.2) * (1 - D.ease((t - (e.at + 0.3)) / 0.2)); slide = D.ease((t - (e.at - 0.15)) / 0.4); }
+    g.translate(400, 700); g.scale(1.45, 1.45);
+    const S = K.skin, S2 = '#E3AE88', S3 = '#CF9874';
+    // sleeve and cuff
+    g.fillStyle = K.shirt; g.beginPath(); g.roundRect(-900, -92, 860, 190, 30); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(-900, 40, 860, 58); g.fillStyle = K.shirtFar; g.fillRect(-70, -92, 30, 190);
+    // curled middle, ring and little fingers (under the index finger)
+    [[248, 34, 44], [212, 68, 40], [168, 90, 33]].forEach(([x, y, r], i) => { g.fillStyle = i ? S3 : S2; g.beginPath(); g.ellipse(x, y, r * 1.15, r, 0.2, 0, 7); g.fill(); });
+    // back of the hand
+    g.fillStyle = S; g.beginPath(); g.moveTo(-40, -70); g.bezierCurveTo(70, -92, 190, -96, 250, -70); g.lineTo(262, 30);
+    g.bezierCurveTo(200, 70, 80, 76, -40, 70); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.06)'; g.beginPath(); g.moveTo(-40, 30); g.bezierCurveTo(80, 60, 190, 50, 262, 20); g.lineTo(262, 30); g.bezierCurveTo(200, 70, 80, 76, -40, 70); g.closePath(); g.fill();
+    // index finger, pointing forward, three segments
+    g.fillStyle = S; g.beginPath(); g.roundRect(220, -78, 290, 58, 29); g.fill();
+    g.strokeStyle = S3; g.lineWidth = 3; [[372, -70, 372, -30], [446, -70, 446, -32]].forEach(([x1, y1, x2, y2]) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); });
+    g.fillStyle = '#F7D8C2'; g.beginPath(); g.roundRect(470, -76, 34, 20, 9); g.fill();   // nail
+    // the R1 ring on the first segment
+    g.fillStyle = '#2A2F39'; g.beginPath(); g.roundRect(280, -92, 58, 86, 14); g.fill();
+    g.fillStyle = '#4A5260'; g.beginPath(); g.roundRect(288, -88, 42, 12, 6); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(290, -60, 6, 44);
+    // contact point on the ring's top face; the thumb comes from the base of the hand
+    const rest = { x: 300, y: -168 }, press = { x: 309, y: -104 };
+    const tip = { x: D.lerp(rest.x, press.x, d), y: D.lerp(rest.y, press.y, d) + 46 * slide * d };
+    const base = { x: 60, y: -40 }, mid = { x: D.lerp(170, 190, d), y: D.lerp(-140, -116, d) };
+    g.lineCap = 'round'; g.strokeStyle = S2; g.lineWidth = 60; g.beginPath(); g.moveTo(base.x, base.y); g.lineTo(mid.x, mid.y); g.stroke();
+    g.strokeStyle = S; g.lineWidth = 50; g.beginPath(); g.moveTo(mid.x, mid.y); g.lineTo(tip.x - 10, tip.y - 14); g.stroke();
+    const na = Math.atan2(tip.y - mid.y, tip.x - mid.x);
+    g.save(); g.translate(tip.x - 10, tip.y - 14); g.rotate(na); g.fillStyle = '#F7D8C2'; g.beginPath(); g.roundRect(-6, -22, 26, 16, 7); g.fill(); g.restore();
+    g.strokeStyle = S3; g.lineWidth = 3; g.beginPath(); g.moveTo(mid.x - 8, mid.y - 22); g.lineTo(mid.x + 10, mid.y + 20); g.stroke();
+    // feedback at the ring
+    const c = { x: 309, y: -92 };
+    if (e.kind === 'tap') { const k = (t - e.at) / 0.55; if (k > 0 && k < 1) for (const o of [0, 0.25]) { const q = k - o; if (q < 0) continue;
+      g.globalAlpha = op * (1 - q); g.strokeStyle = K.accent; g.lineWidth = 8; g.beginPath(); g.arc(c.x, c.y, 30 + 120 * q, 0, 7); g.stroke(); } }
+    if (e.kind === 'hold') { const k = D.clamp((t - e.at) / (e.dur || 0.8)); g.globalAlpha = op; g.strokeStyle = K.accent; g.lineWidth = 12;
+      g.beginPath(); g.arc(c.x, c.y + 40, 120, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); g.stroke(); }
+    if (e.kind === 'swipe') { g.globalAlpha = op * D.clamp(slide * 2); g.strokeStyle = K.accent; g.lineWidth = 10; g.beginPath();
+      g.moveTo(380, -150); g.lineTo(380, -20); g.moveTo(352, -50); g.lineTo(380, -16); g.lineTo(408, -50); g.stroke(); }
+    g.restore();
+    D._cuLab.style.opacity = op;
+    D._cuLab.textContent = e.kind === 'tap' ? 'tap the ring' : e.kind === 'hold' ? 'hold the ring, then talk' : '↓ swipe on the ring';
+    return true;
+  };
+
   // ---- the glasses view (DOM, 576x288 spec geometry) ----
   D.hudCSS = `.hudwrap{position:absolute;width:756px;padding:20px 24px 30px;background:linear-gradient(#202733,#10141b);border-radius:38px 38px 64px 64px;box-shadow:0 22px 44px rgba(30,40,62,.28),inset 0 0 0 3px #343e4d;transform-origin:0 0}
    .hudwrap::before{content:"";position:absolute;left:-58px;top:118px;width:62px;height:16px;border-radius:9px;background:#202733;box-shadow:inset 0 0 0 3px #343e4d}
@@ -199,7 +304,7 @@
    .hud{position:relative;width:576px;height:288px;background:#000;color:#3CFA44;font-family:"Noto Sans",system-ui,sans-serif;font-size:21px;line-height:27px;overflow:hidden;transform:scale(1.3125);transform-origin:0 0;border-radius:4px;margin-bottom:90px}
    .hud .c{position:absolute;box-sizing:border-box;margin:0;white-space:pre}
    .bubble{position:absolute;padding:14px 26px 12px;border:3px solid #24324A;border-radius:36px;background:#ffffff;font-family:"Helvetica Neue",Arial,sans-serif;font-size:40px;font-weight:700;color:#24324A;white-space:nowrap;transform-origin:20% 100%;box-shadow:0 10px 24px rgba(30,40,62,.16)}
-   .bubble::after{content:"";position:absolute;width:20px;height:20px;background:#ffffff;border-right:3px solid #24324A;border-bottom:3px solid #24324A;bottom:-13px;left:40px;transform:rotate(45deg)}
+   .bubble::after{content:"";position:absolute;width:20px;height:20px;background:#ffffff;border-right:3px solid #24324A;border-bottom:3px solid #24324A;bottom:-13px;left:var(--tail,40px);transform:rotate(45deg)}
    .tag{position:absolute;left:28px;top:24px;font-size:19px;color:#6a788c;font-family:"Helvetica Neue",Arial,sans-serif}
    .note{position:absolute;font-family:"Helvetica Neue",Arial,sans-serif;font-size:28px;color:#24324A}
    .cue{padding:6px 16px;border-radius:12px;background:rgba(255,255,255,.92);box-shadow:0 6px 16px rgba(30,40,62,.14)}`;

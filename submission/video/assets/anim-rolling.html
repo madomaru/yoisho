@@ -23,7 +23,7 @@ side.style.cssText += 'left:1102px;top:560px;width:760px;font-size:30px;line-hei
 side.innerHTML = '<b>Want more help?</b> Tap for one more step.<br><span style="color:#5B6B80">Leave it, and the glasses clear after a minute.</span>';
 stage.appendChild(side);
 window.render = function (t) {
-  D.fx(t, { taps: [{ at: TAP, x: 120, y: 124 }], big: [[TAP + 0.2, TAP + 3.0]] });
+  D.fx(t, { big: [[TAP + 0.45, TAP + 3.0]] });
   D.clear(); D.floor();
   const inK = D.seg(t, 0.2, 1.2);
   D.caseOpen(120, 147, 1, inK >= 1 ? 2 : 1);
@@ -35,6 +35,7 @@ window.render = function (t) {
   D.ring(r.hand.x, r.hand.y);
   D.tapRing(r.hand.x, r.hand.y, t, TAP);
   if (t > TAP && t < TAP + 3) D.burst(r.head.x, r.head.y + 4, t, TAP, 0.9);
+  D.closeup(t, [{ at: TAP, kind: 'tap' }]);
   D.present();
   const more = D.screen.text(TITLE, 5, "You've got it from here?\nWant one more step? Just ask.", 'tap: one more     hold: tell me     double-tap: done');
   // the app cuts from ROLLING! straight to the one-more screen (no cross-fade)

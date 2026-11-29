@@ -19,8 +19,7 @@ const lab = document.createElement('div'); lab.className = 'note'; lab.classList
 const T = { tap1: 3.4, back: 6.0, pull: 6.4, tap2: 8.6, swipe: 12.4, flat: 14.5, tap3: 16.1 };
 window.render = function (t) {
   D.fx(t, {
-    taps: [{ at: T.tap1, x: 138 + SHIFT, y: 112 }, { at: T.tap2, x: 156 + SHIFT, y: 118 }, { at: T.swipe, x: 156 + SHIFT, y: 116 }, { at: T.tap3, x: 172 + SHIFT, y: 128 }],
-    big: [[T.tap1 + 0.15, T.tap1 + 2.4], [T.tap2 + 0.15, T.tap2 + 2.4], [T.swipe + 0.25, T.swipe + 2.0], [T.tap3 + 0.2, T.tap3 + 1.9]],
+    big: [[T.tap1 + 0.45, T.tap1 + 2.6], [T.tap2 + 0.45, T.tap2 + 2.6], [T.swipe + 0.5, T.swipe + 2.2], [T.tap3 + 0.45, T.tap3 + 2.0]],
   });
   D.clear(); D.floor(); D.g.save(); D.g.translate(SHIFT, 0);
   D.rect(193, 33, 62, 114, '#9C7656', 3); D.rect(196, 36, 56, 111, '#5E4636', 2); D.line(200, 50, 248, 50, 1.2, '#8A6A50');
@@ -50,9 +49,11 @@ window.render = function (t) {
   const sw = (t - T.swipe) / 0.5;                     // swipe down along the ring: thumb slides, three trailing dots
   if (sw > -0.4 && sw < 1.2) { const k = D.ease(D.clamp(sw)); D.disc(r.hand.x + 2.2, r.hand.y - 6 + 7 * k, 2.2, D.COL.skin);
     if (sw > 0 && sw < 1) for (let i = 0; i < 3; i++) D.star(r.hand.x + 5, r.hand.y - 8 + i * 4 + sw * 8, '·', 1 - i * 0.25); }
-  D.g.restore(); D.present();
+  D.g.restore();
+  const cu = D.closeup(t, [{ at: T.tap1, kind: 'tap' }, { at: T.tap2, kind: 'tap' }, { at: T.swipe, kind: 'swipe' }, { at: T.tap3, kind: 'tap' }]);
+  D.present();
   const cue = (t > T.tap1 - 0.6 && t < T.tap1 + 0.4) ? 'tap the ring' : (t > T.tap2 - 0.6 && t < T.tap2 + 0.4) ? 'tap the ring (hands full)' : (t > T.swipe - 0.6 && t < T.swipe + 0.6) ? '↓ swipe on the ring' : (t > T.tap3 - 0.6 && t < T.tap3 + 0.4) ? 'tap the ring' : '';
-  lab.style.opacity = cue ? 1 : 0; if (cue) lab.textContent = cue;
+  lab.style.opacity = 0; if (cue) lab.textContent = cue;
   lab.style.left = (D.sx(r.hand.x + SHIFT) - 80) + 'px'; lab.style.top = (D.sy(r.hand.y) + 60) + 'px';
   const step = (n, txt, sub) => D.screen.step(TITLE, n, txt, sub);
   let s;

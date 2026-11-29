@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Yoisho anim · why glasses</title>
+<style>html,body{margin:0;background:#E9EEF4}#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#E9EEF4}
+.ban{position:absolute;left:0;width:100%;box-sizing:border-box;padding:16px 20px;border-radius:18px;background:rgba(255,255,255,.97);box-shadow:0 8px 20px rgba(30,40,62,.22);font-family:"Helvetica Neue",Arial,sans-serif;color:#1f2a3d;font-size:26px;line-height:1.25}
+.ban small{display:block;font-size:17px;color:#7A889B;margin-bottom:2px}
+</style>
+</head><body><div id="stage"></div>
+<script src="dotlib.js"></script>
+<script>
+// Scene 12. Why glasses. 0-3.6: the phone, where the distractions pile up. 3.6-7: hands full (a laundry basket), the
+// next step stays in view on the glasses. 7.6: ring tap (close-up) -> DONE on the enlarged glasses view.
+const D = DOT, stage = D.boot();
+window.DURATION = 10.2;
+const TITLE = 'Put away the laundry', TAP = 7.6, CUT = 3.6;
+const hud = D.hudPanel(stage);
+const phone = document.createElement('div'); phone.style.cssText = 'position:absolute;left:700px;top:90px;width:520px;height:900px;border-radius:64px;background:#262B35;box-shadow:0 30px 60px rgba(30,40,62,.3)';
+phone.innerHTML = '<div id="scr" style="position:absolute;left:22px;top:22px;right:22px;bottom:22px;border-radius:44px;overflow:hidden;background:linear-gradient(#6FA8DC,#E88AA0)"></div>';
+stage.appendChild(phone);
+const scr = phone.querySelector('#scr');
+const BANS = [['MESSAGES · now', '3 new messages'], ['SHOP · now', 'Sale ends tonight!'], ['NEWS · now', 'You won’t believe what happened'], ['VIDEOS · now', 'Your next video starts in 3…'], ['SOCIAL · now', '12 people liked your post']];
+const bans = BANS.map(([a, b]) => { const d = document.createElement('div'); d.className = 'ban'; d.innerHTML = `<small>${a}</small>${b}`; scr.appendChild(d); return d; });
+window.render = function (t) {
+  D.fx(t, { big: [[TAP + 0.45, TAP + 2.4]] });
+  D.clear();
+  // the phone part
+  phone.style.opacity = t < CUT ? 1 : 0;
+  bans.forEach((b, i) => { const a = 0.4 + i * 0.55, k = D.back((t - a) / 0.35);
+    b.style.top = (20 + (bans.length - 1 - i) * 0 + Math.max(0, Math.floor((t - a) / 0.55) * 0)) + 'px';
+    const above = bans.filter((_, j) => j > i && t > 0.4 + j * 0.55).length;   // newer banners push older ones down
+    b.style.transform = `translateY(${above * 112 + (1 - D.clamp(k, 0, 1.1)) * -140}px) scale(${1 - above * 0.03})`;
+    b.style.opacity = t < a ? 0 : D.clamp((t - a) / 0.2) * (1 - above * 0.12); });
+  hud.wrap.style.opacity = t < CUT ? 0 : D.clamp((t - CUT) / 0.3);
+  if (t >= CUT) {
+    // hands full: carrying a laundry basket across the room
+    const wx = D.lerp(40, 150, D.seg(t, CUT, TAP - 0.5)), amp = D.seg(t, CUT, CUT + 0.2) * (1 - D.seg(t, TAP - 0.8, TAP - 0.5));
+    const p = D.walking(wx, (wx - 40) / 20 * Math.PI, amp); p.face = 1;
+    const by = 104 + Math.abs(Math.cos((wx - 40) / 20 * Math.PI)) * 1.2 * amp;
+    p.hand = { x: wx + 5, y: by + 2 }; p.hand2 = { x: wx + 23, y: by + 2 };
+    D.rect(wx + 2, by - 10, 26, 16, '#D9B48A', 3);
+    for (let k = 0; k < 4; k++) D.line(wx + 4, by - 6 + k * 4, wx + 26, by - 6 + k * 4, 0.6, '#B8936B');
+    D.rect(wx + 5, by - 14, 8, 5, '#7FC8E8', 2); D.rect(wx + 13, by - 13, 10, 4, '#F2D06B', 2);
+    const r = D.person(p, t); D.ring(r.hand.x, r.hand.y);
+  }
+  D.closeup(t, [{ at: TAP, kind: 'tap' }]);
+  D.present();
+  hud.set(t < TAP ? D.screen.step(TITLE, 2, 'Carry it to the bedroom', '', 1) : D.screen.celebrate('DONE!', t, TAP, D.screen.step(TITLE, 3, 'Put the socks in the drawer', '', 2)));
+};
+DOT.loop();
+</script></body></html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Yoisho anim · other uses</title>
+<style>html,body{margin:0;background:#E9EEF4}#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#E9EEF4}</style>
+</head><body><div id="stage"></div>
+<script src="dotlib.js"></script>
+<script>
+// Scene 11. Three other uses, one beat each: say the task -> step 1 on the glasses -> do it -> ring tap (close-up) ->
+// DONE on the enlarged glasses view. Narration lead-in 0-2.6 s, then vignettes of 6.6 s (speech at +0.3 in each).
+// 1: getting back to a half-built app (open the laptop), 2: the dishes (turn on the tap), 3: the report (open the doc).
+const D = DOT, stage = D.boot();
+const LEAD = 2.6, V = 6.6;
+window.DURATION = LEAD + 3 * V;
+const SHIFT = -60;
+const hud = D.hudPanel(stage);
+const bub = D.bubble(stage, '');
+const fade = document.createElement('div'); fade.style.cssText = 'position:absolute;inset:0;background:#E9EEF4;pointer-events:none;z-index:3'; stage.appendChild(fade);
+const U = {   // per vignette: what you say, the transcript, the task title the app shows, step 1, walls
+  0: { say: 'Okay. Back to my app.', words: ['okay', 'okay back to', 'okay back to my app'], title: 'Get back to my app', step: 'Open your laptop', next: 'Open the project folder', wall: ['#F4EFE7', '#EAE2D6'] },
+  1: { say: 'Ugh, the dishes.', words: ['ugh', 'ugh the', 'ugh the dishes'], title: 'Do the dishes', step: 'Turn on the tap', next: 'Rinse one plate', wall: ['#E8F1F1', '#DCE8E8'] },
+  2: { say: 'That report…', words: ['that', 'that report', 'that report'], title: 'Start the report', step: 'Open the doc', next: 'Write the first heading', wall: ['#EEF1F8', '#E2E7F0'] },
+};
+const ACT = [2.4, 3.6], TAP = 4.3, KO = -55;
+function desk(x0, laptopOpen, screenOn, doc) {   // a desk whose front edge is at x0; a laptop (18 wide, lid 16) near the front
+  D.rect(x0, 104, 100, 4, '#B98B62', 1); D.line(x0 + 8, 108, x0 + 8, 147, 2.4, '#8C6A4D'); D.line(x0 + 92, 108, x0 + 92, 147, 2.4, '#8C6A4D');
+  const hx = x0 + 22, L = 16, ang = Math.PI - laptopOpen * 1.78;   // lid hinge at the back of the base
+  D.rect(x0 + 4, 101.6, 19, 2.4, '#9AA3B1', 1);
+  const tip = { x: hx + L * Math.cos(ang), y: 101.6 - L * Math.sin(ang) };
+  D.g.save(); D.g.translate(hx, 101.6); D.g.rotate(-ang); D.rect(0, -1.1, L, 2.2, '#7D8695', 0.8);
+  if (screenOn > 0) { D.g.globalAlpha = screenOn; D.rect(1.5, -0.8, L - 3, 1.6, doc ? '#ffffff' : '#1E2433', 0.4); } D.g.restore();
+  return tip;
+}
+window.render = function (t) {
+  const i = Math.min(2, Math.max(0, Math.floor((t - LEAD) / V))), u = t - LEAD - i * V, X = U[i];
+  D.COL.wallTop = X.wall[0]; D.COL.wallBot = X.wall[1];
+  D.fx(t, { big: [[LEAD + i * V + TAP + 0.45, LEAD + i * V + TAP + 2.2]] });
+  D.clear(); D.g.save(); D.g.translate(SHIFT, 0);
+  const act = D.ease((u - ACT[0]) / (ACT[1] - ACT[0]));
+  let p, r;
+  if (i === 0 || i === 2) {
+    D.rect(92, 112, 34, 4, '#5B6578', 1); D.line(96, 116, 96, 147, 2, '#3A3F4B'); D.line(122, 116, 122, 147, 2, '#3A3F4B'); D.line(94, 112, 94, 80, 2.4, '#5B6578');
+    if (i === 0) {
+      const lip = desk(138, act, D.clamp((u - ACT[1] + 0.2) / 0.4));
+      p = D.sitting(122, 110); p.face = 1;
+      p.torso = Math.PI / 2 - 0.3 * Math.sin(Math.PI * D.clamp((u - ACT[0] + 0.4) / (ACT[1] - ACT[0] + 0.8)));
+      const rest = { x: 140, y: 102 };
+      p.hand = act > 0 && act < 1 ? { x: lip.x - 1, y: lip.y } : D.clamp((u - ACT[0] + 0.5) / 0.5) > 0 && u < ACT[1] + 0.4 ? { x: D.lerp(rest.x, lip.x, D.clamp((u - ACT[0] + 0.5) / 0.5)), y: D.lerp(rest.y, lip.y, D.clamp((u - ACT[0] + 0.5) / 0.5)) } : rest;
+    } else {
+      desk(138, 1, 1, u > ACT[0] + 0.6);
+      if (u > ACT[0] + 0.6) { D.g.save(); D.g.globalAlpha = D.clamp((u - ACT[0] - 0.6) / 0.3); D.g.translate(160, 101.6); D.g.rotate(-(Math.PI - 1.78));
+        for (let k = 0; k < 3; k++) D.rect(2.5 + k * 4, -0.5, 3, 1, k ? '#9AA3B1' : '#3E6FD8', 0.2); D.g.restore(); }
+      p = D.sitting(122, 110); p.face = 1;
+      const pad = { x: 147, y: 101 }, rest = { x: 140, y: 102 };
+      const k = D.ease((u - ACT[0]) / 0.5) * (1 - D.ease((u - ACT[1] - 0.3) / 0.4));
+      p.hand = { x: D.lerp(rest.x, pad.x, k), y: D.lerp(rest.y, pad.y, k) };
+    }
+  } else {
+    // kitchen: counter with a sink full of plates, the tap on the right (moved left, clear of the glasses view)
+    D.g.translate(KO, 0);
+    D.rect(160, 96, 120, 51, '#C9D3DF', 2); D.rect(160, 92, 120, 6, '#A9B6C6', 2); D.rect(176, 93, 80, 9, '#8FA0B5', 3);
+    for (let k = 0; k < 4; k++) D.rect(184 + k * 3, 85 - k * 2.6, 30, 2.6, ['#FFFFFF', '#F2D06B', '#FFFFFF', '#7FC8E8'][k], 1);
+    D.line(250, 66, 250, 92, 2.6, '#8C97A8'); D.line(250, 66, 236, 66, 2.6, '#8C97A8'); D.line(236, 66, 236, 70, 2.2, '#8C97A8');
+    const hk = D.ease((u - ACT[0] - 0.4) / 0.5);
+    D.g.save(); D.g.translate(244, 70); D.g.rotate(-1.1 * hk); D.rect(-7, -1, 7, 2, '#5B6578', 1); D.g.restore();
+    const w = D.clamp((u - ACT[0] - 0.8) / 0.25);
+    if (w > 0) { D.g.save(); D.g.globalAlpha = 0.85; D.line(236, 71, 236, 71 + 20 * w, 1.6, '#7FC8E8'); D.g.restore(); }
+    p = D.standing(214); p.face = 1;
+    const reach = D.ease((u - ACT[0]) / 0.45) * (1 - D.ease((u - ACT[1] - 0.2) / 0.4));
+    p.hand = { x: D.lerp(222, 238, reach), y: D.lerp(98, 70, reach) };
+  }
+  r = D.person(p, t); D.ring(r.hand.x, r.hand.y);
+  D.g.restore();
+  D.closeup(t, [0, 1, 2].map(k => ({ at: LEAD + k * V + TAP, kind: 'tap' })));
+  D.present();
+  // what the glasses show
+  let s;
+  const w = X.words[Math.min(2, Math.floor((u - 0.4) / 0.35))] || X.words[0];
+  if (u < 0.3) s = D.screen.idle();
+  else if (u < 1.6) s = D.screen.listening(w, t);
+  else if (u < 2.1) s = D.screen.thinking(X.title, t);
+  else if (u < TAP) s = D.screen.step(X.title, 1, X.step);
+  else s = D.screen.celebrate('DONE!', u, TAP, D.screen.step(X.title, 2, X.next, '', 1));
+  hud.set(s);
+  bub.el.textContent = '“' + X.say + '”'; bub.el.style.fontSize = '34px';
+  bub.at(D.sx(r.head.x + SHIFT + (i === 1 ? KO : 0)) - 150, D.sy(r.head.y) - 170, u, 0.3, 1.6);
+  bub.el.style.setProperty('--tail', '140px');
+  fade.style.opacity = i < 2 ? D.clamp(1 - Math.abs(u - V) / 0.22) : 0;
+  if (i > 0 && u < 0.22) fade.style.opacity = D.clamp(1 - u / 0.22);
+};
+DOT.loop();
+</script></body></html>

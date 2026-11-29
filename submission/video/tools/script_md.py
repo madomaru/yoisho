@@ -16,7 +16,7 @@ def fmt(t):
 
 
 def main():
-    tl = json.loads((ROOT / "timeline.json").read_text())
+    tl = __import__("tl").load()
     vo = json.loads((ROOT / "build" / "vo" / "durations.json").read_text())
     out = ["# Yoisho demo video: script", "",
            "Generated from `timeline.json` by `tools/script_md.py`. Edit the timeline, not this file.", "",

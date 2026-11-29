@@ -106,7 +106,7 @@ window.render = function (t) {
   D.clear(); D.floor(); D.sofa(30, 190); D.suitcase(250, 147, 0);
   const p = D.lying();
   p.torso = D.lerp(Math.PI, Math.PI / 2, rise) + 0.06 * Math.sin(Math.PI * D.clamp((t - T.riseFrom + 0.2) / 0.2)) + (k <= 0 ? Math.sin(t * 2.4) * 0.008 : 0);
-  p.shin = D.lerp(0, -Math.PI / 2 + 0.12, D.ease((rise - 0.25) / 0.75));
+  p.shin = D.lerp(-0.42, -Math.PI / 2 + 0.12, D.ease((rise - 0.25) / 0.75)); p.thigh = D.lerp(0.42, 0, D.ease((rise - 0.15) / 0.7));
   const sh = { x: p.hip.x + 34 * Math.cos(p.torso), y: p.hip.y - 34 * Math.sin(p.torso) };
   const fx = Math.cos(p.torso - Math.PI / 2), fy = -Math.sin(p.torso - Math.PI / 2);
   const put = D.ease((rise - 0.1) / 0.6);

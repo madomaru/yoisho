@@ -15,6 +15,7 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+import sys as _sys; _sys.path.insert(0, str(ROOT / "tools"))
 B = ROOT / "build"
 FOOT = ROOT / "footage"
 PY = sys.executable
@@ -262,7 +263,7 @@ def main():
         print(B / "frame.png")
         return
     only = argv[argv.index("--only") + 1] if "--only" in argv else None
-    tl = json.loads((ROOT / "timeline.json").read_text())
+    tl = __import__("tl").load()
     if tl["fps"] != FPS:
         sys.exit("timeline fps must be 30 (or change FPS in build.py)")
     W, H = tl["size"]

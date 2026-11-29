@@ -17,6 +17,7 @@ import soundfile as sf
 from kokoro_onnx import Kokoro
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+import sys as _sys; _sys.path.insert(0, str(ROOT / "tools"))
 MODELS = ROOT / ".models"
 CANDIDATES = ["af_heart", "af_bella", "am_michael", "bf_emma"]
 # Kokoro reads some words better when respelled. Subtitles keep the real spelling.
@@ -54,7 +55,7 @@ def main():
             d = say(k, args.trial, v, 1.0, ROOT / "build" / "voice-try" / f"{v}.wav")
             print(f"{v}: {d:.2f}s")
         return
-    tl = json.loads((ROOT / "timeline.json").read_text())
+    tl = __import__("tl").load()
     vo_dir = ROOT / "build" / "vo"
     meta_path = vo_dir / "durations.json"
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
