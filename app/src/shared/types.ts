@@ -8,6 +8,8 @@ export interface Step {
   text: string
   /** Finer-grained split of this step (F-08). 2-3 items, or [] when none. */
   smaller: string[]
+  /** AI's estimate of how long this step takes, in seconds (F-14: nudge after 2x, clamped 60–600 s). */
+  estSec: number
 }
 
 export type PlanSource = 'ai' | 'mock' | 'fallback'
@@ -43,6 +45,9 @@ export interface FirstResponse {
   why: string
   lang: Lang
   first: Step
+  /** F-10: does this task need the person to get up? Only meaningful when posture is 'lying'.
+   *  true → `first` is the fixed "Sit up" step (F-21 countdown); false → `first` is doable lying down. */
+  needsUp: boolean
   source: PlanSource
   ms: number
 }

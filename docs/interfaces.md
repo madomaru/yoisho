@@ -30,6 +30,7 @@ type Posture = 'lying' | 'upright' | 'unknown'   // 座る／立つは区別し�
 interface Step {
   text: string        // 画面1行に収まる一言。英語は 30 文字以内、日本語は 16 文字以内を目安
   smaller: string[]   // 細かい版（F-08）。この歩を 2〜3 個に分けたもの。1つ目が 30 秒以内でできる
+  estSec: number      // この歩の推定所要時間（秒、F-14）。止まった時の声かけは 2 倍（最短 60・最長 600 秒）で1回
 }
 
 interface StepPlan {
@@ -41,8 +42,8 @@ interface StepPlan {
 }
 ```
 
-- 寝ている時の1歩目は AI を待たずに出す固定の歩：`{ text: 'Sit up', smaller: [] }`（日本語は「起き上がる」）。この歩は IMU で自動達成になる。
-- **未決（requirements 14章）**：「寝たままでできるタスク」と「起き上がりのカウントダウン（3, 2, 1, Sit up!）」。決まるまでは上の固定の歩で作る。変わるのは `src/shared/fixedSteps.ts` の1歩目と、サーバーへの `posture` の渡し方だけにしておく。
+- 起き上がる歩は固定：`{ text: 'Sit up', smaller: [], estSec: 10 }`（日本語は「起き上がる」）。IMU で自動達成（F-09）、カウントダウン付き（F-21）。
+- 寝ている時に起き上がりが要るかは Haiku が決める（F-10、2.2 の `needsUp`）。2026-11-29 16:10 仕様確定。
 
 ## 2. サーバーの API
 
@@ -75,7 +76,8 @@ interface StepsRequest {
 
 返り：
 
-- `part: 'first'` → `{ title: string, why: string, lang: Lang, first: Step, source, ms }`（目安 1 秒）
+- `part: 'first'` → `{ title: string, why: string, lang: Lang, first: Step, needsUp: boolean, source, ms }`（目安 1 秒）
+  - `posture: 'lying'` の時だけ `needsUp` に意味がある。`true` なら `first` は固定の Sit up（サーバーが置き換える）、`false` なら寝たままできる一手。upright / unknown では常に `false`。
 - `part: 'rest'` → `StepPlan & { ms: number }`
   - `firstFixed` がある時、`steps[0].text === firstFixed`。
   - `doneSteps` がある時、`steps` は残りの数だけ（5 − 済んだ数、最低 1）。09「あとは自分で？」からの「もう一歩」は、済んだ5歩を `doneSteps` に入れて呼び、1歩だけ受け取る。
@@ -84,7 +86,7 @@ interface StepsRequest {
 
 | 体勢 | 呼ぶもの | 画面 |
 | --- | --- | --- |
-| lying | `rest`（firstFixed='Sit up'）だけ | 04 を即表示。rest が来たら 2〜5 歩目と細かい版を差し込む |
+| lying | `first` → 返ってから `rest`（firstFixed = first.text、posture='lying'）の順 | 13 考え中 → needsUp なら 04（2秒後にカウントダウン、F-21）、そうでなければ 06 の形で1歩目。rest が来たら 2〜5 歩目を差し込む（1歩目を終えるまでに十分間に合う） |
 | upright / unknown | `first` と `rest` を同時に | 13 考え中 → first が来たら 06 の形で1歩目。rest が来たら 2〜5 歩目を差し込む（1歩目の文字は first のまま、細かい版は rest の steps[0].smaller） |
 
 - タイムアウト：first 4 秒、rest 12 秒。超えたら `src/api/fallback.ts` の決まった5歩（体勢別、N-04）。サーバー側も同じ決まった5歩を `source: 'fallback'` で返せる。

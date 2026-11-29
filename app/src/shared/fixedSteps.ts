@@ -3,8 +3,8 @@
 import type { Lang, Step } from './types'
 
 export const SIT_UP: Record<Lang, Step> = {
-  en: { text: 'Sit up', smaller: [] },
-  ja: { text: '起き上がる', smaller: [] },
+  en: { text: 'Sit up', smaller: [], estSec: 10 },
+  ja: { text: '起き上がる', smaller: [], estSec: 10 },
 }
 
 export const SIT_UP_HINT: Record<Lang, string> = {
