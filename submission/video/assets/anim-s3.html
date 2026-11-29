@@ -19,13 +19,14 @@ const TITLE = "Pack for tomorrow's trip";
 // with the detector's satUp at T.niceAt, so the moment the line completes its 2 s hold is the moment the
 // glasses show NICE YOISHO!. The figure is drawn to match: it rises when the real line rises.
 const D = DOT, stage = D.boot();
-window.DURATION = 16;
+window.DURATION = 17.6;
 const R = window.IMU_REAL;
 const hud = D.hudPanel(stage);
 const bub = D.bubble(stage, 'Yoisho!');
 const T = { countAt: 2.0, sitUpAt: 5.0, niceAt: 10.35 };
 // the smoothed real line leaves "lying" about 2.9 s before detection and is above 0.75 from 2.1 s before it
-T.riseFrom = T.niceAt - 2.95; T.riseTo = T.niceAt - 2.15; T.sayAt = T.riseFrom - 0.1;
+T.riseFrom = T.niceAt - 3.15; T.riseTo = T.niceAt - 2.15; T.sayAt = T.riseFrom - 0.1;
+T.graph = [13.1, 17.6];   // the graph is shown after the event, alone and large, over the dimmed room
 T.holdFrom = T.niceAt + R.holdFrom;
 
 // ---- the graph (crisp vector on purpose: real data, not part of the dot-matrix reenactment) ----
@@ -38,7 +39,7 @@ const sx = (s) => X0 + (s - tMin) / (tMax - tMin) * (X1 - X0);
 const sy = (z) => Y1 - (D.clamp((z - zMin) / (zMax - zMin))) * (Y1 - Y0);
 const yD = sy(0.15);
 const box = document.createElement('div'); box.id = 'imu';
-box.innerHTML = `<div class="h"><b>REAL DATA</b>G2 motion sensor</div>
+box.style.transformOrigin = '0 0'; box.style.zIndex = 6; box.innerHTML = `<div class="h"><b>REAL DATA</b>G2 motion sensor</div>
 <div class="s">A sit-up logged on a real G2, replayed through Yoisho's detector</div>
 <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Helvetica Neue, Arial, sans-serif">
   <line x1="${X0}" x2="${X0 + 34}" y1="12" y2="12" stroke="#2F6FD6" stroke-width="5" stroke-linecap="round"/>
@@ -77,8 +78,9 @@ const ln = q('ln'), raw = q('raw'), dot = q('dot'), det = q('det'), detPop = q('
 const hold = q('hold'), holdBar = q('holdBar'), holdTxt = q('holdTxt');
 
 function drawGraph(t) {
-  box.style.opacity = D.ease(D.clamp((t - 4.3) / 0.4));   // after the countdown's "1": glasses first, then the graph
-  const now = t - T.niceAt;                       // seconds relative to the real detection
+  const gk = D.ease(D.clamp((t - T.graph[0]) / 0.35));
+  box.style.opacity = gk; box.style.transform = `translate(370px, ${150 + (1 - gk) * 30}px) scale(1.4)`;
+  const now = t < T.graph[0] ? -99 : tMax;        // the whole recording, with the hold and the detection marked
   const a = [], b = [];
   let last = null;
   for (const [s, z, f] of R.samples) {
@@ -99,23 +101,34 @@ function drawGraph(t) {
   detPop.setAttribute('transform', `translate(${sx(0)} ${yD}) scale(${sc}) translate(${-sx(0)} ${-yD})`);
 }
 
+// the sit-up over 1.0 s: a small lean back first, the hand plants on the cushion and pushes, the torso comes up past
+// upright by 4 deg and settles; knees and feet swing down from 0.4 s; the head leads by 0.1 s
+const L0 = Math.PI - 0.13;
+function torsoAt(t) {
+  const kk = D.clamp((t - T.riseFrom) / (T.riseTo - T.riseFrom));
+  const main = D.ease(D.clamp((kk - 0.1) / 0.75)), settle = D.ease(D.clamp((kk - 0.85) / 0.15));
+  return D.lerp(L0, Math.PI / 2 - 0.07 * (1 - settle), main) + 0.05 * Math.sin(Math.PI * D.clamp(kk / 0.15));
+}
 window.render = function (t) {
-  const k0 = D.clamp((t - T.riseFrom) / (T.riseTo - T.riseFrom)), k = Math.pow(k0, 1.25);   // a slower first third: the heave
-  const rise = 0.85 * D.ease(k) + 0.15 * D.back(k);   // passes upright a little, then settles
+  const kk = D.clamp((t - T.riseFrom) / (T.riseTo - T.riseFrom));
   D.fx(t, { big: [[T.niceAt + 0.25, T.niceAt + 2.6]], bigTo: { x: 1300, y: 600, s: 1.3 } });
   D.clear(); D.floor(); D.sofa(30, 190); D.suitcase(250, 147, 0);
   const p = D.lying();
-  p.torso = D.lerp(Math.PI, Math.PI / 2, rise) + 0.06 * Math.sin(Math.PI * D.clamp((t - T.riseFrom + 0.2) / 0.2)) + (k <= 0 ? Math.sin(t * 2.4) * 0.008 : 0);
-  p.shin = D.lerp(-0.42, -Math.PI / 2 + 0.12, D.ease((rise - 0.25) / 0.75)); p.thigh = D.lerp(0.42, 0, D.ease((rise - 0.15) / 0.7));
-  const sh = { x: p.hip.x + 34 * Math.cos(p.torso), y: p.hip.y - 34 * Math.sin(p.torso) };
-  const fx = Math.cos(p.torso - Math.PI / 2), fy = -Math.sin(p.torso - Math.PI / 2);
-  const put = D.ease((rise - 0.1) / 0.6);
-  p.hand = { x: D.lerp(sh.x + fx * 17 + 2, p.hip.x - 14, put), y: D.lerp(sh.y + fy * 17 - 2, p.hip.y - 2, put) };
-  p.phone = 1 - put;
+  p.torso = torsoAt(t) + (kk <= 0 ? Math.sin(t * 2.4) * 0.008 : 0);
+  p.headLead = torsoAt(t + 0.1) - torsoAt(t);
+  const legs = D.ease(D.clamp((kk - 0.4) / 0.6));
+  p.thigh = D.lerp(0.42, 0, legs); p.shin = D.lerp(-0.42, -Math.PI / 2 + 0.12, legs);
+  // the near hand: holds the phone, then plants on the cushion behind the hip and pushes, then rests on the thigh
+  const plant = D.ease(D.clamp((kk - 0.02) / 0.18)), off = D.ease(D.clamp((kk - 0.75) / 0.25));
+  const cushion = { x: p.hip.x - 10, y: 113 }, thigh = { x: p.hip.x + 9, y: p.hip.y - 3 };
+  const held = p.hand;
+  p.hand = { x: D.lerp(D.lerp(held.x, cushion.x, plant), thigh.x, off), y: D.lerp(D.lerp(held.y, cushion.y, plant), thigh.y, off) };
+  p.phone = plant > 0 ? 0 : 1;
+  if (plant > 0) D.rect(p.hip.x - 26, 110.6, 9, 2.2, D.COL.phone, 0.6);   // the phone, put down on the cushion
   const r = D.person(p, t);
-  if (t > T.holdFrom && t < T.niceAt) {   // the same 2 s hold as the graph's bar, as a ring of dots
+  if (t > T.holdFrom && t < T.niceAt) {   // the detector's 2 s hold, as a ring of dots filling around the head
     const h = (t - T.holdFrom) / (T.niceAt - T.holdFrom);
-    for (let i = 0; i < 12; i++) if (i / 12 < h) D.star(r.head.x + 16 * Math.cos(i / 12 * 6.283 - 1.57), r.head.y + 16 * Math.sin(i / 12 * 6.283 - 1.57), '·', 0.35);
+    for (let i = 0; i < 12; i++) if (i / 12 < h) D.star(r.head.x + 15 * Math.cos(i / 12 * 6.283 - 1.57), r.head.y + 15 * Math.sin(i / 12 * 6.283 - 1.57), '·', 0.85);
   }
   if (t < T.niceAt + 1.5) D.burst(r.head.x, r.head.y, t, T.niceAt);
   D.present();
@@ -126,7 +139,10 @@ window.render = function (t) {
   else s = D.screen.celebrate('NICE YOISHO!', t, T.niceAt, D.screen.step(TITLE, 2, 'Walk to the closet'), 1.5);
   hud.set(s);
   drawGraph(t);
-  bub.at(r.head.x * D.P - 10, r.head.y * D.P - 190, t, T.sayAt, 1.9);
+  if (t >= T.graph[0]) D._hud.dim.style.opacity = Math.max(+D._hud.dim.style.opacity || 0, 0.55 * D.ease(D.clamp((t - T.graph[0]) / 0.35)));
+  // "Yoisho!" up and to the left of the head, clear of the hands
+  bub.el.style.setProperty('--tail', '150px');
+  bub.at(D.sx(r.head.x - 20) - 170, D.sy(r.head.y - 20) - 90, t, T.sayAt, 1.9);
 };
 
 DOT.loop();

@@ -11,8 +11,8 @@ const TITLE = "Pack for tomorrow's trip";
 // app's next screen (app: oneMore, shown after ROLLING!; tap = one more step, hold = say what you need, and after
 // BLANK_MS = 60 s with nothing it goes blank).
 const D = DOT, stage = D.boot();
-window.DURATION = 11.2;
-const TAP = 1.8, HEAD = [5.0, 7.9], SIDE = 8.0;
+window.DURATION = 11.9;
+const TAP = 1.8, CUT = 2.45, HEAD = [5.7, 8.6], SIDE = 8.7;   // CUT: the close-up ends, the enlarged glasses view starts
 const hud = D.hudPanel(stage);
 const head = document.createElement('div');
 head.style.cssText = 'position:absolute;inset:0;z-index:8;background:#F4F6FA;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Helvetica Neue",Arial,sans-serif;color:#1f2a3d';
@@ -23,7 +23,7 @@ side.style.cssText += 'left:1102px;top:560px;width:760px;font-size:30px;line-hei
 side.innerHTML = '<b>Want more help?</b> Tap for one more step.<br><span style="color:#5B6B80">Leave it, and the glasses clear after a minute.</span>';
 stage.appendChild(side);
 window.render = function (t) {
-  D.fx(t, { big: [[TAP + 0.45, TAP + 3.0]] });
+  D.fx(t, { big: [[CUT, CUT + 3.0, 1]] });
   D.clear(); D.floor();
   const inK = D.seg(t, 0.2, 1.2);
   D.caseOpen(120, 147, 1, inK >= 1 ? 2 : 1);
@@ -34,12 +34,12 @@ window.render = function (t) {
   if (inK < 1) D.rect(r.hand.x - 4, r.hand.y - 3, 9, 4, '#5DA6E8', 1);
   D.ring(r.hand.x, r.hand.y);
   D.tapRing(r.hand.x, r.hand.y, t, TAP);
-  if (t > TAP && t < TAP + 3) D.burst(r.head.x, r.head.y + 4, t, TAP, 0.9);
+  if (t > CUT && t < CUT + 3) D.burst(r.head.x, r.head.y + 4, t, CUT, 0.9);
   D.closeup(t, [{ at: TAP, kind: 'tap' }]);
   D.present();
   const more = D.screen.text(TITLE, 5, "You've got it from here?\nWant one more step? Just ask.", 'tap: one more     hold: tell me     double-tap: done');
   // the app cuts from ROLLING! straight to the one-more screen (no cross-fade)
-  hud.set(t < TAP ? D.screen.step(TITLE, 5, 'Put in one shirt') : t < TAP + 3 ? D.screen.celebrate('ROLLING!', t, TAP, '', 3.0, true) : more);
+  hud.set(t < CUT ? D.screen.step(TITLE, 5, 'Put in one shirt') : t < CUT + 3 ? D.screen.celebrate('ROLLING!', t, CUT, '', 3.0, true) : more);
   head.style.opacity = D.ease((t - HEAD[0]) / 0.35) * (1 - D.ease((t - HEAD[1] + 0.35) / 0.35));
   side.style.opacity = D.ease((t - SIDE - 0.2) / 0.4);
 };

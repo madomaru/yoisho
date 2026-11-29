@@ -8,10 +8,10 @@
 <script src="dotlib.js"></script>
 <script>
 // Scene 12. Why glasses. 0-3.6: the phone, where the distractions pile up. 3.6-7: hands full (a laundry basket), the
-// next step stays in view on the glasses. 7.6: ring tap (close-up) -> DONE on the enlarged glasses view.
+// next step stays in view on the glasses (ends there; the tap beat is shown elsewhere).
 const D = DOT, stage = D.boot();
-window.DURATION = 10.2;
-const TITLE = 'Put away the laundry', TAP = 7.6, CUT = 3.6;
+window.DURATION = 7.4;
+const TITLE = 'Put away the laundry', CUT = 3.6;
 const hud = D.hudPanel(stage);
 const phone = document.createElement('div'); phone.style.cssText = 'position:absolute;left:700px;top:90px;width:520px;height:900px;border-radius:64px;background:#262B35;box-shadow:0 30px 60px rgba(30,40,62,.3)';
 phone.innerHTML = '<div id="scr" style="position:absolute;left:22px;top:22px;right:22px;bottom:22px;border-radius:44px;overflow:hidden;background:linear-gradient(#6FA8DC,#E88AA0)"></div>';
@@ -20,7 +20,7 @@ const scr = phone.querySelector('#scr');
 const BANS = [['MESSAGES · now', '3 new messages'], ['SHOP · now', 'Sale ends tonight!'], ['NEWS · now', 'You won’t believe what happened'], ['VIDEOS · now', 'Your next video starts in 3…'], ['SOCIAL · now', '12 people liked your post']];
 const bans = BANS.map(([a, b]) => { const d = document.createElement('div'); d.className = 'ban'; d.innerHTML = `<small>${a}</small>${b}`; scr.appendChild(d); return d; });
 window.render = function (t) {
-  D.fx(t, { big: [[TAP + 0.45, TAP + 2.4]] });
+  D.fx(t);
   D.clear();
   // the phone part
   phone.style.opacity = t < CUT ? 1 : 0;
@@ -32,18 +32,18 @@ window.render = function (t) {
   hud.wrap.style.opacity = t < CUT ? 0 : D.clamp((t - CUT) / 0.3);
   if (t >= CUT) {
     // hands full: carrying a laundry basket across the room
-    const wx = D.lerp(40, 150, D.seg(t, CUT, TAP - 0.5)), amp = D.seg(t, CUT, CUT + 0.2) * (1 - D.seg(t, TAP - 0.8, TAP - 0.5));
+    const wx = D.lerp(40, 150, D.seg(t, CUT, 7.4)), amp = D.seg(t, CUT, CUT + 0.2);
     const p = D.walking(wx, (wx - 40) / 20 * Math.PI, amp); p.face = 1;
     const by = 104 + Math.abs(Math.cos((wx - 40) / 20 * Math.PI)) * 1.2 * amp;
-    p.hand = { x: wx + 5, y: by + 2 }; p.hand2 = { x: wx + 23, y: by + 2 };
+    p.hand = { x: wx + 3, y: by - 2 }; p.hand2 = { x: wx + 26, y: by - 2 }; p.grip = p.grip2 = true;
     D.rect(wx + 2, by - 10, 26, 16, '#D9B48A', 3);
     for (let k = 0; k < 4; k++) D.line(wx + 4, by - 6 + k * 4, wx + 26, by - 6 + k * 4, 0.6, '#B8936B');
     D.rect(wx + 5, by - 14, 8, 5, '#7FC8E8', 2); D.rect(wx + 13, by - 13, 10, 4, '#F2D06B', 2);
+    D.g.strokeStyle = '#B8936B'; D.g.lineWidth = 1.2; D.g.beginPath(); D.g.arc(wx + 5, by - 2, 2.2, Math.PI * 0.5, Math.PI * 1.5); D.g.stroke(); D.g.beginPath(); D.g.arc(wx + 25, by - 2, 2.2, -Math.PI * 0.5, Math.PI * 0.5); D.g.stroke();   // handles
     const r = D.person(p, t); D.ring(r.hand.x, r.hand.y);
   }
-  D.closeup(t, [{ at: TAP, kind: 'tap' }]);
   D.present();
-  hud.set(t < TAP ? D.screen.step(TITLE, 2, 'Carry it to the bedroom', '', 1) : D.screen.celebrate('DONE!', t, TAP, D.screen.step(TITLE, 3, 'Put the socks in the drawer', '', 2)));
+  hud.set(D.screen.step(TITLE, 2, 'Carry it to the bedroom', '', 1));
 };
 DOT.loop();
 </script></body></html>

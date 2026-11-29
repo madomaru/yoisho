@@ -8,29 +8,30 @@ const TITLE = "Pack for tomorrow's trip";
 
 // Scene 08, one beat at a time: the action finishes, a short look, the ring tap (camera pushes in on the hand),
 // then the glasses view grows over a dimmed room to show the result, then back to the room.
-// Walk to the closet (tap 3.4) -> pull out the suitcase, set it down (tap 8.6, hands full) -> swipe down for a smaller
-// step (12.4) -> tip it flat (14.5-15.5), tap (16.1) -> the second smaller step.
-// Narration cues: 0.3, 7.9 ("Hands full?"), 11.0 ("Still feels like too much? Swipe down…": the swipe lands on "Swipe down").
+// Walk to the closet (arrives 4.4, tap 6.2 after the first line) -> pull out the suitcase, set it down (tap 11.8, hands full)
+// -> swipe down for a smaller step (16.3) -> tip it flat (18.8-19.8), tap (20.4) -> the second smaller step.
+// Narration cues: 0.3, 5.4 ("Done? One tap on the ring."), 11.2 ("Hands full? Still one tap."), 14.9 ("Still feels like too much?
+// Swipe down…": the swipe lands on "Swipe down"). A close-up shows each tap; then a cut to the enlarged glasses view.
 const D = DOT, stage = D.boot();
-window.DURATION = 18.8;
-const SHIFT = -75;   // keep the scene clear of the glasses view (top right)
+window.DURATION = 23.2;
+const SHIFT = -92;   // keep the scene clear of the glasses view (top right)
 const hud = D.hudPanel(stage);
 const lab = document.createElement('div'); lab.className = 'note'; lab.classList.add('cue'); lab.style.cssText += 'font-size:30px'; stage.appendChild(lab);
-const T = { tap1: 3.4, back: 6.0, pull: 6.4, tap2: 8.6, swipe: 12.4, flat: 14.5, tap3: 16.1 };
+const T = { walk: 4.4, tap1: 6.2, back: 9.2, pull: 9.6, tap2: 11.8, swipe: 16.3, flat: 18.8, tap3: 20.4 }, CUT = 0.65;
 window.render = function (t) {
   D.fx(t, {
-    big: [[T.tap1 + 0.45, T.tap1 + 2.6], [T.tap2 + 0.45, T.tap2 + 2.6], [T.swipe + 0.5, T.swipe + 2.2], [T.tap3 + 0.45, T.tap3 + 2.0]],
+    big: [[T.tap1 + CUT, T.tap1 + 3.0, 1], [T.tap2 + CUT, T.tap2 + 3.0, 1], [T.swipe + CUT, T.swipe + 2.4, 1], [T.tap3 + CUT, T.tap3 + 2.5, 1]],
   });
   D.clear(); D.floor(); D.g.save(); D.g.translate(SHIFT, 0);
   D.rect(193, 33, 62, 114, '#9C7656', 3); D.rect(196, 36, 56, 111, '#5E4636', 2); D.line(200, 50, 248, 50, 1.2, '#8A6A50');
   if (t < T.pull) D.suitcase(214, 147, 0);            // still inside the closet, behind the doors
-  D.rect(224, 36, 28 * (1 - 0.7 * D.seg(t, 2.5, 2.95)), 111, '#C79C74', 1); D.rect(196, 36, 28, 111, '#C79C74', 1); D.disc(220, 92, 1.2, '#7A5A40');
+  D.rect(224, 36, 28 * (1 - 0.7 * D.seg(t, T.walk - 0.4, T.walk)), 111, '#C79C74', 1); D.rect(196, 36, 28, 111, '#C79C74', 1); D.disc(220, 92, 1.2, '#7A5A40');
   // walk 0.4-2.6 (eased), feet driven by distance; step back to make room for the case
-  let wx = D.lerp(70, 138, D.seg(t, 0.4, 2.6)); wx = D.lerp(wx, 120, D.ease((t - T.back) / 0.4));
-  const amp = D.seg(t, 0.3, 0.5) * (1 - D.seg(t, 2.35, 2.65));
+  let wx = D.lerp(70, 138, D.seg(t, 0.4, T.walk)); wx = D.lerp(wx, 120, D.ease((t - T.back) / 0.4));
+  const amp = D.seg(t, 0.3, 0.5) * (1 - D.seg(t, T.walk - 0.25, T.walk + 0.05));
   let p = D.walking(wx, (wx - 70) / 20 * Math.PI, amp);
-  p.torso = Math.PI / 2 - 0.06 * Math.sin(Math.PI * D.clamp((t - 0.3) / 0.25)) + 0.05 * Math.sin(Math.PI * D.clamp((t - 2.5) / 0.25));
-  if (t < T.back) p.hand = { x: wx + 4, y: 112 };          // ring hand raised a little, ready to tap
+  p.torso += -0.06 * Math.sin(Math.PI * D.clamp((t - 0.3) / 0.25)) + 0.05 * Math.sin(Math.PI * D.clamp((t - T.walk + 0.1) / 0.25));
+  if (t > T.walk && t < T.back) { const k = D.ease((t - T.walk - 0.2) / 0.4); p.hand = { x: D.lerp(wx + 2, wx + 7, k), y: D.lerp(116, 108, k) }; }   // stops, raises the ring hand
   // the suitcase: slides out and is set down in front of the person (6.4-7.9), tips away from the body later
   const pull = D.back((t - T.pull) / 1.5), flat = D.ease((t - T.flat) / 1.0);
   const cx = D.lerp(214, 144, D.clamp(pull, 0, 1.08));
@@ -57,10 +58,11 @@ window.render = function (t) {
   lab.style.left = (D.sx(r.hand.x + SHIFT) - 80) + 'px'; lab.style.top = (D.sy(r.hand.y) + 60) + 'px';
   const step = (n, txt, sub) => D.screen.step(TITLE, n, txt, sub);
   let s;
-  if (t < T.tap1) s = step(2, 'Walk to the closet');
-  else if (t < T.tap2) s = D.screen.celebrate('DONE!', t, T.tap1, step(3, 'Pull out the suitcase'));
-  else if (t < T.swipe + 0.2) s = D.screen.celebrate('DONE!', t, T.tap2, step(4, 'Lay the suitcase flat and open it'));
-  else if (t < T.tap3) s = step(4, 'Lay the suitcase flat', '↓ smaller  (1 of 2)');
+  // the corner view holds still during a close-up; the result shows when the view cuts to the enlarged glasses
+  if (t < T.tap1 + CUT) s = step(2, 'Walk to the closet');
+  else if (t < T.tap2 + CUT) s = D.screen.celebrate('DONE!', t, T.tap1 + CUT, step(3, 'Pull out the suitcase'));
+  else if (t < T.swipe + CUT) s = D.screen.celebrate('DONE!', t, T.tap2 + CUT, step(4, 'Lay the suitcase flat and open it'));
+  else if (t < T.tap3 + CUT) s = step(4, 'Lay the suitcase flat', '↓ smaller  (1 of 2)');
   else s = step(4, 'Unzip it', '↓ smaller  (2 of 2)');
   hud.set(s);
 };

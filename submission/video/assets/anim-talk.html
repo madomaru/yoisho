@@ -19,9 +19,9 @@ window.render = function (t) {
   D.fx(t);
   D.clear(); D.floor(); D.sofa(30, 190); D.suitcase(250, 147, 0, 0.3);
   const p = D.lying(); p.phone = t < T.press - 0.2 ? 1 : 0.25;
-  p.hand2 = { x: 134, y: 109 };                       // the ring hand rests on the chest
+  p.hand2 = { x: 133, y: 108 }; p.front2 = true;        // the ring hand rests on the chest (near arm, elbow down to the seat)
   const r = D.person(p, t);
-  D.ring(134, 108);                                   // the R1 ring
+  D.ring(r.hand2.x, r.hand2.y);                       // the R1 ring
   const pk = (t - T.press) / 0.7;                         // long press: dots fill around the ring
   if (pk > 0 && pk < 1.6) for (let i = 0; i < 12; i++) if (i / 12 < Math.min(1, pk)) D.star(134 + 9 * Math.cos(i / 12 * 6.283 - 1.57), 108 + 9 * Math.sin(i / 12 * 6.283 - 1.57), '·', 0.85);
   D.tapRing(134, 108, t, T.tap);
@@ -32,8 +32,8 @@ window.render = function (t) {
   lab.style.left = (D.sx(134) - 60) + 'px'; lab.style.top = (D.sy(108) + 70) + 'px';
   let s, w = ''; WORDS.forEach(([a, x]) => { if (t >= a) w = x; });
   if (t < T.press + 0.7) s = D.screen.idle();
-  else if (t < T.tap) s = D.screen.listening(w, t);
-  else if (t < T.tap + 0.5) s = D.screen.listening(w, t, true);
+  else if (t < T.tap + 0.65) s = D.screen.listening(w, t);       // held still during the close-up
+  else if (t < T.tap + 1.15) s = D.screen.listening(w, t, true);
   else s = D.screen.thinking(TITLE, t);
   hud.set(s);
   bub.el.style.fontSize = '34px'; bub.el.style.setProperty('--tail', (D.sx(r.head.x) - 260) + 'px');

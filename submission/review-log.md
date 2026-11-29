@@ -157,3 +157,27 @@ Built by a fork of C. That fork could not start sub-agents, so the reviewer roun
 | E4 | Close and final line | 14-close | `lines.closing_line`, then "Even AI answers your questions. Yoisho gets you moving." with "Built for Even G2", then the logo, `lines.final_line` "Yoisho. Up we go.", the repo URL, and a small reprise of the cries. |
 
 Build: output is written atomically (temp name, then `os.replace`). After every full build, each scene's midpoint frame in the final mp4 is compared with `build/seg/<id>.mp4`, and `build/out/scenes.jpg` is written. All 11 scenes passed (diff ≤ 3.5 / 255). Length 2:13.5.
+
+### Reviews of cdf8047 (run by the coordinator): first-time viewer CLEAR with fixes, motion designer NEEDS FIXES, illustrator NOT YET → fixed
+
+| Item | What changed (scene, time in the new cut) |
+| --- | --- |
+| A1 ring arm grows from the chest | The near arm is drawn after the torso (`front2`), from the shoulder with the elbow down to the seat. In 05-talk (0:15-0:27) the ring hand rests on the chest. |
+| A2 narrow shoulders, mitten hands | The chest is ±9 dots with a rounded shoulder. The neck is 3.5 dots wide. Short sleeves have a hem line and there is an elbow crease. Hands have a palm, four fingers and a thumb at −50°. |
+| A3 phone reads as a bar | 5×9 phone in 3/4 view, tilted toward the face, with a glowing screen. Fingers wrap the far edge and the thumb the near edge. |
+| A4 glasses read as a T or a magnifier | 3.2×2.2 rounded lens frame with a faint green tint in front of the eye, and a 0.9-dot temple to the ear, hooked down behind it. |
+| A5 the sit-up is a pivot | Over 1.0 s: a 3° lean back, then the hand plants on the cushion 10 dots behind the hip and pushes, 4° overshoot and settle. The legs swing down from 0.4 s and the head leads by 0.1 s. The phone is put down on the cushion (06, about 0:34.8). |
+| A6 bubble | "Yoisho!" sits 20 dots up and to the left of the head. The chart is hidden during the sit-up. |
+| A7 walking, basket, close-up hand | Hands swing ±12 dots opposite the legs, elbows bent, with a 1.5-dot hip bob and a 3° lean. The basket has handles that the hands grip. In the ring close-up the wrist tapers, there is a palm crease, and the curled fingers are three capsules. |
+| B1 three places at once | The graph is off during the countdown and sit-up. After NICE YOISHO! and step 2, it is shown alone, 1120 px wide, over the dimmed room (06, 0:40.7-0:45.2), with "The bold line is real sensor data from the G2." The countdown has "Get ready…". |
+| B2 the corner view flips during the close-up | The corner view holds still during every close-up. The tap close-up is a hard cut (ripple, then 0.3 s hold), then a hard cut to the enlarged DONE / ROLLING!. The dissolves are gone. |
+| B3 first tap unexplained | The walk ends at 4.4, the hand rises, and the tap comes at 6.2 (0:51.4), after "One short line at a time", with "Done? One tap on the ring." Then "Hands full? Still one tap." at the second tap (0:57.0). |
+| B4 the real capture interrupts the story | Moved after 09-rolling (1:20.3-1:28.3), 8 s (re-cut 2.0-10.0 s of the capture). Narration: "Here's the real app in the simulator, with Claude's live reply." |
+| B5 other uses | Speech starts 2.6 s into the scene, 6.5 s per use. "Okay. Back to my side project." Home desk (wood, window, plant, lamp) and office desk (grey, blinds, wall clock). Bubble times follow the cues. |
+| B6 fourth tap beat | Dropped from 12-why. It ends on "the next step stays in front of you" (7.4 s). |
+| B7 how-it-works card | Icons 150×120, labels 40 px, centred, "First step in seconds" 52 px orange, 7.8 s. |
+| B8 close | "Yoisho gets you moving." rises in with the voice (0.3 s). "Built for Even G2" is 22 px. |
+| B9 small glasses text | The corner glasses view is 1.15× larger (top right). Results are still shown on the enlarged view. Kept at 1.15 instead of 1.3 so the view does not cover the room. |
+| B10 SRT | Two overlaps fixed (06 and 12b). Strict overlaps: 0 of 37 cues. |
+
+Length 2:17.9. Per-scene check: 11 of 11 OK. The contact sheet (one frame every 2 s) was checked: no overlaps, and the glasses text is readable.

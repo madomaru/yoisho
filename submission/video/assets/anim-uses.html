@@ -8,20 +8,21 @@
 // DONE on the enlarged glasses view. Narration lead-in 0-2.6 s, then vignettes of 6.6 s (speech at +0.3 in each).
 // 1: getting back to a half-built app (open the laptop), 2: the dishes (turn on the tap), 3: the report (open the doc).
 const D = DOT, stage = D.boot();
-const LEAD = 2.6, V = 6.6;
+const LEAD = 2.3, V = 6.5;   // speech at LEAD + 0.3 + i * V (timeline.json cues use the same numbers)
 window.DURATION = LEAD + 3 * V;
 const SHIFT = -60;
 const hud = D.hudPanel(stage);
 const bub = D.bubble(stage, '');
 const fade = document.createElement('div'); fade.style.cssText = 'position:absolute;inset:0;background:#E9EEF4;pointer-events:none;z-index:3'; stage.appendChild(fade);
 const U = {   // per vignette: what you say, the transcript, the task title the app shows, step 1, walls
-  0: { say: 'Okay. Back to my app.', words: ['okay', 'okay back to', 'okay back to my app'], title: 'Get back to my app', step: 'Open your laptop', next: 'Open the project folder', wall: ['#F4EFE7', '#EAE2D6'] },
+  0: { say: 'Okay. Back to my side project.', words: ['okay', 'okay back to my', 'okay back to my side project'], title: 'Get back to my side project', step: 'Open your laptop', next: 'Open the project folder', wall: ['#F4EFE7', '#EAE2D6'] },
   1: { say: 'Ugh, the dishes.', words: ['ugh', 'ugh the', 'ugh the dishes'], title: 'Do the dishes', step: 'Turn on the tap', next: 'Rinse one plate', wall: ['#E8F1F1', '#DCE8E8'] },
-  2: { say: 'That report…', words: ['that', 'that report', 'that report'], title: 'Start the report', step: 'Open the doc', next: 'Write the first heading', wall: ['#EEF1F8', '#E2E7F0'] },
+  2: { say: 'That report…', words: ['that', 'that report', 'that report'], title: 'Start the report', step: 'Open the doc', next: 'Write the first heading', wall: ['#E6EBF2', '#D5DDE8'] },
 };
 const ACT = [2.4, 3.6], TAP = 4.3, KO = -55;
-function desk(x0, laptopOpen, screenOn, doc) {   // a desk whose front edge is at x0; a laptop (18 wide, lid 16) near the front
-  D.rect(x0, 104, 100, 4, '#B98B62', 1); D.line(x0 + 8, 108, x0 + 8, 147, 2.4, '#8C6A4D'); D.line(x0 + 92, 108, x0 + 92, 147, 2.4, '#8C6A4D');
+function desk(x0, laptopOpen, screenOn, doc, office) {   // a desk whose front edge is at x0; a laptop (18 wide, lid 16) near the front
+  const top = office ? '#9AA6B6' : '#B98B62', leg = office ? '#6E7A8C' : '#8C6A4D';
+  D.rect(x0, 104, 100, 4, top, 1); D.line(x0 + 8, 108, x0 + 8, 147, 2.4, leg); D.line(x0 + 92, 108, x0 + 92, 147, 2.4, leg);
   const hx = x0 + 22, L = 16, ang = Math.PI - laptopOpen * 1.78;   // lid hinge at the back of the base
   D.rect(x0 + 4, 101.6, 19, 2.4, '#9AA3B1', 1);
   const tip = { x: hx + L * Math.cos(ang), y: 101.6 - L * Math.sin(ang) };
@@ -36,6 +37,14 @@ window.render = function (t) {
   D.clear(); D.g.save(); D.g.translate(SHIFT, 0);
   const act = D.ease((u - ACT[0]) / (ACT[1] - ACT[0]));
   let p, r;
+  if (i === 0) {   // home: a window with a plant and a lamp
+    D.rect(40, 30, 50, 44, '#FFFFFF', 2); D.rect(43, 33, 44, 38, '#CFE6F5', 1); D.line(65, 33, 65, 71, 1.2, '#FFFFFF');
+    D.rect(232, 92, 10, 12, '#C96E2C', 1.5); D.disc(237, 86, 6, '#5FA86B'); D.disc(233, 82, 4, '#7DBE84');
+    D.line(205, 104, 205, 80, 1, '#5B6578'); D.line(205, 80, 214, 74, 1, '#5B6578'); D.rect(210, 70, 9, 5, '#F2D06B', 2);
+  } else if (i === 2) {   // office: blinds and a wall clock
+    D.rect(40, 26, 60, 48, '#F4F6FA', 1); for (let k = 0; k < 9; k++) D.line(41, 29 + k * 5, 99, 29 + k * 5, 1, '#C9D2DE');
+    D.disc(180, 44, 7.5, '#5B6578'); D.disc(180, 44, 6.4, '#FFFFFF'); D.line(180, 44, 180, 39.5, 0.8, '#24324A'); D.line(180, 44, 183.5, 45.5, 0.8, '#24324A');   // wall clock
+  }
   if (i === 0 || i === 2) {
     D.rect(92, 112, 34, 4, '#5B6578', 1); D.line(96, 116, 96, 147, 2, '#3A3F4B'); D.line(122, 116, 122, 147, 2, '#3A3F4B'); D.line(94, 112, 94, 80, 2.4, '#5B6578');
     if (i === 0) {
@@ -45,7 +54,7 @@ window.render = function (t) {
       const rest = { x: 140, y: 102 };
       p.hand = act > 0 && act < 1 ? { x: lip.x - 1, y: lip.y } : D.clamp((u - ACT[0] + 0.5) / 0.5) > 0 && u < ACT[1] + 0.4 ? { x: D.lerp(rest.x, lip.x, D.clamp((u - ACT[0] + 0.5) / 0.5)), y: D.lerp(rest.y, lip.y, D.clamp((u - ACT[0] + 0.5) / 0.5)) } : rest;
     } else {
-      desk(138, 1, 1, u > ACT[0] + 0.6);
+      desk(138, 1, 1, u > ACT[0] + 0.6, true);
       if (u > ACT[0] + 0.6) { D.g.save(); D.g.globalAlpha = D.clamp((u - ACT[0] - 0.6) / 0.3); D.g.translate(160, 101.6); D.g.rotate(-(Math.PI - 1.78));
         for (let k = 0; k < 3; k++) D.rect(2.5 + k * 4, -0.5, 3, 1, k ? '#9AA3B1' : '#3E6FD8', 0.2); D.g.restore(); }
       p = D.sitting(122, 110); p.face = 1;
@@ -81,7 +90,7 @@ window.render = function (t) {
   else s = D.screen.celebrate('DONE!', u, TAP, D.screen.step(X.title, 2, X.next, '', 1));
   hud.set(s);
   bub.el.textContent = '“' + X.say + '”'; bub.el.style.fontSize = '34px';
-  bub.at(D.sx(r.head.x + SHIFT + (i === 1 ? KO : 0)) - 150, D.sy(r.head.y) - 170, u, 0.3, 1.6);
+  bub.at(D.sx(r.head.x + SHIFT + (i === 1 ? KO : 0)) - 150, D.sy(r.head.y) - 170, u, 0.3, i === 0 ? 2.3 : 1.6);
   bub.el.style.setProperty('--tail', '140px');
   fade.style.opacity = i < 2 ? D.clamp(1 - Math.abs(u - V) / 0.22) : 0;
   if (i > 0 && u < 0.22) fade.style.opacity = D.clamp(1 - u / 0.22);

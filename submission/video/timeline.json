@@ -91,41 +91,33 @@
       ]
     },
     {
-      "id": "05b-sim",
-      "layout": "anim",
-      "src": "sim",
-      "min": 6.0,
-      "_note": "Real capture, not a reenactment: the app (main) running in the Even Hub simulator with a live OpenRouter key. tools/sim_clip.py.",
-      "vo": [
-        {
-          "at": 0.25,
-          "text": "Here's the real app in the simulator. If you're already up, Claude's first step goes straight to the task."
-        }
-      ]
-    },
-    {
       "id": "06-situp",
       "layout": "anim",
       "src": "s3",
-      "min": 16.0,
+      "min": 17.6,
       "vo": [
         {
           "at": 0.3,
-          "text": "Back on the couch, it knows you're lying down, and packing means getting up. So step one is simple. Sit up."
+          "text": "Back on the couch? Step one is simple: sit up."
         },
         {
-          "at": 7.25,
+          "at": 3.2,
+          "text": "Get ready…",
+          "say": "Get ready."
+        },
+        {
+          "at": 7.1,
           "speech": true,
-          "dur": 1.2,
+          "dur": 1.4,
           "text": "“Yoisho!”",
           "say": "Yo, ee, show!"
         },
         {
-          "at": 8.5,
+          "at": 8.6,
           "text": "Stay up for two seconds, and the step completes by itself. No tap needed."
         },
         {
-          "at": 13.25,
+          "at": 13.3,
           "text": "The bold line is real sensor data from the G2."
         }
       ]
@@ -133,18 +125,22 @@
     {
       "id": "08-steps",
       "layout": "anim",
-      "min": 18.8,
+      "min": 23.2,
       "vo": [
         {
           "at": 0.3,
           "text": "While you were getting up, Claude wrote the next steps. One short line at a time."
         },
         {
-          "at": 7.9,
-          "text": "Hands full? One tap on the ring."
+          "at": 5.4,
+          "text": "Done? One tap on the ring."
         },
         {
-          "at": 11.0,
+          "at": 11.2,
+          "text": "Hands full? Still one tap."
+        },
+        {
+          "at": 14.9,
           "text": "Still feels like too much? Swipe down, and it breaks into an even smaller step."
         }
       ],
@@ -167,47 +163,60 @@
     {
       "id": "09-rolling",
       "layout": "anim",
-      "min": 11.2,
+      "min": 11.9,
       "vo": [
         {
           "at": 0.3,
           "text": "Five tiny steps, and you're rolling."
         },
         {
-          "at": 5.2,
+          "at": 5.9,
           "text": "Once you've started, the rest just follows."
         }
       ],
       "src": "rolling"
     },
     {
+      "id": "05b-sim",
+      "layout": "anim",
+      "src": "sim",
+      "min": 8.0,
+      "_note": "Real capture, not a reenactment: the app (main) running in the Even Hub simulator with a live OpenRouter key. tools/sim_clip.py.",
+      "vo": [
+        {
+          "at": 0.3,
+          "text": "Here's the real app in the simulator, with Claude's live reply."
+        }
+      ]
+    },
+    {
       "id": "11-uses",
       "layout": "anim",
       "src": "uses",
-      "min": 22.4,
+      "min": 21.8,
       "vo": [
         {
-          "at": 0.2,
+          "at": 0.1,
           "text": "It works for anything you keep putting off."
         },
         {
-          "at": 2.9,
+          "at": 2.6,
           "speech": true,
-          "dur": 1.4,
-          "text": "“Okay. Back to my app.”",
-          "say": "Okay. Back to my app."
+          "dur": 2.3,
+          "text": "“Okay. Back to my side project.”",
+          "say": "Okay. Back to my side project."
         },
         {
-          "at": 9.5,
+          "at": 9.1,
           "speech": true,
           "dur": 1.4,
           "text": "“Ugh, the dishes.”",
           "say": "Ugh, the dishes."
         },
         {
-          "at": 16.1,
+          "at": 15.6,
           "speech": true,
-          "dur": 1.2,
+          "dur": 1.4,
           "text": "“That report…”",
           "say": "That report..."
         }
@@ -217,7 +226,7 @@
       "id": "12-why",
       "layout": "anim",
       "src": "why",
-      "min": 10.2,
+      "min": 7.4,
       "vo": [
         {
           "at": 0.3,
@@ -226,10 +235,6 @@
         {
           "at": 3.8,
           "text": "On the glasses, the next step stays in front of you."
-        },
-        {
-          "at": 6.9,
-          "text": "Hands full? One tap on the ring."
         }
       ]
     },
@@ -237,7 +242,7 @@
       "id": "12b-how",
       "layout": "anim",
       "src": "how",
-      "min": 8.0,
+      "min": 7.8,
       "vo": [
         {
           "at": 0.2,
@@ -248,7 +253,7 @@
           "text": "G2's motion sensor knows when you sit up."
         },
         {
-          "at": 5.2,
+          "at": 5.4,
           "text": "{speed_line}."
         }
       ]
