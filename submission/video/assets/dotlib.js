@@ -322,7 +322,7 @@
   D.closeup = function (t, evs = []) {
     const e = evs.find(x => { const [a, b] = D.closeupWindow(x); return t >= a && t < b; });
     D._cuLab = D._cuLab || (() => { const l = document.createElement('div'); l.className = 'note cue';
-      l.style.cssText += 'left:640px;top:880px;font-size:40px;font-weight:700;z-index:3'; document.getElementById('stage').appendChild(l); return l; })();
+      l.style.cssText += 'left:640px;top:950px;font-size:40px;font-weight:700;z-index:3'; document.getElementById('stage').appendChild(l); return l; })();
     if (!e) { D._cuLab.style.opacity = 0; return false; }
     const op = 1;   // hard cuts in and out (no dissolve)
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = op;
@@ -340,17 +340,26 @@
     g.fillStyle = 'rgba(0,0,0,.06)'; g.beginPath(); g.moveTo(-420, 40); g.lineTo(-30, 34); g.lineTo(-30, 64); g.lineTo(-420, 80); g.closePath(); g.fill();
     g.fillStyle = K.shirt; g.beginPath(); g.roundRect(-900, -104, 500, 214, 26); g.fill(); g.fillStyle = K.shirtFar; g.fillRect(-430, -104, 30, 214);
     // curled middle, ring and little fingers (under the index finger)
-    [[262, 26, 34], [226, 56, 31], [186, 78, 26]].forEach(([x, y, r], i) => { g.fillStyle = i % 2 ? S3 : S2; g.beginPath(); g.roundRect(x - 92, y - r * 0.62, 120, r * 1.24, r * 0.62); g.fill();
-      g.strokeStyle = 'rgba(120,70,50,.25)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 30, y - r * 0.5); g.lineTo(x - 30, y + r * 0.5); g.stroke(); });   // curled fingers
     // back of the hand
     g.fillStyle = S; g.beginPath(); g.moveTo(-40, -70); g.bezierCurveTo(70, -92, 190, -96, 250, -70); g.lineTo(262, 30);
     g.bezierCurveTo(200, 70, 80, 76, -40, 70); g.closePath(); g.fill();
     g.strokeStyle = 'rgba(120,70,50,.28)'; g.lineWidth = 3; g.beginPath(); g.moveTo(40, 10); g.bezierCurveTo(100, 30, 160, 28, 210, 8); g.stroke();   // palm crease
     g.fillStyle = 'rgba(0,0,0,.06)'; g.beginPath(); g.moveTo(-40, 30); g.bezierCurveTo(80, 60, 190, 50, 262, 20); g.lineTo(262, 30); g.bezierCurveTo(200, 70, 80, 76, -40, 70); g.closePath(); g.fill();
-    // index finger, pointing forward, three segments
-    g.fillStyle = S; g.beginPath(); g.roundRect(220, -78, 290, 58, 29); g.fill();
-    g.strokeStyle = S3; g.lineWidth = 3; [[372, -70, 372, -30], [446, -70, 446, -32]].forEach(([x1, y1, x2, y2]) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); });
-    g.fillStyle = '#F7D8C2'; g.beginPath(); g.roundRect(470, -76, 34, 20, 9); g.fill();   // nail
+    // middle, ring and little fingers, lightly curled under the index: each in three segments (proximal, middle, tip)
+    // with the joints shaded (as in the user's reference: index straight, the others curled)
+    const seg = (pts, w, col) => { g.lineCap = 'round'; g.strokeStyle = col;
+      for (let i = 0; i < pts.length - 1; i++) { g.lineWidth = w * (1 - i * 0.1); g.beginPath(); g.moveTo(pts[i][0], pts[i][1]); g.lineTo(pts[i + 1][0], pts[i + 1][1]); g.stroke(); }
+      for (let i = 1; i < pts.length - 1; i++) { g.fillStyle = 'rgba(150,90,60,.10)'; g.beginPath(); g.arc(pts[i][0], pts[i][1], w * 0.42, 0, 7); g.fill(); }   // knuckle shading
+      const e = pts[pts.length - 1], q = pts[pts.length - 2], a2 = Math.atan2(e[1] - q[1], e[0] - q[0]);
+      g.save(); g.translate(e[0], e[1]); g.rotate(a2); g.fillStyle = 'rgba(255,235,220,.7)'; g.beginPath(); g.roundRect(-4, -w * 0.3, 10, w * 0.34, 4); g.fill(); g.restore(); };
+    seg([[190, 46], [256, 62], [270, 94], [250, 108]], 38, S3);    // little
+    seg([[214, 22], [292, 38], [308, 76], [286, 94]], 46, S2);     // ring
+    seg([[232, -4], [322, 10], [340, 52], [316, 74]], 50, '#ECBD99');   // middle
+    // index finger, straight forward: three segments, joints shaded, nail
+    g.lineCap = 'round'; g.strokeStyle = S;
+    [[[222, -49], [372, -49], 58], [[372, -49], [446, -49], 54], [[446, -49], [496, -49], 50]].forEach(([a1, b1, w]) => { g.lineWidth = w; g.beginPath(); g.moveTo(a1[0], a1[1]); g.lineTo(b1[0], b1[1]); g.stroke(); });
+    [372, 446].forEach(x => { g.fillStyle = 'rgba(150,90,60,.18)'; g.beginPath(); g.ellipse(x, -40, 9, 14, 0, 0, 7); g.fill(); g.strokeStyle = S3; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, -70); g.lineTo(x, -58); g.stroke(); });
+    g.fillStyle = '#F7D8C2'; g.beginPath(); g.roundRect(474, -72, 30, 18, 8); g.fill();   // nail
     // the R1 ring on the first segment
     // R1: grey zirconia ceramic shell with a smooth touch surface (evenrealities.com/smart-ring)
     g.fillStyle = '#6F757E'; g.beginPath(); g.roundRect(280, -92, 58, 86, 14); g.fill();
@@ -396,7 +405,7 @@
     const dim = document.createElement('div'); dim.style.cssText = 'position:absolute;inset:0;background:#1a2230;opacity:0;z-index:4;pointer-events:none';
     stage.appendChild(dim);
     const w = document.createElement('div'); w.className = 'hudwrap'; w.style.left = x + 'px'; w.style.top = y + 'px'; w.style.zIndex = 5;
-    w.innerHTML = `<div class="hudlabel"><svg viewBox="0 0 44 20"><g fill="none" stroke="#c7d1de" stroke-width="2.4"><rect x="2" y="4" width="15" height="12" rx="5"/><rect x="27" y="4" width="15" height="12" rx="5"/><path d="M17 9q5-4 10 0"/></g></svg>${label}</div><div class="hud"></div>`;
+    w.innerHTML = `<div class="hudlabel"><svg viewBox="0 0 44 20"><g fill="none" stroke="#c7d1de" stroke-width="2.4"><path d="M3 7h13q1 0 1 2q0 7-7 7q-7 0-7-7q0-2 0-2z"/><path d="M28 7h13q0 0 0 2q0 7-7 7q-7 0-7-7q0-2 1-2z"/><path d="M17 9q5-4 10 0"/></g></svg>${label}</div><div class="hud"></div>`;
     stage.appendChild(w);
     const el = w.querySelector('.hud');
     D._hud = { wrap: w, dim, x, y }; w.style.transform = `scale(${D.HUD_SCALE})`;
