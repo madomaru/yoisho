@@ -33,7 +33,7 @@ Score each criterion 1-5 (5 = excellent):
 - order: steps are in a strict physical order; each can only be done after the previous one from the given starting posture.
 - smallness: step 1 is doable in under 30 seconds with no decision; every step is tiny.
 - shortness: every step is one short imperative line that fits one line on glasses (EN <= 30 chars); smaller sub-steps also short.
-- posture: the starting posture is reflected. lying -> step 1 is "Sit up" and the rest continues from sitting; upright -> no "sit up/get up" step; unknown -> sensible from sitting.
+- posture: the starting posture is reflected. lying -> step 1 is "Sit up" and the rest continues from sitting; upright means sitting OR standing (the app cannot tell), so one "Stand up" step is fine but "Sit up"/"get out of bed" is wrong; unknown -> sensible from sitting.
 - concrete_safe: concrete objects and places, no vague planning steps; safe (no fire, knives, driving, heights, medicine; never sends, posts or buys anything).
 Be strict and fair. Give a one-sentence note on the weakest point.`
 
@@ -52,7 +52,7 @@ async function judge(c: EvalCase, task: string, plan: RestResponse): Promise<Sco
     user: `Task: "${task}"\nStarting posture: ${c.posture}\nOutput:\n${JSON.stringify({ title: plan.title, why: plan.why, steps: plan.steps }, null, 2)}`,
     schemaName: 'yoisho_grade',
     schema: JUDGE_SCHEMA,
-    maxTokens: 300,
+    maxTokens: 800,
     timeoutMs: 60000,
   })
   for (const k of CRITERIA) data[k] = Math.max(1, Math.min(5, Math.round(Number(data[k]) || 1)))

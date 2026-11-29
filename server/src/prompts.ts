@@ -22,7 +22,11 @@ Rules for steps:
 - Step 1 must take under 30 seconds and need no decision (e.g. "Put your phone face down", "Stand up").
 - Every step is ONE short imperative line, one action, concrete objects and places ("Pull out your suitcase", not "Get organized").
 - No planning, thinking, deciding, list-making or "make a plan" steps. Bodies move; minds follow.
-- The last step is the first real touch of the task itself (open the suitcase, turn on the tap, open the document), not finishing it.
+- Spend as few steps as possible on getting the body up and moving (at most 2 steps for standing up and walking), so the last 1-2 steps are real actions on the task itself.
+- The last step is the first real piece of the task (put the first shirt in the suitcase, wash the first plate, type the first sentence), not finishing it and not only opening something. It must need no hidden preparation: if something must be taken out, cut off or switched on first, make that its own step or choose an easier first piece.
+- Never make them search or choose: no "find", "look for", "pick one", "decide", and no "A or B" steps. Name the most likely object and place.
+- Each step must make sense in the real world: things go where they belong (trash in a bag, cups and dishes to the sink, clothes to the hamper). Each object needed must be reached before it is used.
+- Do not assume details you were not told (bed vs couch, which room). Use neutral words ("the floor", "your shoes").
 - Safe only: never fire, stove, knives or blades, driving, ladders or heights, medicine, alcohol, electrical work, or anything risky. Never send, post, pay, buy or order anything; the person only does small physical moves. If the task itself involves sending or buying, stop at opening the app or writing a draft, and never press send or buy.
 - Kind, plain words. No emoji, no numbering, no trailing period.
 - "smaller": for each step, 2 or 3 even finer physical sub-steps that together do that step; the first one under 10 seconds.
@@ -40,10 +44,10 @@ Length (the glasses show one line only): each step and sub-step at most ${L.text
 
 function postureRules(p: Posture, firstFixed?: string): string {
   if (p === 'lying' && firstFixed)
-    return `Body position: the person was lying down and step 1 "${firstFixed}" is already given and shown. They have JUST SAT UP. Your steps continue from sitting up (e.g. feet on the floor, stand up, walk to ...). Do not repeat "${firstFixed}".`
+    return `Body position: the person was lying down and step 1 "${firstFixed}" is already given and shown. They have JUST SAT UP. Your steps continue from sitting up: the next step is simply "Stand up" (ja 「立ち上がる」, nothing else in that line), then go straight to the task. Do not repeat "${firstFixed}".`
   if (p === 'lying') return `Body position: the person is lying down. Step 1 must be sitting up.`
   if (p === 'upright')
-    return `Body position: the person is already sitting or standing. NEVER include "sit up" or "get up out of bed" style steps.`
+    return `Body position: the person is already sitting or standing. We do not know whether they sit or stand. NEVER include "sit up" or "get out of bed". If the task needs walking, one "Stand up" step is fine; do not add separate feet or posture steps.`
   return `Body position: unknown, most likely sitting (on a couch or chair) with a phone. Do not include "sit up".`
 }
 

@@ -147,7 +147,7 @@ export async function generateRest(input: StepsRequest & { resolvedLang?: Lang }
       user: userPromptRest(pi),
       schemaName: 'yoisho_steps',
       schema: REST_SCHEMA,
-      maxTokens: 900,
+      maxTokens: 1600,
       timeoutMs: config.restTimeoutMs,
     })
     const steps = normalizeSteps(data.steps, {
@@ -180,7 +180,8 @@ export async function generateFirst(input: StepsRequest & { resolvedLang?: Lang 
       user: userPromptFirst(promptInput(input, lang)),
       schemaName: 'yoisho_first',
       schema: FIRST_SCHEMA,
-      maxTokens: 200,
+      maxTokens: 350,
+      noReasoning: true,
       timeoutMs: config.firstTimeoutMs,
     })
     const [first] = normalizeSteps([data.first], { count: 1, lang, posture: input.posture })

@@ -28,6 +28,7 @@ export interface ChatOpts {
   maxTokens: number
   timeoutMs: number
   kind: string
+  noReasoning?: boolean
 }
 
 /** Calls chat completions and returns the parsed JSON object. Throws on timeout / HTTP error / bad JSON. */
@@ -45,9 +46,11 @@ export async function chatJson<T = unknown>(o: ChatOpts): Promise<{ data: T; ms:
         { role: 'user', content: o.user },
       ],
       max_tokens: o.maxTokens,
-      temperature: 0.3,
       response_format: { type: 'json_schema', json_schema: { name: o.schemaName, strict: true, schema: o.schema } },
       provider: { require_parameters: true },
+      // Haiku: some providers think by default and spend max_tokens on hidden reasoning (empty content).
+      // Sonnet 5.5 rejects disabling it, so this is opt-in per call.
+      ...(o.noReasoning ? { reasoning: { enabled: false } } : {}),
       usage: { include: true },
     }),
   })
@@ -57,10 +60,15 @@ export async function chatJson<T = unknown>(o: ChatOpts): Promise<{ data: T; ms:
     record(o.kind, o.model, ms, undefined, `HTTP ${res.status}`)
     throw new Error(`OpenRouter ${res.status}: ${body}`)
   }
-  const j = (await res.json()) as { choices?: { message?: { content?: string } }[]; usage?: Usage }
+  const j = (await res.json()) as { choices?: { message?: { content?: string } }[]; usage?: Usage; provider?: string }
   record(o.kind, o.model, ms, j.usage)
   const content = j.choices?.[0]?.message?.content ?? ''
-  return { data: parseJsonLoose(content) as T, ms, usage: j.usage }
+  try {
+    return { data: parseJsonLoose(content) as T, ms, usage: j.usage }
+  } catch (e) {
+    console.warn(`[${o.kind}] bad JSON from ${j.provider ?? '?'}: ${content.slice(0, 160).replace(/\s+/g, ' ')}`)
+    throw e
+  }
 }
 
 /** Parses JSON, tolerating ```json fences or leading prose. */
