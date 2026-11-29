@@ -129,7 +129,7 @@
     D.rect(x0 - 12, 108, 3.4, 4, '#FFFFFF', 0.8); D.line(x0 - 8.6, 109.4, x0 - 7.8, 110.6, 0.6, '#FFFFFF');   // mug
   };
   D.cushion = (x, y) => { D.g.save(); D.g.translate(x, y); D.g.rotate(0.18); D.rect(-7, -7, 14, 14, '#E98A43', 4); D.line(-5, 0, 5, 0, 0.5, 'rgba(0,0,0,.12)'); D.g.restore(); };
-  D.pillow = (x, y) => { D.g.fillStyle = '#F3EDE2'; D.g.beginPath(); D.g.ellipse(x, y, 9, 4.2, -0.1, 0, 7); D.g.fill(); D.line(x - 6, y - 1, x + 6, y - 2, 0.5, 'rgba(0,0,0,.08)'); };
+  D.pillow = (x, y) => { D.g.fillStyle = '#F3EDE2'; D.g.strokeStyle = '#C9BBA4'; D.g.lineWidth = 0.5; D.g.beginPath(); D.g.ellipse(x, y, 9, 4.2, -0.1, 0, 7); D.g.fill(); D.g.stroke(); D.line(x - 6, y - 1, x + 6, y - 2, 0.5, 'rgba(0,0,0,.08)'); };
   D.suitcase = function (x, y, open = 0) {   // y = bottom
     if (y >= 146) D.shadow(x + 12, y, 30);
     D.rect(x, y - 27, 24, 27, K.case, 3); D.rect(x, y - 27, 24, 4, 'rgba(255,255,255,.2)', 3);
@@ -398,7 +398,9 @@
   <path d="M560 470 C 640 462 700 462 760 470 M 575 520 C 650 515 710 515 770 522" stroke="${CR}" stroke-width="2.5" fill="none" opacity=".5"/>
   <circle cx="790" cy="486" r="16" fill="${SK2}" opacity=".45"/><circle cx="800" cy="540" r="14" fill="${SK2}" opacity=".35"/>
   <!-- index finger, straight: three segments, crease lines only, nail -->
-  <path d="M780 452 L 1050 470 L 1205 480 L 1340 490 C 1372 492 1372 538 1340 540 L 1205 542 L 1050 548 L 780 540 Z" fill="${SK}" stroke="rgba(150,90,60,.3)" stroke-width="2"/>
+  <path d="M740 454 C 760 446 776 446 790 452 L 1050 470 L 1205 480 L 1340 490 C 1372 492 1372 538 1340 540 L 1205 542 L 1050 548 L 790 542 C 770 546 750 546 740 540 Z" fill="${SK}"/>
+  <path d="M 790 452 L 1050 470 L 1205 480 L 1340 490 C 1372 492 1372 538 1340 540 L 1205 542 L 1050 548 L 800 542" fill="none" stroke="rgba(150,90,60,.3)" stroke-width="2"/>
+  <ellipse cx="792" cy="466" rx="24" ry="14" fill="#F6CCAA" opacity=".7"/>
   <path d="M780 528 L 1050 538 L 1205 536 L 1340 532 C 1360 532 1366 538 1340 540 L 1205 542 L 1050 548 L 780 540 Z" fill="${SK2}" opacity=".6"/>
   <path d="M1050 474 q -6 12 0 24 M 1205 484 q -6 11 0 22" stroke="${CR}" stroke-width="3" fill="none"/>
   <path d="M1300 492 C 1326 492 1344 498 1350 510 L 1300 508 Z" fill="${NL}"/>
@@ -409,7 +411,8 @@
   <path d="M 880 552 Q 897 560 914 552" stroke="#5E646D" stroke-width="3" fill="none"/>
   <!-- the thumb (only its tip moves) -->
   <g id="cuThumb">
-    <path id="cuThumbPath" fill="#F5CBA8" stroke="rgba(150,90,60,.45)" stroke-width="2.5" d=""/>
+    <path id="cuThumbPath" fill="#F5CBA8" d=""/>
+    <path id="cuThumbLine" fill="none" stroke="rgba(150,90,60,.45)" stroke-width="2.5" d=""/>
     <path id="cuThumbNail" fill="${NL}" d=""/>
     <path id="cuThumbCrease" stroke="${CR}" stroke-width="3" fill="none" d=""/>
   </g>
@@ -428,20 +431,24 @@
     C.w.style.display = e ? 'block' : 'none'; C.l.style.display = e ? 'block' : 'none';
     if (!e) return false;
     let d = 0, slide = 0;
-    if (e.kind === 'tap') { const k = (t - (e.at - 0.15)) / 0.4; d = k < 0 ? 0 : k < 0.4 ? D.ease(k / 0.4) : 1 - D.ease((k - 0.4) / 0.6); }
+    if (e.kind === 'tap') { const k = (t - (e.at - 0.15)) / 0.5; d = k < 0 ? 0 : k < 0.3 ? D.ease(k / 0.3) : k < 0.56 ? 1 : 1 - D.ease((k - 0.56) / 0.44); }   // press, hold ~4 frames flattened, release
     if (e.kind === 'hold') d = D.ease((t - (e.at - 0.2)) / 0.2) * (1 - D.ease((t - (e.at + (e.dur || 0.8))) / 0.2));
     if (e.kind === 'swipe') { d = 0.6; slide = D.ease((t - (e.at - 0.15)) / 0.45); }
     // thumb: from the side of the hand (by the wrist) arching over the index, its pad landing on the ring's front face.
     // A tap moves the tip 5 px down and back up; a hold keeps it pressed; a swipe slides it along the ring.
-    const T0 = { x: 908 + 40 * slide, y: 468 + 5 * d }, B0 = { x: 560, y: 505 }, Q0 = { x: 720, y: 395 };
+    // at rest the pad just touches the ring's top edge; the thumb starts well inside the hand (no wedge at its base)
+    const T0 = { x: 896 + 40 * slide, y: 431 + 6 * d }, B0 = { x: 600, y: 520 }, Q0 = { x: 735, y: 392 };
     const at = (u) => ({ x: (1 - u) * (1 - u) * B0.x + 2 * u * (1 - u) * Q0.x + u * u * T0.x, y: (1 - u) * (1 - u) * B0.y + 2 * u * (1 - u) * Q0.y + u * u * T0.y });
-    const L = [], R2 = [];
+    const L = [], R2 = [];   // the two sides of the thumb (the pad spreads a little when pressed)
     for (let i = 0; i <= 16; i++) { const u = i / 16, a1 = at(Math.max(0, u - 0.01)), a2 = at(Math.min(1, u + 0.01)), dx = a2.x - a1.x, dy = a2.y - a1.y, l = Math.hypot(dx, dy) || 1;
-      const w = (64 - 18 * u) / 2 * (u > 0.85 ? 1 - 0.06 * d : 1), m = at(u); L.push([m.x - dy / l * w, m.y + dx / l * w]); R2.push([m.x + dy / l * w, m.y - dx / l * w]); }
-    const tipA = Math.atan2(T0.y - at(0.9).y, T0.x - at(0.9).x), rr = 23 * (1 - 0.06 * d);
+      const w = (64 - 18 * u) / 2 * (u > 0.82 ? 1 + 0.08 * d : 1), m = at(u); L.push([m.x - dy / l * w, m.y + dx / l * w]); R2.push([m.x + dy / l * w, m.y - dx / l * w]); }
+    const tipA = Math.atan2(T0.y - at(0.9).y, T0.x - at(0.9).x), rr = 23 * (1 + 0.08 * d);
     let dd = `M ${L[0][0]} ${L[0][1]} ` + L.map(q => `L ${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ');
     dd += ` A ${rr} ${rr} 0 0 0 ${R2[16][0].toFixed(1)} ${R2[16][1].toFixed(1)} ` + R2.slice().reverse().map(q => `L ${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ') + ' Z';
     C.path.setAttribute('d', dd);
+    // outline only from a third of the way along (no hard edge where the thumb joins the hand)
+    C.line = C.line || C.w.querySelector('#cuThumbLine');
+    C.line.setAttribute('d', `M ${L[5][0]} ${L[5][1]} ` + L.slice(6).map(q => `L ${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ') + ` A ${rr} ${rr} 0 0 0 ${R2[16][0].toFixed(1)} ${R2[16][1].toFixed(1)} ` + R2.slice(5).reverse().map(q => `L ${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' '));
     const nx = T0.x - Math.cos(tipA) * 14, ny = T0.y - Math.sin(tipA) * 14;
     C.nail.setAttribute('d', `M ${nx - 14} ${ny - 16} q 18 -8 30 2 q -4 12 -24 12 z`);   // nail on the top of the tip
     const k = at(0.58); C.crease.setAttribute('d', `M ${k.x - 10} ${k.y - 24} q 8 22 2 46`);
