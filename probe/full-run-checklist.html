@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>実機通し確認</title>
+<style>
+:root { --bg:#fafaf7; --card:#fff; --ink:#1d1d1b; --sub:#666; --line:#e2e0da; --acc:#2f7d4f; --ng:#b3412e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#1b1b1a; --card:#252523; --ink:#ecebe6; --sub:#a5a39c; --line:#3a3936; --acc:#6cc28e; --ng:#e07a66; } }
+:root[data-theme="dark"] { --bg:#1b1b1a; --card:#252523; --ink:#ecebe6; --sub:#a5a39c; --line:#3a3936; --acc:#6cc28e; --ng:#e07a66; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 -apple-system, system-ui, "Hiragino Sans", sans-serif; }
+main { max-width:680px; margin:0 auto; padding:20px 16px 60px; }
+h1 { font-size:22px; margin:0 0 4px; }
+.lead { color:var(--sub); margin:0 0 20px; }
+h2 { font-size:15px; color:var(--sub); margin:28px 0 8px; font-weight:600; }
+ol { list-style:none; padding:0; margin:0; display:grid; gap:10px; counter-reset:s; }
+li { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; counter-increment:s; }
+li .do::before { content:counter(s) ". "; font-weight:700; }
+.do { font-weight:600; }
+.see { color:var(--sub); font-size:14px; margin-top:4px; }
+.see b { color:var(--ink); font-weight:600; }
+.res { display:flex; gap:8px; margin-top:8px; }
+.res button { flex:0 0 auto; border:1px solid var(--line); background:transparent; color:var(--ink); border-radius:6px; padding:4px 14px; font:inherit; font-size:14px; }
+.res button[aria-pressed="true"].ok { background:var(--acc); color:#fff; border-color:var(--acc); }
+.res button[aria-pressed="true"].ng { background:var(--ng); color:#fff; border-color:var(--ng); }
+code { font:13px ui-monospace, Menlo, monospace; background:var(--line); padding:1px 5px; border-radius:4px; word-break:break-all; }
+.note { background:var(--card); border-left:3px solid var(--acc); padding:10px 14px; border-radius:0 8px 8px 0; font-size:14px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Yoisho 実機通し確認（約15分）</h1>
+<p class="lead">上から順にやって、各行の OK / NG を押すだけ。NG や気づいたことは、そのままチャットに一言ください。</p>
+
+<h2>はじめる前（Mac 側は担当 B が用意済み）</h2>
+<div class="note">サーバーとアプリは main の最新で動いています（AI は本番モード）。始める時に Mac に QR を出します。iPhone と Mac は同じ Wi-Fi に。</div>
+
+<h2>確認の流れ</h2>
+<ol>
+<li><div class="do">Even アプリ → 下のタブ左から4番目（四角4つ）→ 右上の QR → Mac の QR を読む</div>
+<div class="see">グラスに <b>YOISHO</b> と <b>長押し: 話す　2回押し: 終わる</b></div><div class="res" data-k="1"></div></li>
+
+<li><div class="do">ソファか床にあお向けに寝転び、5秒そのまま</div>
+<div class="see">見た目は変わりません（体勢を測っています）</div><div class="res" data-k="2"></div></li>
+
+<li><div class="do">リングを長押しして離す → 「明日の旅行の荷造り」と話す</div>
+<div class="see"><b>聞いています...</b> のあと、話した言葉が1秒ごとに出てくる</div><div class="res" data-k="3"></div></li>
+
+<li><div class="do">タップで送る</div>
+<div class="see"><b>最初の小さな一歩を考え中...</b> → 1歩目が <b>Sit up</b>、続けて 3・2・1・<b>SIT UP!</b></div><div class="res" data-k="4"></div></li>
+
+<li><div class="do">起き上がって座り、2秒そのまま（タップしない）</div>
+<div class="see">自動で <b>NICE YOISHO!</b> → 2歩目が出る。寝たままのタップは無視されるのが正しい動き</div><div class="res" data-k="5"></div></li>
+
+<li><div class="do">2歩目でタップ</div>
+<div class="see"><b>できた！</b> と星のキラキラ（約1.2秒）→ 3歩目</div><div class="res" data-k="6"></div></li>
+
+<li><div class="do">下スワイプ</div>
+<div class="see"><b>↓ 小さく (1 / n)</b> と、今の歩がもっと小さい内容に変わる</div><div class="res" data-k="7"></div></li>
+
+<li><div class="do">上スワイプ</div>
+<div class="see"><b>↑ 取り消しました。この歩に戻ります。</b> と、1つ前の歩に戻る</div><div class="res" data-k="8"></div></li>
+
+<li><div class="do">背面：iPhone のホームに戻り、別のアプリを30秒ほど使う → その間にリングでタップ1回</div>
+<div class="see">グラス上で歩が1つ進む（Even アプリを開かなくても動く）</div><div class="res" data-k="9"></div></li>
+
+<li><div class="do">Even アプリに戻る</div>
+<div class="see">グラスの表示が崩れず、今の歩のまま</div><div class="res" data-k="10"></div></li>
+
+<li><div class="do">最後の歩までタップで進める</div>
+<div class="see"><b>のってきた！</b> → <b>あとは自分でいけそう？</b></div><div class="res" data-k="11"></div></li>
+
+<li><div class="do">2回押し</div>
+<div class="see"><b>今日はここまで。</b> → 終了の確認が出る</div><div class="res" data-k="12"></div></li>
+</ol>
+
+<h2>うまくいかない時</h2>
+<div class="note">
+・3・2・1 のあと起きないと <b>まだでも大丈夫。</b> が出ます。タップでもう一度数えます。<br>
+・QR を読んでも開かない時：Mac で <code>curl localhost:5173/api/health</code> が返るか担当 B が確認します。<br>
+・止まっていた時の起動：<code>cd server &amp;&amp; npm run dev</code> と <code>cd app &amp;&amp; npm run dev</code>、QR は <code>cd app &amp;&amp; npx evenhub qr --url http://192.168.0.154:5173 -e -s 8</code>
+</div>
+</main>
+<script>
+const KEY = 'yoisho-full-run';
+let st = {};
+try { st = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
+document.querySelectorAll('.res').forEach(el => {
+  const k = el.dataset.k;
+  for (const [v, cls] of [['OK', 'ok'], ['NG', 'ng']]) {
+    const b = document.createElement('button');
+    b.textContent = v; b.className = cls;
+    b.setAttribute('aria-pressed', st[k] === v ? 'true' : 'false');
+    b.onclick = () => {
+      st[k] = st[k] === v ? undefined : v;
+      el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', st[k] === x.textContent ? 'true' : 'false'));
+      try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {}
+    };
+    el.appendChild(b);
+  }
+});
+</script>
+</body>
+</html>
