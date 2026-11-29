@@ -157,6 +157,12 @@ def build_segment(seg, D, tl):
         f1, r1 = live_input(seg["live"], W, H, h1, tl, args, "a")
         f2, _ = live_input(seg["live2"], W, H, D - h1, tl, args, "b")
         filt += [f1 + "", f2, f"[a]trim=duration={h1}[a2]", f"[b]trim=duration={D - h1}[b2]", "[a2][b2]concat=n=2:v=1:a=0[v]"]
+    elif lay == "split" and "anim_fallback" in seg and not (FOOT / seg["live"]["file"]).exists():
+        # no footage yet: a full-frame animation of the same moment (it shows the glasses view itself)
+        af = seg["anim_fallback"]
+        args += ["-framerate", str(fps), "-start_number", str(int(round(af.get("from", 0) * fps))),
+                 "-i", str(B / "render" / af["src"] / "%04d.png")]
+        filt.append(f"[0:v]scale={W}:{H},setsar=1,tpad=stop_mode=clone:stop_duration={D},trim=duration={D}[v]")
     elif lay == "split":
         f, real = live_input(seg["live"], LIVE_W, H, D, tl, args, "l")
         filt.append(f)

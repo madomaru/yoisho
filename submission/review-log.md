@@ -54,3 +54,8 @@ Tried Kokoro af_heart, af_bella, am_michael and bf_emma on the same lines and ra
 ## Change (17:58): the person's lines get their own voice
 
 Requested by the user (through the main session). The lines said on camera ("Pack for tomorrow's trip." and "Yoisho!") are now made by Kokoro with a second voice, `speech_voice` = **am_michael** (US male), clearly different from the narrator bf_emma. The camera's own sound is no longer used anywhere. Tried am_michael, am_puck and am_fenrir with Whisper. am_puck's "Pack" was heard as "Back". For "Yoisho!" the TTS is fed "Yo, ee, show!", the spelling Whisper heard closest to "Yoisho"; the subtitle keeps "Yoisho!". SHOOTING.md now says to whisper or only mouth the lines, but to say step 2 clearly enough for the glasses' microphone.
+
+## Update (18:05): A's fixes, and an animation stand-in for S3
+
+- A pushed e63df43, which fixes the code-review items. A fresh clone gives app 86/86 (tsc included) and server 18/18. The server now listens only on 127.0.0.1. README updated: the sit-up hold is now 2 s (it was 2.5 s), the IMU thresholds are tuned on real G2 logs, and taps and the IMU keep working with another app open (B checked this for 70 s). Latency stays hidden: A's 1.30 s (upright) / 1.16 s (lying) medians are server-side only, and requirements §12 measures from when you stop talking.
+- Prototype for the user to check: `assets/anim-s3.html`, a dot-matrix animation in G2 green (lying with the phone, then the "Sit up" and 3-2-1 glasses view, then "Yoisho!" and rising with easing, a 2 s hold, then NICE YOISHO! and the twinkle). It replaces scenes 06 and 07 while `S3-main.mov` is missing (`anim_fallback` in timeline.json) and is labelled "Animation" on screen so it can't pass for footage.

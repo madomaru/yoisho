@@ -160,7 +160,11 @@
           "at": 0.3,
           "text": "It knows I'm lying down, and packing means getting up. So step one is simple. Sit up."
         }
-      ]
+      ],
+      "anim_fallback": {
+        "src": "s3",
+        "from": 0.0
+      }
     },
     {
       "id": "07-nice-yoisho",
@@ -198,7 +202,11 @@
           "at": 2.0,
           "text": "Say yoisho as you get up. The motion sensor feels me sit up, and the step completes by itself. No tap."
         }
-      ]
+      ],
+      "anim_fallback": {
+        "src": "s3",
+        "from": 6.6
+      }
     },
     {
       "id": "08-steps",
@@ -381,5 +389,6 @@
     "M3-main.mov": 0.0,
     "M4-background.mov": 0.0
   },
-  "_sync": "Seconds to add to each glasses-recording 'in' so it lines up with the camera (use the clap at the start of the take)."
+  "_sync": "Seconds to add to each glasses-recording 'in' so it lines up with the camera (use the clap at the start of the take).",
+  "_anim_fallback": "A scene with 'anim_fallback' shows that animation (assets/anim-<src>.html, starting at 'from' seconds) instead of placeholders while its live footage is missing. The animation's own timings assume scene 06 is 6.6 s long."
 }

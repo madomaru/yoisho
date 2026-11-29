@@ -17,7 +17,7 @@ The reminder goes off: "Pack for tomorrow's trip". You swipe it away and keep sc
 - **One sentence in, one step at a time out.** Each step fits on one line of the 576 × 288 display, like "Walk to the closet" or "Pull out the suitcase".
 - **Works with your hands full.** A tap on the R1 ring finishes a step, even while you're carrying something. The temple works too.
 - **The sit-up counts by itself.** The glasses' IMU notices you going from lying down to sitting up and completes step one. You'll see "NICE YOISHO!".
-- **It stays on your face, not your phone.** Your phone is where the scrolling happens. Yoisho keeps the next step in front of your eyes.
+- **It stays on your face, not your phone.** Your phone is where the scrolling happens. Yoisho keeps the next step in front of your eyes, and taps and the motion sensor keep working while another app is open (checked for 70 s on a real G2).
 
 **What Even AI can't do on its own:** Even AI answers questions. Yoisho gets you off the couch: it notices you sitting up and keeps the next step in front of you until you're moving.
 
@@ -53,9 +53,9 @@ The SDK reports raw `x, y, z` IMU samples, without documented units or axes. `ap
 
 - it normalizes each sample to a direction and low-pass filters it,
 - it measures the tilt angle from an "upright" reference axis, with a gap between the "lying" and "upright" thresholds so wobbling doesn't make it flip back and forth,
-- it fires `satUp` once, after you've been lying down and then stayed upright for **2.5 s**. One sit-up gives exactly one event.
+- it fires `satUp` once, after you've been lying down and then stayed upright for **2 s**. One sit-up gives exactly one event.
 
-While you're lying down, taps are ignored, so brushing the ring while you scroll on your phone doesn't complete a step. The one exception is the "Not yet? That's OK." screen, where a tap restarts the countdown. The detector is tested by replaying simulated sensor logs (`app/src/imu/replay.ts`). The tests cover sit-ups at 5, 10 and 20 Hz, brief sit-ups that shouldn't count, 10 minutes lying down and scrolling on a phone with no false alarms, and noisy or dropped samples. Logs recorded on real glasses go in `app/src/imu/fixtures/real/` and are replayed by the same tests.
+While you're lying down, taps are ignored, so brushing the ring while you scroll on your phone doesn't complete a step. The one exception is the "Not yet? That's OK." screen, where a tap restarts the countdown. The detector is tested by replaying simulated sensor logs (`app/src/imu/replay.ts`). The tests cover sit-ups at 5, 10 and 20 Hz, brief sit-ups that shouldn't count, 10 minutes lying down and scrolling on a phone with no false alarms, and noisy or dropped samples. The thresholds were then tuned on logs recorded on a real G2 (`app/src/imu/fixtures/real/`), which the same tests replay: every marked sit-up in them is caught, with no false alarms.
 
 <!-- NUMBERS: add only if they meet the targets (requirements §12):
 - First step on screen after you stop talking: median [X.X] s over 10 runs (target ≤ 1.5 s)

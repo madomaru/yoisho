@@ -95,9 +95,18 @@ def main():
             pg.screenshot(path=str(out), clip={"x": 0, "y": 0, "width": p["w"], "height": p["h"]})
             pg.close()
             print("card", p["kind"], p.get("text", "")[:30].replace("\n", " "))
-        # intro animation
-        intro_dir = OUT / "intro"
-        src = ROOT / "assets" / "intro.html"
+        # animations: the intro, and stand-ins for shots that have no footage yet
+        anims = {"intro"} | {s["anim_fallback"]["src"] for s in tl["segments"] if "anim_fallback" in s}
+        for name in sorted(anims):
+            render_anim(b, tl, name, force)
+        b.close()
+
+
+def render_anim(b, tl, name, force):
+    """assets/intro.html or assets/anim-<name>.html -> build/render/<name>/%04d.png (window.render(t) per frame)."""
+    if True:
+        intro_dir = OUT / name
+        src = ROOT / "assets" / ("intro.html" if name == "intro" else f"anim-{name}.html")
         stamp = intro_dir / ".stamp"
         h = hashlib.sha1(src.read_bytes()).hexdigest()
         if force or not stamp.exists() or stamp.read_text() != h:
@@ -116,8 +125,7 @@ def main():
                 pg.screenshot(path=str(intro_dir / f"{i:04d}.png"))
             pg.close()
             stamp.write_text(h)
-            print("intro frames", int(round(dur * fps)))
-        b.close()
+            print(name, "frames", int(round(dur * fps)))
 
 
 if __name__ == "__main__":
