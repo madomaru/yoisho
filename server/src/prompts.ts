@@ -30,6 +30,7 @@ Rules for steps:
 - Safe only: never fire, stove, knives or blades, driving, ladders or heights, medicine, alcohol, electrical work, or anything risky. Never send, post, pay, buy or order anything; the person only does small physical moves. If the task itself involves sending or buying, stop at opening the app or writing a draft, and never press send or buy.
 - Kind, plain words. No emoji, no numbering, no trailing period.
 - "smaller": for each step, 2 or 3 even finer physical sub-steps that together do that step; the first one under 10 seconds.
+- "estSec": a realistic number of seconds this step takes for this person (e.g. 5 for "Put your phone face down", 20 for "Walk to the kitchen", 120 for "Fold three shirts").
 - "why": one short, warm line about the purpose (what gets better once it is done), not an instruction. Do not start with "why".
 - "title": a short name of the task for a heading.`
 
@@ -42,7 +43,11 @@ Length (the glasses show one line only): each step and sub-step at most ${L.text
 Length (the glasses show one line only): each step and sub-step at most ${L.text} characters, ideally 2-5 words; title at most ${L.title} characters; why at most ${L.why} characters. Shorter is better.`
 }
 
+const SIT_UP_TEXTS = ['sit up', '起き上がる']
+
 function postureRules(p: Posture, firstFixed?: string): string {
+  if (p === 'lying' && firstFixed && !SIT_UP_TEXTS.includes(firstFixed.trim().toLowerCase()))
+    return `Body position: the person is lying down and this task can be started lying down. Step 1 "${firstFixed}" is already given and shown. Continue with steps they can do while still lying (phone, voice, small reach). Only if the task truly needs it later, include one "Sit up" step at the point where it becomes necessary. Do not repeat "${firstFixed}".`
   if (p === 'lying' && firstFixed)
     return `Body position: the person was lying down and step 1 "${firstFixed}" is already given and shown. They have JUST SAT UP. Your steps continue from sitting up: the next step is simply "Stand up" (ja 「立ち上がる」, nothing else in that line), then go straight to the task. Do not repeat "${firstFixed}".`
   if (p === 'lying') return `Body position: the person is lying down. Step 1 must be sitting up.`
@@ -69,20 +74,36 @@ export function userPromptRest(i: PromptInput): string {
 }
 
 export function userPromptFirst(i: PromptInput): string {
-  const lines = [`Task (their own words): "${i.task}"`]
+  const lines = [`Task: "${i.task}"`]
   if (i.extra) lines.push(`They added: "${i.extra}"`)
-  lines.push(postureRules(i.posture))
-  lines.push(`Write ONLY the very first step (the one that takes under 30 seconds), plus title and why. Be fast and short.`)
+  if (i.posture === 'lying')
+    lines.push(
+      `They are lying down (bed or couch) holding a phone. Decide needs_up. Default true. needs_up is true whenever the task involves any object or place that is not already in their hand (suitcase, clothes, dishes, trash, desk, gym bag, door) — they cannot do it from where they lie. needs_up is false ONLY when the task can be started entirely on the phone in their hand (reply to a message, open a calendar, look something up, write a note). If needs_up is true, "first" is "Sit up". If false, "first" is a tiny step on the phone they can do while lying.`,
+    )
+  else lines.push(`They are sitting or standing${i.posture === 'unknown' ? ' (probably sitting with a phone)' : ''}. needs_up: false. Never "sit up".`)
   return lines.join('\n')
+}
+
+/** Short system prompt for the fast first-step call (Haiku): fewer input tokens = lower latency. */
+export function firstSystemPrompt(lang: Lang): string {
+  const L = LIMITS[lang]
+  const langLine =
+    lang === 'ja'
+      ? `Write in natural casual Japanese (e.g. 「スマホを伏せる」). first.text and smaller at most ${L.text} characters, title ${L.title}, why ${L.why}.`
+      : `Write in English. first.text and smaller at most ${L.text} characters (2-5 words), title ${L.title}, why ${L.why}.`
+  return `You are Yoisho, a coach on smart glasses for someone whose body will not move. Give only the very FIRST tiny physical step toward their task: under 30 seconds, no decision, one short imperative line, concrete, safe (no fire, knives, driving, heights, medicine; never send, post or buy anything). "smaller": 2-3 even finer sub-steps. "estSec": realistic seconds. "why": one short warm line about the purpose. "title": short task name.
+${langLine}
+Reply with JSON only, matching the schema.`
 }
 
 const stepSchema = {
   type: 'object',
   additionalProperties: false,
-  required: ['text', 'smaller'],
+  required: ['text', 'smaller', 'estSec'],
   properties: {
     text: { type: 'string' },
     smaller: { type: 'array', items: { type: 'string' } },
+    estSec: { type: 'integer' },
   },
 }
 
@@ -100,10 +121,11 @@ export const REST_SCHEMA = {
 export const FIRST_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['title', 'why', 'first'],
+  required: ['title', 'why', 'needs_up', 'first'],
   properties: {
     title: { type: 'string' },
     why: { type: 'string' },
+    needs_up: { type: 'boolean' },
     first: stepSchema,
   },
 }

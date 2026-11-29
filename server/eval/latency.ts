@@ -35,5 +35,13 @@ for (let i = 0; i < runs; i++) {
   console.log(`run ${i + 1}: first=${tFirst}ms (${f.source}) full=${tFull}ms (${r.source})  "${f.first.text}"`)
 }
 console.log(`\nmedian time to first step: ${median(first)}ms   median full plan: ${median(full)}ms   (n=${runs})`)
-console.log(`lying posture: first step is shown instantly (fixed "Sit up"), 0ms of AI wait.`)
+// Lying (F-10): Haiku decides needs_up; the first step waits for it.
+const lying: number[] = []
+for (const task of ['I need to pack for my business trip tomorrow', 'I have to reply to my boss', 'I should wash the dishes', 'Open my calendar for tomorrow', 'Go to the gym']) {
+  const t0 = Date.now()
+  const f = await generateFirst({ task, posture: 'lying', lang: 'en', part: 'first' })
+  lying.push(Date.now() - t0)
+  console.log(`lying: ${Date.now() - t0}ms needsUp=${f.needsUp} (${f.source}) "${f.first.text}"  <- ${task}`)
+}
+console.log(`median time to first step (lying): ${median(lying)}ms (n=${lying.length})`)
 console.log(`spent=$${spent().toFixed(4)}`)

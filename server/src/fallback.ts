@@ -4,7 +4,14 @@ import type { Lang, Posture, Step, StepPlan } from './types.ts'
 
 export const SIT_UP: Record<Lang, string> = { en: 'Sit up', ja: '起き上がる' }
 
-const s = (text: string, ...smaller: string[]): Step => ({ text, smaller })
+/** Rough default duration for canned steps (F-14). */
+export function estFor(text: string): number {
+  if (/2 ?min|2分/.test(text)) return 120
+  if (/^(sit up|起き上がる)$/i.test(text.trim())) return 10
+  return 30
+}
+
+const s = (text: string, ...smaller: string[]): Step => ({ text, smaller, estSec: estFor(text) })
 
 const FIXED: Record<Lang, Record<'lying' | 'upright', Step[]>> = {
   en: {
@@ -43,7 +50,7 @@ const FIXED: Record<Lang, Record<'lying' | 'upright', Step[]>> = {
 
 export function fixedSteps(posture: Posture, lang: Lang): Step[] {
   const p = posture === 'lying' ? 'lying' : 'upright'
-  return FIXED[lang][p].map((x) => ({ text: x.text, smaller: [...x.smaller] }))
+  return FIXED[lang][p].map((x) => ({ text: x.text, smaller: [...x.smaller], estSec: x.estSec }))
 }
 
 export function fallbackTitle(task: string, lang: Lang): string {

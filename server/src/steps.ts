@@ -1,10 +1,10 @@
 // /api/steps logic: Haiku for the first step, Sonnet for all steps + finer versions, with validation and fallback.
 import { BudgetExceeded } from './budget.ts'
 import { config } from './env.ts'
-import { fallbackPlan, fixedSteps, mockPlan, SIT_UP } from './fallback.ts'
+import { estFor, fallbackPlan, fixedSteps, mockPlan, SIT_UP } from './fallback.ts'
 import { clip, detectLang, LIMITS } from './limits.ts'
 import { chatJson, MODELS } from './openrouter.ts'
-import { FIRST_SCHEMA, REST_SCHEMA, systemPrompt, userPromptFirst, userPromptRest, type PromptInput } from './prompts.ts'
+import { FIRST_SCHEMA, REST_SCHEMA, firstSystemPrompt, systemPrompt, userPromptFirst, userPromptRest, type PromptInput } from './prompts.ts'
 import type { FirstResponse, Lang, Posture, RestResponse, Step, StepsRequest } from './types.ts'
 
 const POSTURES: Posture[] = ['lying', 'upright', 'unknown']
@@ -52,7 +52,8 @@ function cleanStep(x: unknown, lang: Lang): Step | null {
     .map((v) => clip(v, LIMITS[lang].text, lang))
     .filter(Boolean)
     .slice(0, 3)
-  return { text, smaller: smaller.length >= 2 ? smaller : [] }
+  const n = typeof o.estSec === 'number' && Number.isFinite(o.estSec) ? Math.round(o.estSec) : estFor(text)
+  return { text, smaller: smaller.length >= 2 ? smaller : [], estSec: Math.min(1800, Math.max(5, n)) }
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
@@ -76,7 +77,7 @@ export function normalizeSteps(
   const seen = new Set<string>()
   steps = steps.filter((s) => (seen.has(norm(s.text)) ? false : (seen.add(norm(s.text)), true)))
 
-  const head: Step[] = o.firstFixed ? [{ text: clip(o.firstFixed, LIMITS[o.lang].text, o.lang), smaller: [] }] : []
+  const head: Step[] = o.firstFixed ? [{ text: clip(o.firstFixed, LIMITS[o.lang].text, o.lang), smaller: [], estSec: estFor(o.firstFixed) }] : []
   const need = o.count - head.length
   steps = steps.slice(0, Math.max(0, need))
   if (steps.length < need) {
@@ -111,12 +112,12 @@ function promptInput(req: StepsRequest, lang: Lang, ff?: string): PromptInput {
 
 const ONE_MORE: Record<Lang, Step[]> = {
   en: [
-    { text: 'Do 2 more minutes of it', smaller: ['Pick the next easy bit', 'Do it for 2 minutes'] },
-    { text: 'Do one more small piece', smaller: ['Pick the next easy bit', 'Finish just that one'] },
+    { text: 'Do 2 more minutes of it', smaller: ['Pick the next easy bit', 'Do it for 2 minutes'], estSec: 120 },
+    { text: 'Do one more small piece', smaller: ['Pick the next easy bit', 'Finish just that one'], estSec: 120 },
   ],
   ja: [
-    { text: 'あと2分だけ続ける', smaller: ['次の簡単な所を選ぶ', '2分だけやる'] },
-    { text: 'もう1つだけやる', smaller: ['次の簡単な所を選ぶ', 'それだけ終える'] },
+    { text: 'あと2分だけ続ける', smaller: ['次の簡単な所を選ぶ', '2分だけやる'], estSec: 120 },
+    { text: 'もう1つだけやる', smaller: ['次の簡単な所を選ぶ', 'それだけ終える'], estSec: 120 },
   ],
 }
 
@@ -134,7 +135,7 @@ function cannedRest(req: StepsRequest, lang: Lang, source: 'mock' | 'fallback'):
       steps = [more ?? ONE_MORE[lang][0]]
     }
   } else if (ff) {
-    steps = [{ text: ff, smaller: [] }, ...steps.slice(1)]
+    steps = [{ text: ff, smaller: [], estSec: estFor(ff) }, ...steps.slice(1)]
   }
   return { ...plan, steps: steps.slice(0, stepCount(req)), ms: 0 }
 }
@@ -184,23 +185,30 @@ export async function generateFirst(input: StepsRequest & { resolvedLang?: Lang 
   const lang = input.resolvedLang ?? (input.lang === 'auto' ? detectLang(input.task) : input.lang)
   const canned = (source: 'mock' | 'fallback'): FirstResponse => {
     const p = source === 'mock' ? mockPlan(input.task, input.posture, lang) : fallbackPlan(input.task, input.posture, lang)
-    return { title: p.title, why: p.why, lang, first: p.steps[0], source, ms: Date.now() - t0 }
+    const lying = input.posture === 'lying'
+    const first = lying ? { text: SIT_UP[lang], smaller: [], estSec: estFor(SIT_UP[lang]) } : p.steps[0]
+    return { title: p.title, why: p.why, lang, first, needsUp: lying, source, ms: Date.now() - t0 }
   }
   if (!config.apiKey) return canned('mock')
   try {
     const { data } = await chatJson<Record<string, unknown>>({
       kind: 'first',
       model: MODELS.first,
-      system: systemPrompt(lang),
+      system: firstSystemPrompt(lang),
       user: userPromptFirst(promptInput(input, lang)),
       schemaName: 'yoisho_first',
       schema: FIRST_SCHEMA,
       maxTokens: 350,
       noReasoning: true,
+      fast: true,
       timeoutMs: config.firstTimeoutMs,
     })
-    const [first] = normalizeSteps([data.first], { count: 1, lang, posture: input.posture })
-    return { ...cleanMeta(data, input, lang), lang, first, source: 'ai', ms: Date.now() - t0 }
+    // F-10: only when lying does the model decide whether getting up is needed.
+    const needsUp = input.posture === 'lying' && data.needs_up !== false
+    const first: Step = needsUp
+      ? { text: SIT_UP[lang], smaller: [], estSec: estFor(SIT_UP[lang]) }
+      : normalizeSteps([data.first], { count: 1, lang, posture: input.posture === 'lying' ? 'lying' : input.posture })[0]
+    return { ...cleanMeta(data, input, lang), lang, first, needsUp, source: 'ai', ms: Date.now() - t0 }
   } catch (e) {
     console.warn(`[first] fallback: ${(e as Error).name} ${(e as Error).message}`)
     return canned('fallback')

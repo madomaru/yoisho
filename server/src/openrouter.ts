@@ -29,6 +29,7 @@ export interface ChatOpts {
   timeoutMs: number
   kind: string
   noReasoning?: boolean
+  fast?: boolean
 }
 
 /** Calls chat completions and returns the parsed JSON object. Throws on timeout / HTTP error / bad JSON. */
@@ -47,21 +48,23 @@ export async function chatJson<T = unknown>(o: ChatOpts): Promise<{ data: T; ms:
       ],
       max_tokens: o.maxTokens,
       response_format: { type: 'json_schema', json_schema: { name: o.schemaName, strict: true, schema: o.schema } },
-      provider: { require_parameters: true },
+      // Fast path (first step): let OpenRouter pick the lowest-latency provider (measured: median 1.54 s → 1.37 s).
+      provider: { require_parameters: true, ...(o.fast ? { sort: 'latency' } : {}) },
       // Haiku: some providers think by default and spend max_tokens on hidden reasoning (empty content).
       // Sonnet 5.5 rejects disabling it, so this is opt-in per call.
       ...(o.noReasoning ? { reasoning: { enabled: false } } : {}),
       usage: { include: true },
     }),
   })
-  const ms = Date.now() - t0
   if (!res.ok) {
+    const ms = Date.now() - t0
     const body = (await res.text()).slice(0, 300)
     record(o.kind, o.model, ms, undefined, `HTTP ${res.status}`)
     throw new Error(`OpenRouter ${res.status}: ${body}`)
   }
   const j = (await res.json()) as { choices?: { message?: { content?: string } }[]; usage?: Usage; provider?: string }
-  record(o.kind, o.model, ms, j.usage)
+  const ms = Date.now() - t0 // includes the body: the model streams it, so this is the real wait
+  record(o.kind, o.model, ms, j.usage, j.provider)
   const content = j.choices?.[0]?.message?.content ?? ''
   try {
     return { data: parseJsonLoose(content) as T, ms, usage: j.usage }
