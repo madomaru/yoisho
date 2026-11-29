@@ -72,7 +72,7 @@
   D.frame = (x, y, w, h, v, lw = 1, r = 2) => { g.strokeStyle = ink(v); g.lineWidth = lw; g.beginPath(); g.roundRect(x, y, w, h, r); g.stroke(); };
   D.disc = (x, y, r, v) => { g.fillStyle = ink(v); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
   D.shadow = (x, y, w) => { g.fillStyle = K.shadow; g.beginPath(); g.ellipse(x, y, w / 2, 1.8, 0, 0, 7); g.fill(); };
-  D.ring = (x, y) => { D.disc(x, y, 1.7, K.frame); D.disc(x, y, 1.1, K.ring); };   // the R1 ring on a finger
+  D.ring = (x, y) => { if (!D._ring || Math.hypot(x - D._ring.x, y - D._ring.y) > 3.5) D.violations.push({ t: D.now, rule: 'R1 drawn away from the right index finger' }); };   // the person draws the ring; this only checks a scene's idea of where it is
   D.star = function (x, y, sym, v) {              // effect sparkles in the room (gold)
     g.save(); g.globalAlpha = D.clamp(v); g.fillStyle = g.strokeStyle = K.accent; g.lineWidth = 0.7; g.lineCap = 'round';
     if (sym === '★') { g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 1.5 : 3.6, a = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); } g.closePath(); g.fill(); }
@@ -112,6 +112,23 @@
     D.rect(x + 8, F - 5, 4, 5, K.sofaLeg, 1); D.rect(x + L - 12, F - 5, 4, 5, K.sofaLeg, 1);
     return { x, L, seat, arm, aw };
   };
+  // the living room around D.sofa3(x0): window light from the left, a framed picture, a side table with a lamp and a mug,
+  // a rug under the sofa (flat style; cf. streamlinehq.com "Checking Phone 3")
+  D.livingRoom = function (x0 = 40) {
+    const G = D.g;
+    const lg = G.createLinearGradient(0, 0, 140, 0); lg.addColorStop(0, 'rgba(255,248,228,.55)'); lg.addColorStop(1, 'rgba(255,248,228,0)');
+    G.fillStyle = lg; G.fillRect(-20, -20, 180, 167);                                              // window light
+    D.rect(6, 22, 30, 50, '#FFFFFF', 2); D.rect(9, 25, 24, 44, '#CFE6F5', 1); D.line(21, 25, 21, 69, 1.2, '#FFFFFF'); D.line(9, 47, 33, 47, 1.2, '#FFFFFF');   // window
+    D.rect(4, 20, 6, 54, '#E9D8C4', 1.5); D.rect(32, 20, 6, 54, '#E9D8C4', 1.5);                   // curtains
+    D.rect(x0 + 52, 44, 30, 22, '#8C6A4D', 1.5); D.rect(x0 + 54, 46, 26, 18, '#F3E6D2', 1); D.disc(x0 + 61, 53, 3, '#E98A43'); D.line(x0 + 56, 61, x0 + 78, 58, 1.6, '#5FA86B');   // picture
+    G.fillStyle = '#C9B79F'; G.beginPath(); G.moveTo(x0 - 6, 147); G.lineTo(x0 + 140, 147); G.lineTo(x0 + 150, 156); G.lineTo(x0 - 16, 156); G.closePath(); G.fill();   // rug
+    G.strokeStyle = 'rgba(255,255,255,.35)'; G.lineWidth = 0.6; G.beginPath(); G.moveTo(x0 - 3, 149); G.lineTo(x0 + 142, 149); G.moveTo(x0 - 12, 154); G.lineTo(x0 + 147, 154); G.stroke();
+    // side table with a lamp and a mug, left of the sofa
+    D.rect(x0 - 26, 112, 20, 2.5, '#9C7656', 1); D.line(x0 - 24, 114, x0 - 24, 147, 1.4, '#8C6A4D'); D.line(x0 - 8, 114, x0 - 8, 147, 1.4, '#8C6A4D');
+    D.line(x0 - 20, 112, x0 - 20, 94, 0.9, '#5B6578'); G.fillStyle = '#F2D06B'; G.beginPath(); G.moveTo(x0 - 25, 94); G.lineTo(x0 - 15, 94); G.lineTo(x0 - 17, 86); G.lineTo(x0 - 23, 86); G.closePath(); G.fill();
+    D.rect(x0 - 12, 108, 3.4, 4, '#FFFFFF', 0.8); D.line(x0 - 8.6, 109.4, x0 - 7.8, 110.6, 0.6, '#FFFFFF');   // mug
+  };
+  D.cushion = (x, y) => { D.g.save(); D.g.translate(x, y); D.g.rotate(0.18); D.rect(-7, -7, 14, 14, '#E98A43', 4); D.line(-5, 0, 5, 0, 0.5, 'rgba(0,0,0,.12)'); D.g.restore(); };
   D.pillow = (x, y) => { D.g.fillStyle = '#F3EDE2'; D.g.beginPath(); D.g.ellipse(x, y, 9, 4.2, -0.1, 0, 7); D.g.fill(); D.line(x - 6, y - 1, x + 6, y - 2, 0.5, 'rgba(0,0,0,.08)'); };
   D.suitcase = function (x, y, open = 0) {   // y = bottom
     if (y >= 146) D.shadow(x + 12, y, 30);
@@ -161,7 +178,10 @@
     const shoe = (f, k) => {
       const ang = Math.atan2(f.y - k.y, f.x - k.x) - Math.PI / 2 * fwd;
       g.save(); g.translate(f.x, f.y); g.rotate(ang);
-      if (p.socks) { g.fillStyle = '#E4E8EE'; g.beginPath(); g.roundRect(-2.4 * (fwd < 0 ? 2.4 : 1), -1.7, 8.5, 3.8, [2, 3, 2, 1.5]); g.fill(); g.restore(); return; }   // indoors: socks
+      if (p.socks) {   // indoors: socked feet (charcoal blue), a heel bump at the back and a rounded toe
+        g.fillStyle = '#4A5A78'; g.beginPath(); g.moveTo(-2.2, -1.6); g.lineTo(4.5, -1.6); g.quadraticCurveTo(7.4, -1.4, 7.2, 0.6); g.quadraticCurveTo(7.0, 2.2, 4.5, 2.2);
+        g.lineTo(-1.2, 2.2); g.quadraticCurveTo(-3.4, 2.0, -3.0, 0.0); g.quadraticCurveTo(-2.8, -1.4, -2.2, -1.6); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(-2.2, -1.6, 2.0, 3.8); g.restore(); return; }
       g.fillStyle = K.frame; g.beginPath(); g.roundRect(-2.6 * (fwd < 0 ? 2.6 : 1), -1.6, 10.5, 4.2, [2, 3, 2, 1]); g.fill();
       g.fillStyle = '#ffffff'; g.fillRect(-2.6 * (fwd < 0 ? 2.6 : 1), 1.8, 10.5, 0.9); g.restore();
     };
@@ -201,9 +221,9 @@
       const elbowSide = (ux1 * fy1 - uy1 * fx1) * sg >= -1e-6 || elbow < 3;   // the forearm folds forwards (anterior side of the upper arm)
       if (flex < -50.5 || flex > 180.5 || elbow > 145.5 || !elbowSide) D.violations.push({ t: D.now, side: far ? 'far' : 'near', flex: +flex.toFixed(1), elbow: +elbow.toFixed(1), elbowSide });
       const skin = far ? '#D9A988' : K.skin;
-      const hem = { x: D.lerp(s0.x, el.x, 0.62), y: D.lerp(s0.y, el.y, 0.62) };
+      const hem = { x: D.lerp(s0.x, el.x, 0.45), y: D.lerp(s0.y, el.y, 0.45) };
       limb(hem, el, 5.0, 4.6, skin); limb(el, hh, 4.4, 3.4, skin);
-      limb(s0, hem, 6.6, 6.0, sleeve);                     // short sleeve over the upper arm
+      limb(s0, hem, 7.4, 6.8, 'rgba(0,0,0,.16)'); limb(s0, hem, 6.6, 6.0, sleeve);   // short sleeve over the upper arm, outlined
       g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(hem.x - uy1 * 3, hem.y + ux1 * 3); g.lineTo(hem.x + uy1 * 3, hem.y - ux1 * 3); g.stroke();   // hem
       g.strokeStyle = 'rgba(120,70,50,.35)'; g.beginPath(); g.arc(el.x, el.y, 1.4, Math.atan2(uy1, ux1) + 1.2, Math.atan2(uy1, ux1) + 2.0); g.stroke();   // elbow crease
       const fa = Math.atan2(hh.y - el.y, hh.x - el.x);
@@ -243,18 +263,39 @@
     D.disc(head.x + ux * 4.6 + vx * 1.5, head.y + uy * 4.6 + vy * 1.5, 0.8, K.frame);   // eye
     D.line(head.x + ux * 4.0 + vx * 2.7, head.y + uy * 4.0 + vy * 2.7, head.x + ux * 5.6 + vx * 2.5, head.y + uy * 5.6 + vy * 2.5, 0.5, K.hair);   // brow
     // G2 in profile: a small rounded lens frame just in front of the eye, a thin temple to the ear, hooked down behind it
-    // the near lens seen from the side: a foreshortened dark oval just in front of the eye
-    const lc = { x: head.x + ux * 6.6 + vx * 1.5, y: head.y + uy * 6.6 + vy * 1.5 };
-    g.save(); g.translate(lc.x, lc.y); g.rotate(Math.atan2(uy, ux));
-    g.fillStyle = 'rgba(30,37,48,.82)'; g.strokeStyle = K.frame; g.lineWidth = 0.5;
-    g.beginPath(); g.ellipse(0, 0, 0.9, 2.1, 0, 0, 7); g.fill(); g.stroke();
-    g.fillStyle = 'rgba(60,250,68,.35)'; g.beginPath(); g.ellipse(0.2, -0.5, 0.35, 0.9, 0, 0, 7); g.fill(); g.restore();
-    const tmp0 = { x: lc.x - ux * 0.6 + vx * 1.4, y: lc.y - uy * 0.6 + vy * 1.4 }, earTop = { x: ear.x + vx * 1.2, y: ear.y + vy * 1.2 };
-    g.strokeStyle = K.frame; g.lineWidth = 0.9; g.lineCap = 'round'; g.beginPath(); g.moveTo(tmp0.x, tmp0.y); g.lineTo(earTop.x, earTop.y);
+    // G2 (Panto) in profile: a thin front edge just in front of the eye, flat on top and rounded below, see-through,
+    // and a straight thin arm back to the ear (evenrealities.com/products/g2-a)
+    const lc = { x: head.x + ux * 6.6 + vx * 1.5, y: head.y + uy * 6.6 + vy * 1.5 }, GF = '#7A6A5E';
+    g.save(); g.translate(lc.x, lc.y); g.rotate(Math.atan2(uy, ux));   // local x = forward, local -y = top of the head? (v)
+    const top = (vx * -uy + vy * ux) > 0 ? -1 : 1;                      // which local y side is the top of the head
+    g.strokeStyle = GF; g.lineWidth = 0.45; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-0.5, 2.0 * top); g.lineTo(0.4, 2.0 * top); g.stroke();                          // flat top
+    g.beginPath(); g.moveTo(0.4, 2.0 * top); g.quadraticCurveTo(1.0, -1.6 * top, 0.1, -2.1 * top); g.stroke();   // the front edge, rounded below
+    g.fillStyle = 'rgba(200,230,255,.18)'; g.beginPath(); g.moveTo(-0.5, 2.0 * top); g.lineTo(0.4, 2.0 * top); g.quadraticCurveTo(1.0, -1.6 * top, 0.1, -2.1 * top); g.closePath(); g.fill();
+    g.restore();
+    const tmp0 = { x: lc.x - ux * 0.5 + vx * 2.0, y: lc.y - uy * 0.5 + vy * 2.0 }, earTop = { x: ear.x + vx * 1.2, y: ear.y + vy * 1.2 };
+    g.strokeStyle = GF; g.lineWidth = 0.55; g.lineCap = 'round'; g.beginPath(); g.moveTo(tmp0.x, tmp0.y); g.lineTo(earTop.x, earTop.y);
     g.lineTo(earTop.x - ux * 1.0 - vx * 1.0, earTop.y - uy * 1.0 - vy * 1.0); g.stroke();
     D.disc(sh.x, sh.y, 3.6, K.shirt); D.disc(sh.x - 0.6 * sa, sh.y - 0.6 * ca, 3.0, 'rgba(255,255,255,.08)');   // the near shoulder cap
     if (p.hand2 !== undefined && p.front2) hand2 = arm(p.hand2, K.shirt, false, p.grip2);
     const hand = arm(p.hand, K.shirt, false, p.grip || (p.phone && p.hand));
+    // mouth (talking: p.mouth 0..1 opens it)
+    { const mx = head.x + ux * 5.6 - vx * 3.0, my = head.y + uy * 5.6 - vy * 3.0, o = D.clamp(p.mouth || 0);
+      if (o > 0.05) { g.fillStyle = '#8A4B3C'; g.beginPath(); g.ellipse(mx, my, 0.3 + 0.7 * o, 1.0, Math.atan2(uy, ux), 0, 7); g.fill(); }
+      else D.line(mx - vx * 0.9, my - vy * 0.9, mx + vx * 0.9, my + vy * 0.9, 0.35, 'rgba(150,80,60,.7)'); }   // closed: a short line
+    // Rule for the whole video: the R1 is on the RIGHT index finger, the phone in the LEFT hand. The right arm is the
+    // near one when (facing x head-up) points at the camera; the ring is drawn here, so a scene can't put it elsewhere.
+    const rightNear = (fdx * -vy - -fdy * vx) >= 0;
+    const rightHand = rightNear ? hand : hand2;
+    let ring = null;
+    if (rightHand && !p.noRing) {
+      const a2 = rightHand.a !== undefined ? rightHand.a : 0;
+      ring = { x: rightHand.x + Math.cos(a2) * 1.0, y: rightHand.y + Math.sin(a2) * 1.0 };
+      g.save(); g.translate(ring.x, ring.y); g.rotate(a2);
+      g.fillStyle = '#8D939C'; g.beginPath(); g.roundRect(-0.55, -1.25, 1.1, 2.5, 0.4); g.fill();   // a slim grey band, side-on
+      g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(-0.4, -1.1, 0.3, 2.2); g.restore();
+    }
+    D._ring = ring; D._rightNear = rightNear;
     const phH = p.phoneHand === 2 ? hand2 : hand;
     if (p.phone && phH) {                       // phone in 3/4 view, screen tilted 20 deg towards the face
       const hand = phH, toFace = Math.atan2(head.y - hand.y, head.x - hand.x);
@@ -267,7 +308,8 @@
       for (let i = 0; i < 3; i++) D.disc(hand.x + ax * 2.6 - ay * (i - 1) * 1.6, hand.y + ay * 2.6 + ax * (i - 1) * 1.6, 0.6, sk);
       D.disc(hand.x - ax * 2.4, hand.y - ay * 2.4, 0.7, sk);
     }
-    return { head, sh, hand, hand2, foot, knee };
+    if (p.phone && phH && (p.phoneHand === 2) !== rightNear) D.violations.push({ t: D.now, rule: 'phone must be in the LEFT hand' });
+    return { head, sh, hand, hand2, foot, knee, ring };
   };
   // ready-made poses
   // lying on the back on the sofa, head on the armrest (a little raised), one knee up, phone held above the face
@@ -280,10 +322,11 @@
   // Lying on the back on D.sofa3(x0), head on the left armrest (on a cushion), one knee up, socks. The FAR arm (behind the
   // torso, darker) holds the phone above the face; the NEAR arm rests on the belly, the R1 on its index finger.
   D.lyingSofa = (x0 = 40) => {
-    const hip = { x: x0 + 50, y: 114 }, torso = Math.PI - 0.22, ca = Math.cos(torso), sa = Math.sin(torso);
+    // the hips sink ~10 px into the seat cushion
+    const hip = { x: x0 + 54, y: 116 }, torso = Math.PI - 0.22, ca = Math.cos(torso), sa = Math.sin(torso);
     const sh = { x: hip.x + 27 * ca, y: hip.y - 27 * sa };
     return { hip, torso, thigh: 0.45, shin: -0.4, face: 0, phone: 1, phoneHand: 2, lookPhone: true, socks: true,
-      hand2: { x: sh.x - 4, y: sh.y - 23 }, hand: { x: hip.x + 12 * ca - 6.5 * sa * 0 + 1, y: hip.y - 12 * sa - 8 } };
+      hand2: { x: sh.x + 5, y: sh.y - 15 }, hand: { x: hip.x + 12 * ca + 1, y: hip.y - 12 * sa - 8 } };   // phone low over the chest, elbow resting by the side
   };
   D.sitting = (hipX, hipY = 114) => ({ hip: { x: hipX, y: hipY }, torso: Math.PI / 2, thigh: 0, shin: -Math.PI / 2 + 0.12, face: 1 });
   D.standing = (x, y = 147) => ({ hip: { x, y: y - 58 }, torso: Math.PI / 2, thigh: -Math.PI / 2, shin: -Math.PI / 2, face: 1 });
@@ -315,76 +358,90 @@
       g.save(); g.globalAlpha = 1 - q; g.strokeStyle = K.accent; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, 3 + 14 * q, 0, 7); g.stroke(); g.restore(); }
   };
 
-  // ---- ring close-up: a cut to the hand, the R1 ring on the index finger, the thumb working it ----
-  // evs: [{at, kind: 'tap' | 'hold' | 'swipe', dur}] (scene seconds; 'at' = the moment of the tap / press start / swipe).
-  // Returns true while a close-up is on screen (scenes hide their own labels then).
-  D.closeupWindow = (e) => e.kind === 'hold' ? [e.at - 0.55, e.at + (e.dur || 0.8) + 0.45] : [e.at - 0.6, e.at + 0.65];   // tap: ripple 0.35 s + hold 0.3 s, then cut
+  // ---- ring close-up: ONE illustrated right hand (SVG), back of the hand to the camera, fingers to the right.
+  // Right hand seen from the back with the fingers pointing right: the thumb is on top, then index (straight, the R1 on
+  // its base segment), middle, ring and little finger curled under it with the tips hidden in the palm (a finger-gun pose).
+  // Only the thumb tip moves: it rests with its pad ~5 px over the ring; a tap pushes it 4-6 px in with a slight squash,
+  // a hold keeps it pressed, a swipe slides it along the ring towards the fingertip. evs: [{at, kind, dur}].
+  D.closeupWindow = (e) => e.kind === 'hold' ? [e.at - 0.55, e.at + (e.dur || 0.8) + 0.45] : [e.at - 0.6, e.at + 0.65];
+  const SK = '#F0C29E', SK2 = '#E3AE88', SK3 = '#CF9874', NL = '#F8DDCB', CR = 'rgba(150,90,60,.45)';
+  const HAND_SVG = `<svg viewBox="0 0 1920 1080" width="1920" height="1080" style="position:absolute;inset:0">
+  <defs>
+    <radialGradient id="cuBg" cx="45%" cy="55%" r="75%"><stop offset="0" stop-color="#F7F9FC"/><stop offset="1" stop-color="#DCE3EC"/></radialGradient>
+    <linearGradient id="cuFade" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".22" stop-color="#fff" stop-opacity="1"/></linearGradient>
+    <mask id="cuMask" maskUnits="userSpaceOnUse" x="-400" y="-400" width="2600" height="1800"><rect x="-200" y="0" width="1200" height="1080" fill="url(#cuFade)"/></mask>
+    <linearGradient id="cuRing" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#B9BEC6"/><stop offset=".5" stop-color="#8D939C"/><stop offset="1" stop-color="#6C727B"/></linearGradient>
+    <linearGradient id="cuArm" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${SK}"/><stop offset="1" stop-color="${SK2}"/></linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#cuBg)"/>
+  <g transform="translate(-150,250)">
+  <g mask="url(#cuMask)">
+    <!-- forearm and wrist, fading out to the left edge -->
+    <path d="M-40 405 C 160 415 330 440 470 462 L 470 628 C 330 650 160 665 -40 680 Z" fill="url(#cuArm)"/>
+    <path d="M-40 612 C 160 600 330 600 470 600 L 470 628 C 330 650 160 665 -40 680 Z" fill="${SK2}" opacity=".55"/>
+  </g>
+  <!-- curled middle / ring / little fingers, tucked under the index, tips hidden in the palm; knuckle bumps -->
+  <g stroke-linecap="round" fill="none">
+    <path d="M700 640 C 760 655 820 668 862 690" stroke="${SK3}" stroke-width="54"/>
+    <path d="M722 590 C 790 600 850 612 898 640" stroke="${SK2}" stroke-width="60"/>
+    <path d="M745 538 C 820 545 885 556 930 586" stroke="#EDB993" stroke-width="66"/>
+    <path d="M860 650 C 880 676 870 700 846 708" stroke="${SK3}" stroke-width="44"/>
+    <path d="M896 600 C 918 630 908 660 882 670" stroke="${SK2}" stroke-width="48"/>
+    <path d="M930 548 C 956 580 946 616 916 628" stroke="#EDB993" stroke-width="52"/>
+    <path d="M905 595 q 10 18 0 34 M 870 646 q 8 14 0 26 M 940 548 q 10 18 2 34" stroke="${CR}" stroke-width="3"/>
+  </g>
+  <!-- back of the hand -->
+  <path d="M465 462 C 560 438 680 428 790 440 C 815 470 820 560 800 600 C 720 640 590 640 465 628 Z" fill="${SK}"/>
+  <path d="M465 600 C 590 612 720 612 800 590 L 800 600 C 720 640 590 640 465 628 Z" fill="${SK2}" opacity=".6"/>
+  <path d="M560 470 C 640 462 700 462 760 470 M 575 520 C 650 515 710 515 770 522" stroke="${CR}" stroke-width="2.5" fill="none" opacity=".5"/>
+  <circle cx="790" cy="486" r="16" fill="${SK2}" opacity=".45"/><circle cx="800" cy="540" r="14" fill="${SK2}" opacity=".35"/>
+  <!-- index finger, straight: three segments, crease lines only, nail -->
+  <path d="M780 452 L 1050 470 L 1205 480 L 1340 490 C 1372 492 1372 538 1340 540 L 1205 542 L 1050 548 L 780 540 Z" fill="${SK}" stroke="rgba(150,90,60,.3)" stroke-width="2"/>
+  <path d="M780 528 L 1050 538 L 1205 536 L 1340 532 C 1360 532 1366 538 1340 540 L 1205 542 L 1050 548 L 780 540 Z" fill="${SK2}" opacity=".6"/>
+  <path d="M1050 474 q -6 12 0 24 M 1205 484 q -6 11 0 22" stroke="${CR}" stroke-width="3" fill="none"/>
+  <path d="M1300 492 C 1326 492 1344 498 1350 510 L 1300 508 Z" fill="${NL}"/>
+  <!-- the R1: a slim grey zirconia band on the base segment, seen side-on -->
+  <rect x="880" y="448" width="34" height="112" rx="12" fill="url(#cuRing)"/>
+  <rect x="884" y="452" width="8" height="104" rx="4" fill="#fff" opacity=".35"/>
+  <!-- the thumb (only its tip moves) -->
+  <g id="cuThumb">
+    <path id="cuThumbPath" fill="#F5CBA8" stroke="rgba(150,90,60,.45)" stroke-width="2.5" d=""/>
+    <path id="cuThumbNail" fill="${NL}" d=""/>
+    <path id="cuThumbCrease" stroke="${CR}" stroke-width="3" fill="none" d=""/>
+  </g>
+  <g id="cuFx" fill="none" stroke="#F2A93B" stroke-linecap="round"></g>
+  </g>
+  </svg>`;
   D.closeup = function (t, evs = []) {
+    const stage = document.getElementById('stage');
+    if (!D._cu) {
+      const w = document.createElement('div'); w.style.cssText = 'position:absolute;inset:0;z-index:3;display:none'; w.innerHTML = HAND_SVG; stage.appendChild(w);
+      const l = document.createElement('div'); l.className = 'note cue'; l.style.cssText += 'left:140px;top:170px;font-size:44px;font-weight:700;z-index:3;display:none'; stage.appendChild(l);
+      D._cu = { w, l, path: w.querySelector('#cuThumbPath'), nail: w.querySelector('#cuThumbNail'), crease: w.querySelector('#cuThumbCrease'), fx: w.querySelector('#cuFx') };
+    }
+    const C = D._cu;
     const e = evs.find(x => { const [a, b] = D.closeupWindow(x); return t >= a && t < b; });
-    D._cuLab = D._cuLab || (() => { const l = document.createElement('div'); l.className = 'note cue';
-      l.style.cssText += 'left:640px;top:950px;font-size:40px;font-weight:700;z-index:3'; document.getElementById('stage').appendChild(l); return l; })();
-    if (!e) { D._cuLab.style.opacity = 0; return false; }
-    const op = 1;   // hard cuts in and out (no dissolve)
-    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = op;
-    const bg = g.createRadialGradient(640, 640, 60, 640, 640, 1100); bg.addColorStop(0, '#F6F8FB'); bg.addColorStop(1, '#DCE3EC');
-    g.fillStyle = bg; g.fillRect(0, 0, 1920, 1080);
-    // the thumb: rest above the ring -> pressing on it (tap / hold) or sliding down its face (swipe)
+    C.w.style.display = e ? 'block' : 'none'; C.l.style.display = e ? 'block' : 'none';
+    if (!e) return false;
     let d = 0, slide = 0;
-    if (e.kind === 'tap') { const k = (t - (e.at - 0.3)) / 0.55; d = k < 0 ? 0 : k < 0.55 ? D.ease(k / 0.55) : 1 - D.ease((k - 0.55) / 0.45); }
-    if (e.kind === 'hold') d = D.ease((t - (e.at - 0.25)) / 0.25) * (1 - D.ease((t - (e.at + (e.dur || 0.8))) / 0.25));
-    if (e.kind === 'swipe') { d = D.ease((t - (e.at - 0.35)) / 0.2) * (1 - D.ease((t - (e.at + 0.3)) / 0.2)); slide = D.ease((t - (e.at - 0.15)) / 0.4); }
-    g.translate(280, 700); g.scale(1.45, 1.45);
-    const S = K.skin, S2 = '#E3AE88', S3 = '#CF9874';
-    // sleeve and cuff
-    g.fillStyle = K.skin; g.beginPath(); g.moveTo(-420, -74); g.lineTo(-30, -62); g.lineTo(-30, 64); g.lineTo(-420, 80); g.closePath(); g.fill();   // forearm, tapering to the wrist
-    g.fillStyle = 'rgba(0,0,0,.06)'; g.beginPath(); g.moveTo(-420, 40); g.lineTo(-30, 34); g.lineTo(-30, 64); g.lineTo(-420, 80); g.closePath(); g.fill();
-    g.fillStyle = K.shirt; g.beginPath(); g.roundRect(-900, -104, 500, 214, 26); g.fill(); g.fillStyle = K.shirtFar; g.fillRect(-430, -104, 30, 214);
-    // curled middle, ring and little fingers (under the index finger)
-    // back of the hand
-    g.fillStyle = S; g.beginPath(); g.moveTo(-40, -70); g.bezierCurveTo(70, -92, 190, -96, 250, -70); g.lineTo(262, 30);
-    g.bezierCurveTo(200, 70, 80, 76, -40, 70); g.closePath(); g.fill();
-    g.strokeStyle = 'rgba(120,70,50,.28)'; g.lineWidth = 3; g.beginPath(); g.moveTo(40, 10); g.bezierCurveTo(100, 30, 160, 28, 210, 8); g.stroke();   // palm crease
-    g.fillStyle = 'rgba(0,0,0,.06)'; g.beginPath(); g.moveTo(-40, 30); g.bezierCurveTo(80, 60, 190, 50, 262, 20); g.lineTo(262, 30); g.bezierCurveTo(200, 70, 80, 76, -40, 70); g.closePath(); g.fill();
-    // middle, ring and little fingers, lightly curled under the index: each in three segments (proximal, middle, tip)
-    // with the joints shaded (as in the user's reference: index straight, the others curled)
-    const seg = (pts, w, col) => { g.lineCap = 'round'; g.strokeStyle = col;
-      for (let i = 0; i < pts.length - 1; i++) { g.lineWidth = w * (1 - i * 0.1); g.beginPath(); g.moveTo(pts[i][0], pts[i][1]); g.lineTo(pts[i + 1][0], pts[i + 1][1]); g.stroke(); }
-      for (let i = 1; i < pts.length - 1; i++) { g.fillStyle = 'rgba(150,90,60,.10)'; g.beginPath(); g.arc(pts[i][0], pts[i][1], w * 0.42, 0, 7); g.fill(); }   // knuckle shading
-      const e = pts[pts.length - 1], q = pts[pts.length - 2], a2 = Math.atan2(e[1] - q[1], e[0] - q[0]);
-      g.save(); g.translate(e[0], e[1]); g.rotate(a2); g.fillStyle = 'rgba(255,235,220,.7)'; g.beginPath(); g.roundRect(-4, -w * 0.3, 10, w * 0.34, 4); g.fill(); g.restore(); };
-    seg([[190, 46], [256, 62], [270, 94], [250, 108]], 38, S3);    // little
-    seg([[214, 22], [292, 38], [308, 76], [286, 94]], 46, S2);     // ring
-    seg([[232, -4], [322, 10], [340, 52], [316, 74]], 50, '#ECBD99');   // middle
-    // index finger, straight forward: three segments, joints shaded, nail
-    g.lineCap = 'round'; g.strokeStyle = S;
-    [[[222, -49], [372, -49], 58], [[372, -49], [446, -49], 54], [[446, -49], [496, -49], 50]].forEach(([a1, b1, w]) => { g.lineWidth = w; g.beginPath(); g.moveTo(a1[0], a1[1]); g.lineTo(b1[0], b1[1]); g.stroke(); });
-    [372, 446].forEach(x => { g.fillStyle = 'rgba(150,90,60,.18)'; g.beginPath(); g.ellipse(x, -40, 9, 14, 0, 0, 7); g.fill(); g.strokeStyle = S3; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, -70); g.lineTo(x, -58); g.stroke(); });
-    g.fillStyle = '#F7D8C2'; g.beginPath(); g.roundRect(474, -72, 30, 18, 8); g.fill();   // nail
-    // the R1 ring on the first segment
-    // R1: grey zirconia ceramic shell with a smooth touch surface (evenrealities.com/smart-ring)
-    g.fillStyle = '#6F757E'; g.beginPath(); g.roundRect(280, -92, 58, 86, 14); g.fill();
-    g.fillStyle = '#9AA0A8'; g.beginPath(); g.roundRect(286, -89, 46, 14, 7); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(290, -60, 6, 44);
-    // the thumb lies along the top of the index finger; its pad rests on the side of the ring. A tap is a light press,
-    // a swipe slides the pad over the ring towards the fingertip (as in the user's reference video)
-    const rest = { x: 268, y: -96 }, press = { x: 276, y: -88 };
-    const tip = { x: D.lerp(rest.x, press.x, d) + 48 * slide * d, y: D.lerp(rest.y, press.y, d) - 4 * slide * d };
-    const base = { x: 70, y: -70 };
-    g.lineCap = 'round'; g.strokeStyle = S2; g.lineWidth = 52; g.beginPath(); g.moveTo(base.x, base.y); g.lineTo((base.x + tip.x) / 2, (base.y + tip.y) / 2 - 6); g.stroke();
-    g.strokeStyle = S; g.lineWidth = 40; g.beginPath(); g.moveTo((base.x + tip.x) / 2, (base.y + tip.y) / 2 - 6); g.lineTo(tip.x - 14, tip.y - 6); g.stroke();
-    g.save(); g.translate(tip.x - 14, tip.y - 6); g.rotate(Math.atan2(tip.y - base.y, tip.x - base.x)); g.fillStyle = '#F7D8C2'; g.beginPath(); g.roundRect(-4, -20, 24, 14, 6); g.fill(); g.restore();
-    g.strokeStyle = S3; g.lineWidth = 3; { const m = { x: (base.x + tip.x) / 2, y: (base.y + tip.y) / 2 - 6 }; g.beginPath(); g.moveTo(m.x - 4, m.y - 20); g.lineTo(m.x + 4, m.y + 20); g.stroke(); }
-    // feedback at the ring
-    const c = { x: tip.x, y: tip.y + 6 };
-    if (e.kind === 'tap') { const k = (t - e.at) / 0.55; if (k > 0 && k < 1) for (const o of [0, 0.25]) { const q = k - o; if (q < 0) continue;
-      g.globalAlpha = op * (1 - q); g.strokeStyle = K.accent; g.lineWidth = 8; g.beginPath(); g.arc(c.x, c.y, 30 + 120 * q, 0, 7); g.stroke(); } }
-    if (e.kind === 'hold') { const k = D.clamp((t - e.at) / (e.dur || 0.8)); g.globalAlpha = op; g.strokeStyle = K.accent; g.lineWidth = 12;
-      g.beginPath(); g.arc(c.x, c.y + 40, 120, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); g.stroke(); }
-    if (e.kind === 'swipe') { g.globalAlpha = op * D.clamp(slide * 2); g.strokeStyle = K.accent; g.lineWidth = 10; g.beginPath();
-      g.moveTo(290, -140); g.lineTo(400, -140); g.moveTo(372, -164); g.lineTo(404, -140); g.lineTo(372, -116); g.stroke(); }   // along the ring, towards the fingertip
-    g.restore();
-    D._cuLab.style.opacity = op;
-    D._cuLab.textContent = e.kind === 'tap' ? 'tap the ring' : e.kind === 'hold' ? 'hold the ring, then talk' : '↓ swipe on the ring';
+    if (e.kind === 'tap') { const k = (t - (e.at - 0.15)) / 0.4; d = k < 0 ? 0 : k < 0.4 ? D.ease(k / 0.4) : 1 - D.ease((k - 0.4) / 0.6); }
+    if (e.kind === 'hold') d = D.ease((t - (e.at - 0.2)) / 0.2) * (1 - D.ease((t - (e.at + (e.dur || 0.8))) / 0.2));
+    if (e.kind === 'swipe') { d = 0.6; slide = D.ease((t - (e.at - 0.15)) / 0.45); }
+    // thumb: from the base of the hand along the top of the index, its pad on the ring (tip at the ring's upper side)
+    const tipX = 893 + 70 * slide, tipY = 432 + 5 * d, sq = 1 - 0.08 * d;   // 5 px press, slight squash
+    const p = `M 470 470 C 560 410 700 392 ${tipX - 60} ${tipY - 42} C ${tipX + 10} ${tipY - 40 * sq} ${tipX + 36} ${tipY - 18 * sq} ${tipX + 30} ${tipY + 6}
+      C ${tipX + 22} ${tipY + 22 * sq} ${tipX - 20} ${tipY + 26 * sq} ${tipX - 70} ${tipY + 20} C 700 470 600 490 520 500 Z`;
+    C.path.setAttribute('d', p);
+    C.nail.setAttribute('d', `M ${tipX - 26} ${tipY - 38 * sq} C ${tipX + 4} ${tipY - 40 * sq} ${tipX + 24} ${tipY - 28 * sq} ${tipX + 26} ${tipY - 12} C ${tipX + 6} ${tipY - 20} ${tipX - 14} ${tipY - 24} ${tipX - 26} ${tipY - 22} Z`);
+    C.crease.setAttribute('d', `M ${tipX - 96} ${tipY - 36} q 8 18 2 44`);
+    const cx = tipX + 6, cy = tipY + 18;
+    let fx = '';
+    if (e.kind === 'tap') { const k = (t - e.at) / 0.45; if (k > 0 && k < 1) [0, 0.3].forEach(o => { const q = k - o; if (q > 0) fx += `<circle cx="${cx}" cy="${cy}" r="${24 + 110 * q}" stroke-width="7" opacity="${(1 - q).toFixed(2)}"/>`; }); }
+    if (e.kind === 'hold') { const k = D.clamp((t - e.at) / (e.dur || 0.8)); if (k > 0.03) { const a = -Math.PI / 2 + 6.283 * k, r = 92;
+      fx += `<path d="M ${cx} ${cy - r} A ${r} ${r} 0 ${k > 0.5 ? 1 : 0} 1 ${cx + r * Math.cos(a)} ${cy + r * Math.sin(a)}" stroke-width="10"/>`; } }
+    if (e.kind === 'swipe' && slide > 0.05) fx += `<path d="M 900 380 L 1040 380 M 1010 356 L 1044 380 L 1010 404" stroke-width="9" opacity="${Math.min(1, slide * 2).toFixed(2)}"/>`;
+    C.fx.innerHTML = fx;
+    C.l.textContent = e.kind === 'tap' ? 'tap the ring' : e.kind === 'hold' ? 'hold the ring, then talk' : '↓ swipe on the ring';
     return true;
   };
 
@@ -421,7 +478,7 @@
   const GLASS = (flip) => `<g fill="${G}"><rect x="3" y="1" width="10" height="1"/><rect x="3" y="14" width="10" height="1"/><rect x="4" y="2" width="1" height="2"/><rect x="11" y="2" width="1" height="2"/><rect x="5" y="4" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="7" y="6" width="2" height="4"/><rect x="6" y="10" width="1" height="1"/><rect x="9" y="10" width="1" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="10" y="11" width="1" height="1"/><rect x="4" y="12" width="1" height="2"/><rect x="11" y="12" width="1" height="2"/></g><g fill="${G}" opacity="0.55">${flip ? '<rect x="6" y="12" width="4" height="1"/><rect x="5" y="13" width="6" height="1"/>' : '<rect x="5" y="2" width="6" height="1"/><rect x="6" y="3" width="4" height="1"/>'}</g>`;
   const SITUP = (f) => `<g fill="${G}" opacity="0.45"><rect x="1" y="8" width="3" height="3"/><rect x="4" y="9" width="11" height="2"/></g><g fill="${G}" opacity="0.6"><rect x="16" y="7" width="1" height="1"/><rect x="17" y="8" width="1" height="1"/><rect x="16" y="9" width="1" height="1"/></g><g fill="${G}" opacity="${f ? 1 : 0.7}"><rect x="20" y="1" width="3" height="3"/><rect x="21" y="4" width="2" height="6"/><rect x="21" y="10" width="9" height="2"/></g>`;
   const head = (title, done, n) => C(16, 12, title, 'opacity:.42') + (n ? C(392, 12, `${bar(done)}  ${n}/5`, 'opacity:.6') : '');
-  const hint = (h) => C(16, 249, h, 'opacity:.42');       // the app draws every hint at the same brightness
+  const hint = (h) => C(16, 249, h, 'opacity:.62');       // hints: one brightness for all (brighter than the app's dim level so they read in the video)
   const blink = (t, rate = 2) => Math.floor(t * rate) % 2 === 0;   // 2-frame icons, about 0.5 s per frame
   // digits for the countdown: 6x8 dot art shown as a 90x120 image (app/src/ui/icons/art.ts)
   const DIGITS = { 3: [[0,0,6,1],[5,1,1,2],[1,3,5,1],[5,4,1,3],[0,7,6,1]], 2: [[0,0,6,1],[5,1,1,2],[0,3,6,1],[0,4,1,3],[0,7,6,1]], 1: [[1,1,2,1],[3,0,2,7],[1,7,6,1]] };

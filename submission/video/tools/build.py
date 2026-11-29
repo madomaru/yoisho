@@ -220,7 +220,7 @@ WrapStyle: 0
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: VO,Helvetica Neue,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H99000000,0,0,0,0,100,100,0,0,4,0,0,2,160,160,48,1
-Style: Speech,Helvetica Neue,46,&H0070C0F5,&H00FFFFFF,&H00000000,&H99000000,0,1,0,0,100,100,0,0,4,0,0,2,160,160,48,1
+Style: Speech,Helvetica Neue,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H99000000,0,1,0,0,100,100,0,0,4,0,0,2,160,160,48,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -293,6 +293,8 @@ def main():
             vo_inputs.append((B / "vo" / f"{seg['id']}-{i}.wav", t0 + cue["at"]))
             if cue.get("speech"):
                 # the person's line, voiced by speech_voice; the camera's own sound is not used
+                if cue.get("nosub"):
+                    continue
                 subs.append((t0 + cue["at"], t0 + cue["at"] + max(cue.get("dur", 0), d), "Speech", cue["text"]))
                 continue
             if cue.get("nosub"):          # the words are already on screen (a title card): voice only

@@ -9,30 +9,62 @@ const TITLE = "Pack for tomorrow's trip";
 // Scene 02. Lying on the sofa, scrolling short videos (one flick every 1.1 s). A reminder drops in at 2.2 s and is swiped away at 4.6 s.
 const D = DOT, stage = D.boot();
 window.DURATION = 12;
-// the phone, large, as an iPhone-like screen (dotlib phoneDOM): a short-video feed, one flick every 1.1 s
-const ph = D.phoneDOM(stage, 1420, 34, 372, '11:42');
-ph.banner('REMINDERS', TITLE, 'Flight 7:00 · suitcase still empty', '#FF9F0A');
-const HUE = [['#F6B26B', '#E07A5F'], ['#7FC8E8', '#3D7EAA'], ['#E88AA0', '#B5547A'], ['#9DD38A', '#4F9A6B']];
+// what's on his phone: a framed call-out (not an object in the room), with a pointer from the phone in his hand.
+// An iPhone-like screen (dotlib phoneDOM): a short-video feed, one slow flick every 2 s; the reminder banner drops in
+// below the Dynamic Island and the call-out zooms in on it so it can be read, then it's swiped away.
+const box = document.createElement('div');
+box.style.cssText = 'position:absolute;left:1352px;top:40px;width:470px;height:880px;border-radius:36px;background:#fff;box-shadow:0 18px 44px rgba(30,40,62,.22);overflow:hidden;z-index:2';
+stage.appendChild(box);
+const ph = D.phoneDOM(box, 50, 24, 344, '11:42');
+ph.el.style.boxShadow = 'none';
+const zoom = document.createElement('div'); zoom.style.cssText = 'position:absolute;inset:0;transform-origin:50% 3%'; box.appendChild(zoom); zoom.appendChild(ph.el);
+ph.banner('Reminders', TITLE, 'Flight 7:00 · suitcase still empty');
+ph.ban.querySelector('.ic').style.background = '#fff';
+ph.ban.querySelector('.ic').innerHTML = '<svg viewBox="0 0 38 38" width="100%" height="100%"><g><circle cx="10" cy="11" r="3.4" fill="#FF9F0A"/><circle cx="10" cy="19" r="3.4" fill="#0A84FF"/><circle cx="10" cy="27" r="3.4" fill="#FF3B30"/></g><g fill="#C7C7CC"><rect x="16" y="10" width="15" height="2.2" rx="1"/><rect x="16" y="18" width="15" height="2.2" rx="1"/><rect x="16" y="26" width="15" height="2.2" rx="1"/></g></svg>';
+ph.ban.querySelector('.ic').style.boxShadow = 'inset 0 0 0 1px rgba(0,0,0,.08)';
+const pt = ph.pt;
+const SCENES = [
+  ['#FFB36B', '#FF6F91', '<circle cx="196" cy="300" r="70" fill="#FFE29A"/><rect x="0" y="380" width="393" height="472" fill="#3D7EAA"/><path d="M0 420 q 50 -12 100 0 t 100 0 t 100 0 t 100 0" stroke="#9FD3F2" stroke-width="6" fill="none"/>', '@seaside.walks', 'sunset again 🌅'],
+  ['#8FD3F4', '#E0F2FF', '<path d="M0 520 L 120 330 L 210 460 L 290 360 L 393 520 Z" fill="#5E8F6E"/><path d="M120 330 L 150 378 L 96 372 Z" fill="#fff"/><rect x="0" y="520" width="393" height="332" fill="#7FB069"/>', '@trail.days', 'made it to the top'],
+  ['#F6E7D8', '#EBC9A9', '<ellipse cx="196" cy="470" rx="120" ry="36" fill="#3A3F4B"/><ellipse cx="196" cy="462" rx="104" ry="28" fill="#5B6578"/><circle cx="170" cy="455" r="18" fill="#F2D06B"/><circle cx="215" cy="465" r="14" fill="#E86A5A"/><rect x="300" y="452" width="90" height="12" rx="6" fill="#3A3F4B"/>', '@quick.dinners', '5-min pasta'],
+  ['#C9B6F2', '#7FC8E8', '<ellipse cx="196" cy="520" rx="110" ry="90" fill="#F4B26A"/><circle cx="196" cy="400" r="70" fill="#F4B26A"/><path d="M140 350 L 150 300 L 178 340 Z M 252 350 L 242 300 L 214 340 Z" fill="#F4B26A"/><circle cx="172" cy="398" r="7" fill="#24324A"/><circle cx="220" cy="398" r="7" fill="#24324A"/>', '@cat.daily', 'he did it again'],
+];
 const vids = [];
-for (let i = 0; i < 16; i++) {
-  const v = document.createElement('div'), [c1, c2] = HUE[i % 4], pt = ph.pt;
-  v.style.cssText = `position:absolute;left:0;right:0;height:${ph.h}px;background:linear-gradient(160deg,${c1},${c2})`;
-  v.innerHTML = `<div style="position:absolute;left:50%;top:38%;width:${120 * pt}px;height:${120 * pt}px;margin-left:${-60 * pt}px;border-radius:50%;background:rgba(255,255,255,.55)"></div>
-    <div style="position:absolute;right:${14 * pt}px;bottom:${120 * pt}px;display:flex;flex-direction:column;gap:${18 * pt}px">${('<div style="width:' + 34 * pt + 'px;height:' + 34 * pt + 'px;border-radius:50%;background:rgba(255,255,255,.85)"></div>').repeat(3)}</div>
-    <div style="position:absolute;left:${16 * pt}px;bottom:${44 * pt}px;width:${230 * pt}px"><div style="height:${12 * pt}px;width:60%;border-radius:${6 * pt}px;background:rgba(255,255,255,.95);margin-bottom:${8 * pt}px"></div><div style="height:${10 * pt}px;width:90%;border-radius:${5 * pt}px;background:rgba(255,255,255,.7)"></div></div>`;
+for (let i = 0; i < 8; i++) {
+  const [c1, c2, art, user, cap] = SCENES[i % 4], v = document.createElement('div');
+  v.style.cssText = `position:absolute;left:0;right:0;height:${ph.h}px;background:linear-gradient(170deg,${c1},${c2})`;
+  v.innerHTML = `<svg viewBox="0 0 393 852" width="100%" height="100%" preserveAspectRatio="none" style="position:absolute;inset:0">${art}</svg>
+    <div style="position:absolute;right:${12 * pt}px;bottom:${150 * pt}px;display:flex;flex-direction:column;gap:${20 * pt}px;align-items:center;color:#fff;font:600 ${12 * pt}px -apple-system,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.4)">
+      <div style="text-align:center"><div style="font-size:${30 * pt}px;line-height:1">♥</div>12k</div><div style="text-align:center"><div style="font-size:${28 * pt}px;line-height:1">💬</div>431</div><div style="text-align:center"><div style="font-size:${28 * pt}px;line-height:1">↗</div>Share</div></div>
+    <div style="position:absolute;left:${16 * pt}px;bottom:${96 * pt}px;color:#fff;font:${15 * pt}px -apple-system,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.45)"><b>${user}</b><br>${cap}</div>`;
   ph.feed.appendChild(v); vids.push(v);
 }
+// the pointer from the phone in his hand to the call-out
+const ptr = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+ptr.setAttribute('width', 1920); ptr.setAttribute('height', 1080); ptr.style.cssText = 'position:absolute;inset:0;z-index:1;pointer-events:none';
+ptr.innerHTML = '<path id="pl" fill="rgba(255,255,255,.55)" stroke="rgba(36,50,74,.25)" stroke-width="1.5"/><circle id="pc" r="16" fill="none" stroke="#fff" stroke-width="4"/>';
+stage.appendChild(ptr);
 window.render = function (t) {
-  D.clear(); D.floor(); const S = D.sofa3(40); D.pillow(S.x + 7, S.arm - 1); D.suitcase(190, 147, 0);
-  const flick = D.ease((t % 1.1) / 0.35);                 // one flick of the thumb per video
-  const p = D.lyingSofa(40); p.hand2 = { x: p.hand2.x, y: p.hand2.y - 1.5 * Math.sin(Math.PI * flick) }; p.torso += 0.01 * Math.sin(t * 1.5);   // the far hand holds the phone; the thumb flicks
-  D.person(p, t);
+  D.clear(); D.floor(); D.livingRoom(40); const S = D.sofa3(40);
+  D.pillow(S.x + 9, S.arm - 2); D.cushion(S.x + S.L - 20, S.seat - 12);
+  const p = D.lyingSofa(40);
+  D.g.fillStyle = 'rgba(30,40,62,.13)'; D.g.beginPath(); D.g.ellipse(p.hip.x - 14, S.seat - 2, 30, 2.6, 0, 0, 7); D.g.fill();   // body shadow and the dent in the cushion
+  const flick = D.ease((t % 2.0) / 0.45);               // a slow thumb flick every 2 s
+  p.hand2 = { x: p.hand2.x, y: p.hand2.y - 0.8 * Math.sin(Math.PI * flick) };
+  p.torso += 0.006 * Math.sin(t * 1.6);                   // breathing
+  const r = D.person(p, t);
   D.present();
-  const off = Math.floor(t / 1.1) + flick;
+  const off = Math.floor(t / 2.0) + flick;
   vids.forEach((v, i) => { v.style.top = ((i - off) * ph.h) + 'px'; });
   const inK = D.back((t - 2.2) / 0.35), outK = Math.pow(D.clamp((t - 4.6) / 0.3), 3);
   ph.ban.style.opacity = t < 2.2 || t > 4.9 ? 0 : 1;
-  ph.ban.style.transform = `translate(${outK * 420}px, ${(1 - inK) * -100}px)`;
+  ph.ban.style.transform = `translate(${outK * 420}px, ${(1 - inK) * -90}px)`;
+  const z = D.ease((t - 2.4) / 0.4) * (1 - D.ease((t - 4.4) / 0.4));
+  zoom.style.transform = `scale(${1 + 0.28 * z})`;   // zoom in on the banner while it's up
+  // pointer: a soft wedge from his phone to the call-out's left edge
+  const hx = D.sx(r.hand2 ? r.hand2.x : 0), hy = D.sy(r.hand2 ? r.hand2.y - 4 : 0);
+  ptr.querySelector('#pl').setAttribute('d', `M ${hx} ${hy} L 1352 200 L 1352 360 Z`);
+  const c = ptr.querySelector('#pc'); c.setAttribute('cx', hx); c.setAttribute('cy', hy);
 };
 
 DOT.loop();

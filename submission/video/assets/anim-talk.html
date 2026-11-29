@@ -9,7 +9,7 @@ const TITLE = "Pack for tomorrow's trip";
 // Scene 05. Lying down (narration lead-in 0-2.3 s): long-press the R1 ring (3.4 s), grumble the task (speech cue at 5.9 s;
 // words appear as you speak), tap the ring to send (8.9 s), "sending...", then thinking. (The temple works too; the ring is what was tested on G2.)
 const D = DOT, stage = D.boot();
-window.DURATION = 14.0;
+window.DURATION = 14.6;   // ends on a held frame, not a cut
 const hud = D.hudPanel(stage);
 const bub = D.bubble(stage, "Ugh… I really have to pack for tomorrow.");
 const lab = document.createElement('div'); lab.className = 'note'; lab.classList.add('cue'); lab.style.cssText += 'font-size:30px'; stage.appendChild(lab);
@@ -17,13 +17,16 @@ const WORDS = [[6.3, 'ugh'], [6.8, 'ugh I really have'], [7.4, 'ugh I really hav
 const T = { press: 3.4, say: 5.9, tap: 12.2 };   // the tap after "One tap sends them"
 window.render = function (t) {
   D.fx(t);
-  D.clear(); D.floor(); const S = D.sofa3(40); D.pillow(S.x + 7, S.arm - 1); D.suitcase(190, 147, 0);
-  const p = D.lyingSofa(40); p.phone = t < T.press - 0.2 ? 1 : 0.25;   // far hand: the phone, lowered a little while he talks
-  if (t > T.press - 0.2) p.hand2 = { x: p.hand2.x + 4, y: p.hand2.y + 6 };
+  D.clear(); D.floor(); D.livingRoom(40); const S = D.sofa3(40); D.pillow(S.x + 9, S.arm - 2); D.cushion(S.x + S.L - 20, S.seat - 12); D.suitcase(190, 147, 0);
+  const p = D.lyingSofa(40); p.phone = t < T.press - 0.2 ? 1 : 0.25;   // far (left) hand: the phone, lowered a little while he talks
+  D.g.fillStyle = 'rgba(30,40,62,.13)'; D.g.beginPath(); D.g.ellipse(p.hip.x - 14, S.seat - 2, 30, 2.6, 0, 0, 7); D.g.fill();
+  if (t > T.press - 0.2) p.hand2 = { x: p.hand2.x + 3, y: p.hand2.y + 4 };
+  p.torso += 0.006 * Math.sin(t * 1.6);   // breathing
+  if (t > T.say && t < T.say + 2.45) p.mouth = Math.abs(Math.sin((t - T.say) * 13));   // talking
   // near hand on the belly; the R1 is on its index finger and its own thumb works the ring
   const r = D.person(p, t);
-  const RG = { x: r.hand.x, y: r.hand.y };
-  D.ring(RG.x, RG.y);                                 // the R1 ring
+  const RG = r.ring;                                  // the R1, drawn by D.person on the right index finger
+  D.ring(RG.x, RG.y);                                 // (checks it is there)
   const pk = (t - T.press) / 0.7;                         // long press: dots fill around the ring
   if (pk > 0 && pk < 1.6) for (let i = 0; i < 12; i++) if (i / 12 < Math.min(1, pk)) D.star(RG.x + 9 * Math.cos(i / 12 * 6.283 - 1.57), RG.y + 9 * Math.sin(i / 12 * 6.283 - 1.57), '·', 0.85);
   D.tapRing(RG.x, RG.y, t, T.tap);

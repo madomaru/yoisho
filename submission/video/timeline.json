@@ -67,7 +67,7 @@
       "id": "05-talk",
       "layout": "anim",
       "src": "talk",
-      "min": 14.0,
+      "min": 14.6,
       "vo": [
         {
           "at": 0.3,
@@ -82,7 +82,8 @@
           "speech": true,
           "dur": 2.5,
           "text": "“Ugh… I really have to pack for tomorrow.”",
-          "say": "Ugh... I really have to pack for tomorrow."
+          "say": "Ugh... I really have to pack for tomorrow.",
+          "nosub": true
         },
         {
           "at": 8.45,
